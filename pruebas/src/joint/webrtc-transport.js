@@ -72,7 +72,8 @@
     async function showToken(payload) {
         const code=await encodeToken(payload);
         const link=payload.kind==='offer'?location.href.split('#')[0]+'#joint='+code:code;
-        $('jointPairOutput').value=link; $('jointPairOutput').hidden=false; $('jointCopyCode').hidden=false;
+        // El código sigue generándose para QR/diagnóstico, pero no se expone como texto ni como copia manual.
+        $('jointPairOutput').value=link; $('jointPairOutput').hidden=true; $('jointCopyCode').hidden=true;
         stopQrCycle();s.qrPages=qrTransferPages(code);renderQrPage();
         const current=s.peers.get(s.role==='host'?s.currentInvite:s.pendingOffer?.host);
         diagnosticEvent(current,'códigos QR preparados',s.qrPages.length+' página(s) · '+code.length+' caracteres');
