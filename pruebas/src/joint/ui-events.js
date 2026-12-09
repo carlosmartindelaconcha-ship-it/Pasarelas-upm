@@ -236,11 +236,31 @@
     $('jointSyncGestureZ').onclick=guard(()=>startSyncGesture('z'));
     // Tras la sincronización: el maestro elige el punto fijo, revisa
     // todas las configuraciones y activa solo una para cada ensayo.
-    $('jointSetupMaster').onchange=()=>{
-        s.setupMasterChoice=$('jointSetupMaster').value;
+    const masterSelect=$('jointSetupMaster');
+    const referenceMap=$('jointSetupReferenceMap');
+    function selectMasterPoint(pointId){
+        if(masterSelect.disabled||!s.plan.points.some(p=>(p.kind||'sensor')==='sensor'&&p.id===pointId))return;
+        if(s.setupMasterChoice===pointId)return;
+        s.setupMasterChoice=pointId;
         s.manualGuestPoints={};
         renderSetups();renderMeasureGuide();
-    };
+    }
+    masterSelect.onchange=()=>selectMasterPoint(masterSelect.value);
+    referenceMap.addEventListener('click',event=>{
+        const point=event.target.closest('[data-setup-master-point]');
+        if(point)selectMasterPoint(point.dataset.setupMasterPoint);
+    });
+    referenceMap.addEventListener('keydown',event=>{
+        if(event.key!=='Enter'&&event.key!==' ')return;
+        const point=event.target.closest('[data-setup-master-point]');
+        if(!point)return;
+        event.preventDefault();
+        const id=point.dataset.setupMasterPoint;
+        selectMasterPoint(id);
+        const replacement=[...referenceMap.querySelectorAll('[data-setup-master-point]')]
+            .find(el=>el.dataset.setupMasterPoint===id);
+        replacement?.focus?.({preventScroll:true});
+    });
     $('jointSetupModeManual').onclick=guard(()=>setSetupMode('manual'));
     $('jointSetupModeAuto').onclick=guard(()=>setSetupMode('auto'));
     $('jointSetupManualAssignments').addEventListener('change',event=>{

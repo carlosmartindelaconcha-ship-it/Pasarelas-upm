@@ -3109,3 +3109,16 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
         --setup-card-bottom: 18px;
     }
 }
+
+/* Preview of the fixed reference before generating any setup.
+   Keep the same symbols, support triangles and colors as the campaign. */
+#jointSetupReferenceMap { margin: 14px 0 10px; padding: 5px 3px 2px; }
+#jointSetupReferenceMap svg { max-height: 300px; }
+#jointSetupReferenceMap .joint-setup-reference-point { cursor: pointer; touch-action: manipulation; }
+#jointSetupReferenceMap .joint-setup-reference-hit { pointer-events: all; }
+#jointSetupReferenceMap .joint-setup-reference-point:focus-visible { outline: none; }
+#jointSetupReferenceMap .joint-setup-reference-point:focus-visible .joint-setup-reference-hit {
+    stroke: #2673ab;
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+}

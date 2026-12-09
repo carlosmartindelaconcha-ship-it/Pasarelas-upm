@@ -228,7 +228,14 @@
         $('jointSetupAutoHint').textContent=hint;
       $('jointSetupPhoneCount').textContent=String(1+participants.length);
       $('jointSetupSensorCount').textContent=String(available.length);
-      masterInput.disabled=solo||!host||!!running()||!!s.transaction||!!s.run;
+      const recordedCampaign=!!s.setupPlan?.setups?.some(x=>x.measuredRunId||x.completedRunId);
+      masterInput.disabled=solo||!host||!!running()||!!s.transaction||!!s.run||recordedCampaign;
+      const referenceMap=$('jointSetupReferenceMap');
+      const referencePoint=host&&!solo?s.setupMasterChoice:null;
+      setMarkup(referenceMap,'referenceMap',symbols.planSvg({
+        plan:s.plan,assignments:referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[],
+        masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled
+      }));
       generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run;
       const manualMode=allowManual&&!solo&&s.setupMode==='manual';
       $('jointSetupMode').hidden=!allowManual;
