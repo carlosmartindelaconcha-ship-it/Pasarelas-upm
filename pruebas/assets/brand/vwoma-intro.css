@@ -132,7 +132,7 @@
                vwoma-letter-visibility 1480ms linear calc(320ms + var(--letter-delay, 100ms)) both;
 }
 .vwoma-intro.is-playing .vwoma-intro-motion {
-    animation: vwoma-motion-settle 180ms linear 2260ms both;
+    animation: vwoma-motion-settle 2440ms linear both;
 }
 .vwoma-intro.is-playing .vwoma-intro-original {
     animation: vwoma-original-sequence 2440ms linear both;
@@ -522,16 +522,16 @@
     87% { opacity: 1; }
     100% { opacity: 1; }
 }
+/* At the end of the vibration, replace the moving pixels in one frame, without a brightness pulse. */
 @keyframes vwoma-motion-settle {
-    from { opacity: 1; }
-    to { opacity: 0; }
+    0%, 92.62% { opacity: 1; }
+    92.63%, 100% { opacity: 0; }
 }
-/* Static original for 320 ms, then a short hand-off to the wave.
-   The original returns when the moving layers settle (2260-2440 ms). */
+/* Keep the initial still logo and restore it in the same frame the moving pixels disappear. */
 @keyframes vwoma-original-sequence {
     0%, 13.11% { opacity: 1; }
     17.62%, 92.62% { opacity: 0; }
-    100% { opacity: 1; }
+    92.63%, 100% { opacity: 1; }
 }
 @keyframes vwoma-identity-reveal {
     from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
