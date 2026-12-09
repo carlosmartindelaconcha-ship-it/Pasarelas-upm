@@ -3122,3 +3122,47 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
     stroke-width: 2;
     stroke-dasharray: 4 3;
 }
+
+/* The selected reference sits above the map; the native select and SVG
+   share the same setupMasterChoice state. */
+#jointSetupMasterField.joint-setup-reference-card {
+    display: grid;
+    gap: 7px;
+    box-sizing: border-box;
+    margin: 14px 0 0;
+    padding: 12px 13px;
+    border: 1px solid #d5e0ec;
+    border-radius: 11px;
+    background: #fff;
+}
+#jointSetupMasterField .joint-setup-reference-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 650;
+    color: #345873;
+}
+#jointSetupMasterField .joint-setup-reference-title::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 50%;
+    background: #cc3b47;
+}
+#jointSetupMasterField #jointSetupMaster {
+    margin: 0;
+    min-height: 42px;
+    font-weight: 600;
+    background-color: #f7faff;
+    border-color: #d5e0ec;
+}
+#jointSetupMasterField #jointSetupMaster:disabled {
+    opacity: .7;
+}
+#jointPanelSetups .joint-setup-generate-row {
+    grid-template-columns: minmax(0, 1fr);
+}
+#jointPanelSetups #jointSetupAutoControls > button {
+    width: 100%;
+}

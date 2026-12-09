@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261209-setup-reference-map-v1">
+    <link rel="stylesheet" href="style.css?v=20261209-reference-selector-card-v2">
 
     <!-- MapLibre -->
     <link
@@ -883,11 +883,12 @@
                             <button id="jointSetupModeManual" type="button" aria-pressed="false" class="joint-secondary" data-vwoma-icon="edit">Manual</button>
                             <button id="jointSetupModeAuto" type="button" aria-pressed="true" class="joint-secondary" data-vwoma-icon="setups">Propuestas automáticas</button>
                         </div>
+                        <label id="jointSetupMasterField" class="joint-setup-reference-card" hidden>
+                            <span class="joint-setup-reference-title">Sensor fijo del maestro</span>
+                            <select id="jointSetupMaster" aria-label="Sensor de referencia fijo del maestro"></select>
+                        </label>
                         <div id="jointSetupReferenceMap" class="joint-setup-preview joint-setup-reference"></div>
-                        <div class="joint-setup-settings">
-                            <label id="jointSetupMasterField">Sensor fijo del maestro
-                                <select id="jointSetupMaster" aria-label="Sensor de referencia fijo del maestro"></select>
-                            </label>
+                        <div class="joint-setup-settings joint-setup-generate-row">
                             <div id="jointSetupAutoControls"><button id="jointGenerateSetups" type="button" class="vwoma-action" data-vwoma-icon="setups">Generar propuestas</button></div>
                         </div>
                         <div id="jointSetupManualControls" class="joint-setup-manual-controls" hidden>
