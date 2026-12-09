@@ -79,7 +79,7 @@
     justify-content: center;
     gap: clamp(4px, 1.1vw, 12px);
     /* Reserve fixed columns for emblems and a flexible central text column. */
-    width: min(calc(100vw - 12px), 760px);
+    width: min(calc(100vw - 24px), 744px);
     max-width: none;
     margin-top: 22px;
 }
