@@ -444,6 +444,9 @@
         // El estado se exporta con el ensayo: guarda IDs, nunca objetos RTCPeerConnection.
         clearSyncWaveforms();
         const id=uid();s.syncCalibration={phase:'network',accepted:false,gesture:null,results:{},models:{},correctionMs:0,id,peerIds:peers.map(p=>p.id)};tab('Sync');renderSyncCalibration();
+        // Tell each participant immediately, before the clock-exchange burst,
+        // to open the physical-sync section rather than staying in another tab.
+        broadcast({type:'SYNC_UI_BEGIN',id});
         tell('Midiendo 1.000 intercambios de reloj por participante (objetivo 1.000 Hz)…');
         try {
             await Promise.all(peers.map(p=>startSync(p,1000,1,'precal',id)));

@@ -236,6 +236,18 @@
         return p.syncPromise;
     }
 
+    // Only host-directed section changes scroll the guest's page.
+    // Repeated axis messages must not restart scrolling mid-gesture.
+    let lastGuestSyncViewId=null;
+    function followHostSyncView(id) {
+        const firstView=lastGuestSyncViewId!==id;
+        lastGuestSyncViewId=id;
+        tab('Sync');
+        renderSyncCalibration();
+        if(firstView&&!$('jointPhysicalSync').hidden)
+            revealActionTarget('jointPhysicalSync','start');
+    }
+
     async function onMessage(p,m,received) {
         if(m.type==='HELLO') {
             if(m.id!==p.id)throw Error('Identificador de dispositivo inesperado.');
@@ -262,11 +274,28 @@
             if(m.exchange){s.syncLog.push(m.exchange);if(s.syncLog.length>MAX_SYNC_SAMPLES)s.syncLog.shift();}
             return;
         }
+        if(m.type==='SYNC_UI_BEGIN'&&s.role==='guest'){
+            if(typeof m.id!=='string'||!m.id)return;
+            if(s.syncCalibration.id!==m.id)
+                s.syncCalibration={id:m.id,phase:'network',accepted:false,gesture:null,results:{},models:{},correctionMs:0};
+            followHostSyncView(m.id);
+            return;
+        }
         if(m.type==='SYNC_GUIDE_BEGIN'&&s.role==='guest'){
             if(typeof m.id!=='string'||!localStatus().sensor||!s.calibration.complete)return;
             receiveSyncGuide(m.id);
-            tab('Sync');
+            // Also covers a guest that missed the early UI notification.
+            followHostSyncView(m.id);
             tell('Relojes preparados. Observa el ejemplo antes de comenzar.');
+            return;
+        }
+        if(m.type==='SYNC_UI_SETUPS'&&s.role==='guest'){
+            // The master sends this only after every participant has ACKed
+            // the applied calibration signs; do not jump on partial results.
+            if(typeof m.id!=='string'||m.id!==s.syncCalibration.id||!s.syncCalibration.accepted)return;
+            tab('Setups');
+            if(!$('jointPanelSetups').hidden)
+                revealActionTarget('jointPanelSetups','start');
             return;
         }
         if(m.type==='SYNC_AXIS_PROGRESS'&&s.role==='guest'){
@@ -448,6 +477,7 @@
                 // Let the operator choose the fixed reference and explicitly
                 // generate the campaign. Synchronization must not replace it.
                 tab('Setups');
+                broadcast({type:'SYNC_UI_SETUPS',id:s.syncCalibration.id});
             }
         });
 
