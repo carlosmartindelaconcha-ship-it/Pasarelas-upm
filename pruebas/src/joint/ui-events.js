@@ -256,10 +256,9 @@
         if(!plan.singleSensor&&plan.masterPointId!==s.setupMasterChoice)return;
         selectSetup(index);
         renderMeasureGuide();
-        const button=$('jointSetupList').querySelector('[data-setup-select="'+index+'"]');
-        if(!button)return;
-        if(keyboard)button.focus?.({preventScroll:true});
-        const card=button.closest('.joint-setup-card')||button;
+        const card=$('jointSetupList');
+        if(card.hidden)return;
+        if(keyboard)$('jointSetupPicker').focus?.({preventScroll:true});
         if(!root.VWOMAScrollNavigation?.revealTarget?.(card))
             card.scrollIntoView?.({behavior:'smooth',block:'center'});
     }
@@ -293,10 +292,12 @@
     $('jointGenerateSetups').onclick=guard(()=>{generateSetups();renderMeasureGuide();});
     $('jointSetupCreateManual').onclick=guard(createManualSetup);
     $('jointSetupSaveEdit').onclick=guard(()=>{editSelectedSetup();renderMeasureGuide();});
-    $('jointSetupList').addEventListener('click',guard(event=>{
-        const button=event.target.closest('[data-setup-select]');
-        if(button){selectSetup(Number(button.dataset.setupSelect));renderMeasureGuide();}
-    }));
+    $('jointSetupPicker').onchange=guard(()=>{
+        const picker=$('jointSetupPicker');
+        if(picker.disabled||picker.value==='')return;
+        selectSetup(Number(picker.value));
+        renderMeasureGuide();
+    });
     $('jointApplySetup').onclick=guard(()=>{applySetup();renderMeasureGuide();});
     $('jointSetupToMeasure').onclick=guard(()=>{
         if(s.setupPlan?.activeIndex!==s.setupPlan?.selectedIndex)

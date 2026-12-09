@@ -206,6 +206,13 @@
     function renderSetups(){
       const status=$('jointSetupStatus'),list=$('jointSetupList'),
         summary=$('jointSetupSummary'),preview=$('jointSetupPreview');
+      const picker=$('jointSetupPicker'),pickerAssignments=$('jointSetupPickerAssignments');
+      const hidePicker=()=>{
+        list.hidden=true;
+        picker.disabled=true;
+        setMarkup(picker,'setupOptions','');
+        setMarkup(pickerAssignments,'setupDetails','');
+      };
       const masterInput=$('jointSetupMaster'),generateButton=$('jointGenerateSetups');
       const applyButton=$('jointApplySetup'),measureButton=$('jointSetupToMeasure');
       const participants=peers();
@@ -301,7 +308,7 @@
         status.hidden=false;
         status.textContent='El maestro organiza los setups. Este móvil permanecerá en espera hasta que le asigne un punto.';
         summary.textContent='Tu punto se actualizará automáticamente al activar cada setup.';
-        setMarkup(list,'list','');setMarkup(preview,'preview','');return;
+        hidePicker();setMarkup(preview,'preview','');return;
       }
       if(solo)status.textContent=!available.length?'Añade puntos de medida en Plano.':'';
       else if(available.length<2)status.textContent='Añade al menos dos sensores en Plano.';
@@ -313,14 +320,14 @@
           'Pulsa «Generar propuestas» para crear un setup por cada punto del plano.':
           manualMode?'Selecciona el punto fijo del maestro y asigna al menos un participante. Puedes crear los setups de uno en uno.':
           'Elige el maestro y pulsa «Generar propuestas». Después podrás editarlas.';
-        setMarkup(list,'list','');setMarkup(preview,'preview','');
+        hidePicker();setMarkup(preview,'preview','');
         $('jointSetupEditor').hidden=true;return;
       }
       if(!fresh){
         const outdated='El plano, los móviles o la referencia han cambiado. Genera una nueva planificación.';
         summary.textContent=outdated;
         if(!allowSetupEditing){status.textContent=outdated;status.hidden=false;}
-        setMarkup(list,'list','');setMarkup(preview,'preview','');
+        hidePicker();setMarkup(preview,'preview','');
         $('jointSetupEditor').hidden=true;return;
       }
       summary.textContent=plan.setups.length+' setups '+(plan.mode==='manual'?'manuales':'propuestos')+
@@ -359,27 +366,27 @@
       }).join('');
       setMarkup($('jointSetupEditAssignments'),'edit',editorMarkup);
       }else setMarkup($('jointSetupEditAssignments'),'edit','');
-      const signature=plan.setups.map((setup,i)=>{
-        const isSelected=i===index,applied=i===active;
-        const assignments=setup.assignments.map(entry=>{
-          const dev=devices.get(entry.deviceId),p=points.get(entry.pointId);
-          return '<span class="joint-setup-assignment"><span><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+
-            '</span> <small>('+escape(p?.x??'?')+', '+escape(p?.y??'?')+') m</small></span>';
-        }).join('');
-        const absent=participants.filter(p=>!setup.assignments.some(a=>a.deviceId===p.id));
-        const state=applied?'Activo':setup.completedRunId&&setup.completedRunId===setup.measuredRunId?'Completado':setup.measuredRunId?'Registrado':'';
-        // One native button per setup: its entire surface selects it, not
-        // just the old nested header. Retain the delegated selection key.
-        return '<button type="button" class="joint-setup-card joint-setup-select'+(isSelected?' selected':'')+(applied?' active':'')+
-          '" data-setup-select="'+i+'" aria-pressed="'+isSelected+'">'+
-          '<span class="joint-setup-card-title"><strong>Setup '+(i+1)+'</strong>'+
-            (state?'<small class="joint-setup-card-state">'+state+'</small>':'')+'</span>'+
-          '<span class="joint-setup-assignments">'+assignments+
-            (absent.length?'<small class="joint-setup-card-detail">En reposo: '+absent.map(d=>escape(devices.get(d.id)?.code)).join(', ')+'</small>':'')+
-            (setup.measuredRunId?'<small class="joint-setup-card-detail">'+escape(setup.measuredRunId.slice(0,8))+'</small>':'')+
-          '</span><span class="joint-setup-selection-mark" aria-hidden="true"></span></button>';
+      // Keep the native picker mounted: status messages must not close it
+      // or recreate the control during selection.
+      const setupOptions=plan.setups.map((setup,i)=>{
+        const state=i===active?'Activo':setup.completedRunId&&setup.completedRunId===setup.measuredRunId?'Completado':setup.measuredRunId?'Registrado':'';
+        const pointId=plan.singleSensor?setup.assignments[0]?.pointId:null;
+        return '<option value="'+i+'">'+escape('Setup '+(i+1)+(pointId?' · '+pointId:'')+(state?' · '+state:''))+'</option>';
       }).join('');
-      setMarkup(list,'list',signature);
+      setMarkup(picker,'setupOptions',setupOptions);
+      if(picker.value!==String(index))picker.value=String(index);
+      picker.disabled=!!running()||!!s.transaction;
+      list.hidden=!selected;
+      const assignments=(selected?.assignments||[]).map(entry=>{
+        const dev=devices.get(entry.deviceId),p=points.get(entry.pointId);
+        return '<span class="joint-setup-assignment"><span><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+
+          '</span> <small>('+escape(p?.x??'?')+', '+escape(p?.y??'?')+') m</small></span>';
+      }).join('');
+      const absent=participants.filter(p=>!selected?.assignments.some(a=>a.deviceId===p.id));
+      setMarkup(pickerAssignments,'setupDetails',assignments+
+        (absent.length?'<small class="joint-setup-card-detail">En reposo: '+absent.map(d=>escape(devices.get(d.id)?.code)).join(', ')+'</small>':'')+
+        (selected?.measuredRunId?'<small class="joint-setup-card-detail">'+escape(selected.measuredRunId.slice(0,8))+'</small>':''));
+
     }
     function generateSetups(){
       requireHostEdit();
