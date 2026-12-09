@@ -3127,6 +3127,27 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 }
 #jointSetupCampaign > .joint-section-head { margin: 0 0 8px; }
 #jointSetupCampaign > .joint-section-head h3 { margin: 0; }
+#jointSetupCampaign > .joint-setup-count-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    min-width: 0;
+    gap: 12px;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border: 1px solid #d5e0ec;
+    border-radius: 10px;
+    background: #f7fafc;
+}
+.joint-setup-count-card > span { font-size: .8rem; font-weight: 600; color: #597188; }
+.joint-setup-count-card > strong {
+    flex: none;
+    font-size: 1.2rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: #173d60;
+}
 #jointPanelSetups .joint-setup-configuration > #jointSetupAutoHint { margin-bottom: 0; }
 #jointPanelSetups #jointSetupCampaign > #jointSetupSummary { margin-top: 0; }
 #jointPanelSetups #jointSetupCampaign > .joint-setup-actions { margin-bottom: 0; }

@@ -254,6 +254,10 @@
         $('jointSetupAutoHint').textContent=hint;
       $('jointSetupPhoneCount').textContent=String(1+participants.length);
       $('jointSetupSensorCount').textContent=String(available.length);
+      const setupCount=plan?.setups?.length||0;
+      $('jointSetupCountCard').hidden=setupCount===0;
+      const generatedCount=$('jointSetupGeneratedCount'),countText=String(setupCount);
+      if(generatedCount.textContent!==countText)generatedCount.textContent=countText;
       const recordedCampaign=!!s.setupPlan?.setups?.some(x=>x.measuredRunId||x.completedRunId);
       masterInput.disabled=!host||!available.length||!!running()||!!s.transaction||!!s.run||recordedCampaign||campaignLocked;
       const referenceMap=$('jointSetupReferenceMap');
