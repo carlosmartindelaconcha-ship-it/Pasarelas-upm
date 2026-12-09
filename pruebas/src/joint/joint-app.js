@@ -94,7 +94,8 @@
            syncReady,currentValid} = globalThis.VWOMASetupPlanner.createController({
         s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,
         confirmChange:message=>confirm(message),
-        allowManual:false // Keep the manual planner available for future development, not in this UI.
+        // Preserve the legacy planner for future development; this UI uses immutable automatic setups.
+        allowManual:false,allowSetupEditing:false
     });
     const {renderMeasureGuide} = globalThis.VWOMAMeasureGuide.createController({
         s,$,escape,currentValid
@@ -444,12 +445,8 @@
             broadcast:(...args)=>broadcast(...args),
             uid, structuredClone, setTimeout, median, math:calibrationMath, revealActionTarget,
             onSyncAccepted:()=>{
-                // Al completar el protocolo X/Y/Z, generar automáticamente el
-                // reparto con los sensores y móviles conectados en ese momento.
-                if(!s.run&&s.plan.points.filter(p=>(p.kind||'sensor')==='sensor').length>=2&&syncReady()){
-                    try{generateSetups();}catch(error){tell(error.message,true);renderSetups();}
-                }else renderSetups();
-                renderMeasureGuide();
+                // Let the operator choose the fixed reference and explicitly
+                // generate the campaign. Synchronization must not replace it.
                 tab('Setups');
             }
         });

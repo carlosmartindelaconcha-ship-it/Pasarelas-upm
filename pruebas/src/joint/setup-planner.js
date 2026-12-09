@@ -168,7 +168,7 @@
       history:[]
     };
   }
-  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true,allowManual=true}) {
+  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true,allowManual=true,allowSetupEditing=true}) {
     const peers=()=>[...s.peers.values()].filter(p=>p.channel?.readyState==='open');
     const connected=()=>[{id:s.id,name:s.name},...peers().map(p=>({id:p.id,name:p.name||'Participante'}))];
     // La planificación depende del plano y los moviles, no del identificador
@@ -220,7 +220,25 @@
         '<option value="'+escape(p.id)+'">'+escape(p.id)+' · ('+p.x+', '+p.y+') m'+
         (p.id===proposed?' · recomendado':'')+'</option>').join('');
       setMarkup(masterInput,'options',options);
-      masterInput.value=s.setupMasterChoice||'';
+      const plan=s.setupPlan,valid=currentValid();
+      const choseMaster=plan&&(plan.singleSensor||plan.masterPointId===s.setupMasterChoice);
+      const fresh=valid&&choseMaster;
+      const active=plan?.activeIndex;
+      const index=Number.isInteger(plan?.selectedIndex)?plan.selectedIndex:0;
+      const selected=fresh?plan.setups[index]:null;
+      const campaignLocked=!allowSetupEditing&&!!plan?.setups?.length&&fresh;
+      const soloSelected=!allowSetupEditing&&host&&plan?.singleSensor&&selected;
+      const displayPoint=soloSelected?selected.assignments.find(a=>a.deviceId===s.id)?.pointId:s.setupMasterChoice;
+      masterInput.value=displayPoint||'';
+      const masterTitle=soloSelected?'Punto del acelerómetro M':'Sensor fijo del maestro';
+      setMarkup($('jointSetupMasterTitle'),'masterTitle',masterTitle);
+      masterInput.setAttribute('aria-label',masterTitle);
+      summary.hidden=!allowSetupEditing&&host;
+      preview.hidden=!allowSetupEditing;
+      if(!allowSetupEditing){
+        $('jointSetupEditor').hidden=true;
+        $('jointSetupSaveEdit').disabled=true;
+      }
       // The master can choose a future fixed reference before any participant joins.
       $('jointSetupMasterField').hidden=!host;
       const hint='La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.';
@@ -230,14 +248,18 @@
       $('jointSetupPhoneCount').textContent=String(1+participants.length);
       $('jointSetupSensorCount').textContent=String(available.length);
       const recordedCampaign=!!s.setupPlan?.setups?.some(x=>x.measuredRunId||x.completedRunId);
-      masterInput.disabled=!host||!available.length||!!running()||!!s.transaction||!!s.run||recordedCampaign;
+      masterInput.disabled=!host||!available.length||!!running()||!!s.transaction||!!s.run||recordedCampaign||campaignLocked;
       const referenceMap=$('jointSetupReferenceMap');
       const referencePoint=host?s.setupMasterChoice:null;
+      const showSelected=!allowSetupEditing&&host&&selected;
       setMarkup(referenceMap,'referenceMap',symbols.planSvg({
-        plan:s.plan,assignments:referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[],
+        plan:s.plan,
+        assignments:showSelected?selected.assignments:(referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[]),
+        measured:showSelected?symbols.measuredPoints(plan):new Set(),
         masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled
       }));
-      generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run;
+      generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run||
+        (!allowSetupEditing&&(campaignLocked||recordedCampaign));
       const manualMode=allowManual&&!solo&&s.setupMode==='manual';
       $('jointSetupMode').hidden=!allowManual;
       $('jointSetupModeAuto').setAttribute('aria-pressed',String(!manualMode));
@@ -245,7 +267,7 @@
       $('jointSetupModeAuto').disabled=!host||!!running()||!!s.transaction||!!s.run;
       $('jointSetupModeManual').disabled=!allowManual||solo||!host||!!running()||!!s.transaction||!!s.run;
       $('jointSetupAutoControls').hidden=manualMode;
-      $('jointSetupAutoHint').hidden=solo||manualMode;
+      $('jointSetupAutoHint').hidden=!allowSetupEditing||solo||manualMode;
       $('jointSetupManualControls').hidden=!manualMode;
       $('jointSetupCreateManual').disabled=!allowManual||!host||!participants.length||available.length<2||
         !!running()||!!s.transaction||!!s.run;
@@ -259,15 +281,8 @@
       }).join('');
       setMarkup($('jointSetupManualAssignments'),'manual',manualChoices||
         '<p class="joint-help">El modo manual requiere varios acelerómetros. Con uno solo utiliza Propuestas automáticas y edita cada setup.</p>');
-      const plan=s.setupPlan,valid=currentValid();
-      // Do not show the master's campaign controls or empty guide until a plan exists.
       // The participant still needs their assignment / waiting instructions.
       $('jointSetupCampaign').hidden=host&&!plan?.setups?.length;
-      const choseMaster=plan&&(plan.singleSensor||plan.masterPointId===s.setupMasterChoice);
-      const fresh=valid&&choseMaster;
-      const active=plan?.activeIndex;
-      const index=Number.isInteger(plan?.selectedIndex)?plan.selectedIndex:0;
-      const selected=fresh?plan.setups[index]:null;
       applyButton.disabled=!host||!ready||!fresh||!selected||!!running()||!!s.transaction||!!s.run;
       measureButton.disabled=!host||!ready||!fresh||active===null||
         active!==index||!!running()||!!s.transaction;
@@ -291,7 +306,9 @@
         $('jointSetupEditor').hidden=true;return;
       }
       if(!fresh){
-        summary.textContent='El plano, los móviles o la referencia han cambiado. Genera una nueva planificación.';
+        const outdated='El plano, los móviles o la referencia han cambiado. Genera una nueva planificación.';
+        summary.textContent=outdated;
+        if(!allowSetupEditing){status.textContent=outdated;status.hidden=false;}
         setMarkup(list,'list','');setMarkup(preview,'preview','');
         $('jointSetupEditor').hidden=true;return;
       }
@@ -301,7 +318,7 @@
         (!ready?'Termina la sincronización antes de activar uno.':'Selecciona uno para editarlo o medir.');
       const devices=new Map(connected().map((d,i)=>[d.id,{...d,code:i===0?'M':'S'+i}]));
       const points=new Map(s.plan.points.map(p=>[p.id,p]));
-      if(selected){
+      if(allowSetupEditing&&selected){
         const previewMarkup=symbols.planSvg({
           plan:s.plan,assignments:selected.assignments,masterId:s.id,
           measured:symbols.measuredPoints(plan),escapeText:escape
@@ -310,9 +327,10 @@
           'Rojo: maestro · Azul: esclavos activos · Verde: puntos ya medidos · Gris: pendientes · Triángulos: apoyos.')+'</p>';
         setMarkup(preview,'preview',previewMarkup);
       }else setMarkup(preview,'preview','');
-      const canEdit=!!selected&&!selected.measuredRunId&&!s.run&&!running()&&!s.transaction;
+      const canEdit=allowSetupEditing&&!!selected&&!selected.measuredRunId&&!s.run&&!running()&&!s.transaction;
       $('jointSetupEditor').hidden=!canEdit;
       $('jointSetupSaveEdit').disabled=!canEdit;
+      if(allowSetupEditing){
       const selectedByDevice=new Map(selected?.assignments.map(a=>[a.deviceId,a.pointId])||[]);
       const editorMarkup=plan.singleSensor?
         '<label>Punto del acelerómetro M'+
@@ -329,6 +347,7 @@
           escape(p.id)+' · X '+p.x+' m</option>').join('')+'</select></label>';
       }).join('');
       setMarkup($('jointSetupEditAssignments'),'edit',editorMarkup);
+      }else setMarkup($('jointSetupEditAssignments'),'edit','');
       const signature=plan.setups.map((setup,i)=>{
         const isSelected=i===index,applied=i===active;
         const assignments=setup.assignments.map((entry,j)=>{
@@ -354,6 +373,11 @@
       if(allowManual&&s.setupMode==='manual'&&peers().length)throw Error('Selecciona el modo automático para generar propuestas.');
       if(s.setupPlan?.setups.some(x=>x.measuredRunId||x.completedRunId))
         throw Error('Ya hay medidas registradas en esta campaña. No puedes reemplazar su planificación.');
+      // A valid campaign is immutable once generated. A changed geometry or
+      // participant list can be regenerated only before any measurement.
+      if(!allowSetupEditing&&s.setupPlan?.setups?.length&&currentValid()){
+        renderSetups();return s.setupPlan;
+      }
       const guestIds=peers().map(p=>p.id);
       const plan=generate(s.plan,s.id,guestIds,s.setupMasterChoice);
       s.setupPlan={...plan,mode:'auto',signature:currentSignature()};
@@ -413,6 +437,7 @@
       tell('Setup '+setup.index+' añadido. Puedes crear otro, editarlo o activarlo.');
     }
     function editSelectedSetup(){
+      if(!allowSetupEditing)return;
       requireHostEdit();
       if(s.run)throw Error('Prepara otro ensayo antes de editar el setup.');
       const plan=s.setupPlan;
