@@ -446,6 +446,7 @@
                 if(!s.run&&s.plan.points.filter(p=>(p.kind||'sensor')==='sensor').length>=2&&syncReady()){
                     try{generateSetups();}catch(error){tell(error.message,true);renderSetups();}
                 }else renderSetups();
+                renderMeasureGuide();
                 tab('Setups');
             }
         });

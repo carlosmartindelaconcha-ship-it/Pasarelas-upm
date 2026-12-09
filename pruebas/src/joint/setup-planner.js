@@ -252,6 +252,9 @@
       setMarkup($('jointSetupManualAssignments'),'manual',manualChoices||
         '<p class="joint-help">El modo manual requiere varios acelerómetros. Con uno solo utiliza Propuestas automáticas y edita cada setup.</p>');
       const plan=s.setupPlan,valid=currentValid();
+      // Do not show the master's campaign controls or empty guide until a plan exists.
+      // The participant still needs their assignment / waiting instructions.
+      $('jointSetupCampaign').hidden=host&&!plan?.setups?.length;
       const choseMaster=plan&&(plan.singleSensor||plan.masterPointId===s.setupMasterChoice);
       const fresh=valid&&choseMaster;
       const active=plan?.activeIndex;

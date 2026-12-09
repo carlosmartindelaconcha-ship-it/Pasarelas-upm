@@ -21,7 +21,7 @@
     $('openJointButton').addEventListener('click',guard(open));
     $('standaloneTestButton').addEventListener('click',guard(openStandaloneTest));
     $('jointExit').addEventListener('click',resetSession);
-    document.querySelectorAll('[data-joint-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.jointTab,{fromUser:true});if(b.dataset.jointTab==='Results')renderResults();if(b.dataset.jointTab==='OMA')renderOMA();if(b.dataset.jointTab==='Sync')renderSyncCalibration();if(b.dataset.jointTab==='Setups')renderSetups();});
+    document.querySelectorAll('[data-joint-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.jointTab,{fromUser:true});if(b.dataset.jointTab==='Results')renderResults();if(b.dataset.jointTab==='OMA')renderOMA();if(b.dataset.jointTab==='Sync')renderSyncCalibration();if(b.dataset.jointTab==='Setups'){renderSetups();renderMeasureGuide();}});
     bindOmaEvents(guard);
     $('jointCreate').onclick=guard(createJointSession);
     $('jointJoin').onclick=()=>openPair();$('jointPair').onclick=guard(()=>pairingAction(invite));
@@ -249,7 +249,7 @@
         s.manualGuestPoints ||= {};
         s.manualGuestPoints[select.dataset.manualDevice]=select.value;
     });
-    $('jointGenerateSetups').onclick=guard(generateSetups);
+    $('jointGenerateSetups').onclick=guard(()=>{generateSetups();renderMeasureGuide();});
     $('jointSetupCreateManual').onclick=guard(createManualSetup);
     $('jointSetupSaveEdit').onclick=guard(()=>{editSelectedSetup();renderMeasureGuide();});
     $('jointSetupList').addEventListener('click',guard(event=>{
