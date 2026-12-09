@@ -403,6 +403,17 @@
   for (const [source, values] of Object.entries(androidGuideTranslations)) {
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
   }
+  // Dynamic physical-sync chart labels and gestures.
+  // Chart.js labels are not DOM text and must be translated by the Chart plugin.
+  const syncUiTranslations = {
+    'Participante': ['Participant','Participant','Partecipante','Teilnehmer','Participante'],
+    'Participante corregido': ['Corrected participant','Participant corrigé','Partecipante corretto','Korrigierter Teilnehmer','Participante corrigido'],
+    '¡AHORA!': ['NOW!','MAINTENANT !','ORA!','JETZT!','AGORA!'],
+    'MIDE': ['MEASURE','MESURE','MISURA','MESSEN','MEDE']
+  };
+  for (const [source, values] of Object.entries(syncUiTranslations)) {
+    translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+  }
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();
@@ -451,6 +462,10 @@
       };
       return `${n} ${suffix[language]}`;
     }
+    // Live countdowns: translate the command without changing remaining seconds.
+    match = /^(QUIETO|MIDE)\s*·\s*(\d+(?:[.,]\d+)?)(\s*s)?$/.exec(phrase);
+    if (match) return translatePhrase(match[1], language) + ' · ' + match[2] + (match[3] || '');
+
     match = /^(\d+)\s*\/\s*(\d+) comprobaciones$/.exec(phrase);
     if (match) {
       const word = {en:'checks',fr:'vérifications',it:'verifiche',de:'Prüfungen',pt:'verificações'};

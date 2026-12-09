@@ -13,7 +13,7 @@
             math.correctedVector(values,calibration);
         const CAL_CYCLE_MS=2000, CAL_GESTURE_MS=2500, CAL_INTRO_MS=5000, CAL_OBSERVE_MS=1100;
         const SYNC_GESTURE_MS=30000, SYNC_READY_MS=3000, SYNC_DEMO_MS=7500;
-        const syncAsset=(axis,kind)=>'assets/joint/telefono-sincronizacion-eje-'+axis.toUpperCase()+'-tabla-madera-'+kind+'.svg?v=20261114-physical-sync-board-v1';
+        const syncAsset=(axis,kind)=>'assets/joint/telefono-sincronizacion-eje-'+axis.toUpperCase()+'-tabla-madera-'+kind+'.svg?v=20261210-sync-loop-i18n-v2';
         let syncDemoSequence=0;
         // Las señales de diagnóstico permanecen fuera del estado exportado del ensayo.
         let syncWaveforms={},syncWaveCharts=[];
@@ -44,10 +44,10 @@
                     wrap.append(canvas);box.className='joint-sync-waveform';box.append(heading,note,wrap);root.append(box);
                     const series=(rows,shift=0,sign=1)=>rows.map(row=>({x:(row[0]-entry.start-shift)/1000,y:row[1]*sign}));
                     const datasets=[
-                        {label:'Maestro',data:series(entry.master),borderColor:'#c83038'},
-                        {label:'Participante',data:series(entry.participant),borderColor:'#176bb0'},
+                        {label:'Maestro',data:series(entry.master),borderColor:'#c83038',order:3},
+                        {label:'Participante',data:series(entry.participant),borderColor:'#176bb0',order:2},
                     ];
-                    if(!entry.error)datasets.push({label:'Participante corregido',data:series(entry.participant,correction,entry.polarity),borderColor:'#278060',borderDash:[6,3]});
+                    if(!entry.error)datasets.push({label:'Participante corregido',data:series(entry.participant,correction,entry.polarity),borderColor:'#278060',borderDash:[6,3],order:1});
                     datasets.forEach(d=>Object.assign(d,{pointRadius:0,borderWidth:2,parsing:false,showLine:true}));
                     const points=datasets.flatMap(dataset=>dataset.data).filter(point=>finite(point.x)&&finite(point.y));
                     const xMin=Math.min(...points.map(point=>point.x)),xMax=Math.max(...points.map(point=>point.x));
@@ -59,7 +59,7 @@
                     const chart=new Chart(canvas.getContext('2d'),{type:'line',data:{datasets},options:{
                         responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
                         interaction:{mode:'nearest',intersect:false},
-                        plugins:{legend:{position:'top'},zoom:{limits,pan:{enabled:true,mode:'xy'},zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'}}},
+                        plugins:{legend:{position:'top',reverse:false,labels:{sort:(a,b)=>a.datasetIndex-b.datasetIndex}},tooltip:{itemSort:(a,b)=>a.datasetIndex-b.datasetIndex},zoom:{limits,pan:{enabled:true,mode:'xy'},zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'}}},
                         scales:{x:{type:'linear',min:xMin,max:xMax,title:{display:true,text:'Tiempo (s)'}},y:{min:-yLimit,max:yLimit,title:{display:true,text:'Aceleración (m/s²)'}}}
                     }});
                     syncWaveCharts.push(chart);reset.onclick=()=>chart.resetZoom?.();

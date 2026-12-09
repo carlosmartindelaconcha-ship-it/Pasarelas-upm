@@ -10,7 +10,8 @@ test('original XYZ SVGs are preserved; six second and rest variants change only 
   const original=read(basename+'7_5s.svg'),live=read(basename+'medida-6s.svg'),rest=read(basename+'reposo.svg');
   const motion=original.match(/<animateTransform\b[^>]*\/>/g);
   assert.equal(motion?.length,1);
-  assert.equal(live,original.replace('dur="7.50s" repeatCount="indefinite"','dur="6s" repeatCount="1" fill="freeze"'));
+  assert.equal(live,original.replace('dur="7.50s" repeatCount="indefinite"','dur="6s" repeatCount="indefinite"'));
+  assert.match(live,/dur="6s" repeatCount="indefinite"/);
   assert.equal(rest,original.replace(motion[0],''));
   assert.match(original,/id="tabla_madera"/);
   assert.match(original,/id="movil_izquierdo"/);
@@ -21,7 +22,7 @@ test('physical-sync UI has demonstration, ready, countdown and progress controls
  const html=read('index.html'),js=read('src/joint/ui-events.js');
  for(const id of ['jointSyncGuide','jointSyncGuideText','jointSyncGuideTime','jointSyncBack','jointSyncReplay','jointSyncContinue','jointSyncBegin','jointSyncProgress','jointSyncCountdown','jointSyncImage'])
   assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/src\/joint\/calibration-controller\.js\?v=20261114-physical-sync-board-v1/);
+ assert.match(html,/src\/joint\/calibration-controller\.js\?v=20261210-sync-loop-i18n-v2/);
  assert.match(js,/beginSyncExample\('x'\)/);
  assert.match(js,/\$\('jointSyncBegin'\)\.onclick=guard/);
 });
