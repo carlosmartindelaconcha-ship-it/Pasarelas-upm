@@ -44,17 +44,17 @@
     function qrTransferPages(code) {
         const transfer=uid().replace(/-/g,'').slice(0,12),pages=[];
         for(let index=0;index<code.length;index+=QR_CHUNK_SIZE)pages.push(code.slice(index,index+QR_CHUNK_SIZE));
-        if(!pages.length||pages.length>MAX_QR_PAGES)throw Error('El código de conexión es demasiado grande para compartirlo por QR. Usa Copiar código.');
+        if(!pages.length||pages.length>MAX_QR_PAGES)throw Error('El código de conexión es demasiado grande para compartirlo por QR. Reinicia el emparejamiento.');
         return pages.map((chunk,index)=>'JQ1.'+transfer+'.'+(index+1)+'.'+pages.length+'.'+chunk);
     }
     function renderQrPage() {
         const pages=s.qrPages;if(!pages.length)return;
         const page=pages[s.qrPageIndex];$('jointQr').replaceChildren();
-        if(typeof qrcode!=='function'){$('jointQr').textContent='El generador QR no se ha cargado. Utiliza Copiar código.';return;}
+        if(typeof qrcode!=='function'){$('jointQr').textContent='El generador QR no se ha cargado. Recarga la página.';return;}
         try {
             const qr=qrcode(0,'L');qr.addData(page);qr.make();
             $('jointQr').innerHTML=qr.createSvgTag({cellSize:4,margin:3,scalable:true})+'<p class="joint-help">QR '+(s.qrPageIndex+1)+' de '+pages.length+' · mantén la cámara enfocada hasta completar todos.</p>';
-        } catch(e) {$('jointQr').textContent='No se pudo crear esta página QR. Utiliza Copiar código.';}
+        } catch(e) {$('jointQr').textContent='No se pudo crear esta página QR. Reinicia el emparejamiento.';}
     }
     function acceptQrPage(raw) {
         const value=String(raw||'').trim();
@@ -71,9 +71,7 @@
     }
     async function showToken(payload) {
         const code=await encodeToken(payload);
-        const link=payload.kind==='offer'?location.href.split('#')[0]+'#joint='+code:code;
-        // El código sigue generándose para QR/diagnóstico, pero no se expone como texto ni como copia manual.
-        $('jointPairOutput').value=link; $('jointPairOutput').hidden=true; $('jointCopyCode').hidden=true;
+        // La señalización se comparte exclusivamente mediante las páginas QR.
         stopQrCycle();s.qrPages=qrTransferPages(code);renderQrPage();
         const current=s.peers.get(s.role==='host'?s.currentInvite:s.pendingOffer?.host);
         diagnosticEvent(current,'códigos QR preparados',s.qrPages.length+' página(s) · '+code.length+' caracteres');
@@ -82,8 +80,8 @@
     }
     function openPair(mode='join') {
         $('jointPairTitle').textContent=mode==='offer'?'Invitar a un móvil':'Leer invitación o respuesta';
-        $('jointPairHelp').textContent=mode==='offer'?'El participante lee esta invitación. Después, lee aquí su respuesta para completar la conexión.':'Escanea el QR o pega el código completo del otro móvil.';
-        stopQrCycle();$('jointPairOutput').hidden=true; $('jointCopyCode').hidden=true; $('jointQr').replaceChildren(); $('jointPairInput').value=''; $('jointPairStatus').textContent='';
+        $('jointPairHelp').textContent=mode==='offer'?'El participante lee esta invitación. Después, lee aquí su respuesta para completar la conexión.':'Escanea el código QR del otro móvil.';
+        stopQrCycle();$('jointQr').replaceChildren(); $('jointPairStatus').textContent='';
         $('jointGenerateAnswer').hidden=true;
         $('jointPairDiagnostics').hidden=true;$('jointPairDiagnosticsText').textContent='';
         $('jointNetworkMode').disabled=s.role==='guest';
@@ -389,8 +387,8 @@
     }
     async function pairingAction(action) {
         if(s.pairBusy)throw Error('Espera a que termine la operación de emparejamiento.');
-        s.pairBusy=true;$('jointReadCode').disabled=true;$('jointRetryPair').disabled=true;
-        try{return await action();}finally{s.pairBusy=false;$('jointReadCode').disabled=false;$('jointRetryPair').disabled=false;}
+        s.pairBusy=true;$('jointScanCode').disabled=true;$('jointRetryPair').disabled=true;
+        try{return await action();}finally{s.pairBusy=false;$('jointScanCode').disabled=false;$('jointRetryPair').disabled=false;}
     }
     async function retryPair() {
         if(s.pairBusy||running()||s.transaction)throw Error('Espera a que termine la operación actual.');
@@ -519,7 +517,7 @@
         for(const [id,old] of s.peers){if(old.channel?.readyState!=='open'){disposePeer(old);s.peers.delete(id);}}
         const p=newPeer(t.host,t.network);p.name=String(t.name||'Maestro').slice(0,40);
         $('jointGenerateAnswer').disabled=true;$('jointGenerateAnswer').hidden=true;
-        $('jointPairOutput').hidden=true;$('jointCopyCode').hidden=true;$('jointQr').replaceChildren();
+        $('jointQr').replaceChildren();
         try {
             pairStatus(p,'Generando respuesta local completa…');
             await setRemoteDescriptionWithHotspot(p,t.sdp);
@@ -543,7 +541,7 @@
             throw e;
         }finally{$('jointGenerateAnswer').disabled=false;}
     }
-    async function readCode(raw=$('jointPairInput').value) {
+    async function readCode(raw) {
         if(running()||s.transaction)throw Error('No se pueden incorporar móviles durante un ensayo.');
         const t=await decodeToken(raw);
         if(t.kind==='offer') {
@@ -552,7 +550,7 @@
             s.role='guest';s.id=t.peer;s.session=t.session;s.name='Participante';
             $('jointNetworkMode').value=t.network;$('jointNetworkMode').disabled=true;
             s.pendingOffer=t;workspace();
-            $('jointPairOutput').hidden=true;$('jointCopyCode').hidden=true;$('jointQr').replaceChildren();
+            $('jointQr').replaceChildren();
             $('jointPairHelp').textContent='Invitación guardada. Ahora abre «Escanear QR» en el maestro. Cuando su cámara ya muestre imagen, vuelve aquí y pulsa el botón azul.';
             $('jointPairStatus').textContent='Todavía no se ha creado ninguna conexión: así evitamos que la respuesta caduque mientras preparas el otro móvil.';
             $('jointGenerateAnswer').textContent='El maestro ya está escaneando: generar respuesta';$('jointGenerateAnswer').hidden=false;
@@ -575,7 +573,7 @@
     }
     async function stopScan() {if(s.scanFrame)cancelAnimationFrame(s.scanFrame);s.scanFrame=null;if(s.scan)s.scan.getTracks().forEach(t=>t.stop());s.scan=null;$('jointScanner').srcObject=null;$('jointScanner').hidden=true;$('jointStopScan').hidden=true;}
     async function scanCode() {
-        if(typeof jsQR!=='function')throw Error('El lector QR no se ha cargado. Puedes pegar el código.');
+        if(typeof jsQR!=='function')throw Error('El lector QR no se ha cargado. Recarga la página.');
         await stopScan();
         s.scan=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});s.capturePermission=true;
         const video=$('jointScanner');video.srcObject=s.scan;video.hidden=false;$('jointStopScan').hidden=false;await video.play();
@@ -596,7 +594,7 @@
                 ctx.drawImage(video,0,0,canvas.width,canvas.height);const img=ctx.getImageData(0,0,canvas.width,canvas.height),result=jsQR(img.data,img.width,img.height);
                 if(result){
                     try {
-                        const complete=acceptQrPage(result.data);if(complete){$('jointPairInput').value=complete;stopScan();guard(()=>pairingAction(()=>readCode(complete)))();return;}
+                        const complete=acceptQrPage(result.data);if(complete){stopScan();guard(()=>pairingAction(()=>readCode(complete)))();return;}
                     } catch(error) {stopScan();tell(error.message||String(error),true);$('jointPairStatus').textContent=error.message||String(error);return;}
                 }
             }

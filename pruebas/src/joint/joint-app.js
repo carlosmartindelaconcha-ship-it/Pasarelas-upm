@@ -789,7 +789,7 @@
         s, $, guard, open, openStandaloneTest, resetSession,
         tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, confirmMeasured:confirmAndArchiveSetup, renderMeasureGuide,
         createJointSession, openPair, pairingAction,
-        invite, retryPair, prepareSafariConnection, stopScan, readCode, scanCode,
+        invite, retryPair, prepareSafariConnection, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
@@ -800,6 +800,6 @@
     });
     setInterval(tick,250);
     if(location.hash.startsWith('#joint=')) {
-        guard(()=>{open();openPair();$('jointPairInput').value=location.href;$('jointPairStatus').textContent='Invitación cargada. Pulsa Leer código para continuar.';history.replaceState(null,'',location.pathname+location.search);})();
+        guard(()=>{open();openPair();$('jointPairStatus').textContent='Para conectarte, escanea el código QR del otro móvil.';history.replaceState(null,'',location.pathname+location.search);})();
     }
 })();

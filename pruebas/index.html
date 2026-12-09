@@ -1071,10 +1071,8 @@
                 <label hidden>Modo de conexión<select id="jointNetworkMode"><option value="local" selected>Red Wi-Fi local (detección automática)</option><option value="stun">Compatibilidad con punto de acceso (STUN)</option></select></label>
                 <p class="joint-help" hidden>Conexión local automática: VWOMA comprueba los candidatos de red del participante. Si detecta la configuración 172.20.10.x comprobada en el laboratorio, sustituye el candidato <code>.local</code> por la IP directa del maestro, sin duplicar rutas ni alterar el puerto UDP. En otras redes mantiene la negociación original. No hace falta indicar si el maestro es un iPhone; el modo STUN sigue disponible.</p>
                 <aside id="jointAndroidNearbyNotice" class="joint-android-notice" hidden role="note"><strong>Antes de conectar en Chrome Android</strong><p>Activa <b>Dispositivos cercanos</b> para Chrome: Ajustes → Aplicaciones → Chrome → Permisos → Dispositivos cercanos → Permitir. Sin este permiso Android puede bloquear la conexión WebRTC local aunque ambos móviles estén en la misma Wi-Fi.</p><button id="jointAndroidNearbyDone" type="button" class="joint-secondary" data-vwoma-icon="arrow">Ya está activado</button></aside>
-                <div id="jointQr"></div><textarea id="jointPairOutput" rows="3" readonly aria-label="Código para compartir" hidden></textarea><button id="jointCopyCode" type="button" class="joint-secondary" hidden data-vwoma-icon="copy">Copiar código</button>
-                <!-- Entrada manual conservada para desarrollo, oculta: emparejamiento solo por QR. -->
-                <label for="jointPairInput" hidden>Invitación o respuesta</label><textarea id="jointPairInput" rows="4" placeholder="Pega el código o el enlace recibido" autocomplete="off" spellcheck="false" hidden></textarea>
-                <div class="joint-actions"><button id="jointReadCode" type="button" data-vwoma-icon="link" class="vwoma-action" hidden>Leer código</button><button id="jointScanCode" type="button" class="joint-secondary" data-vwoma-icon="scan">Escanear QR</button><button id="jointStopScan" type="button" class="joint-secondary" hidden data-vwoma-icon="stop">Parar cámara</button></div>
+                <div id="jointQr"></div>
+                <div class="joint-actions"><button id="jointScanCode" type="button" class="joint-secondary" data-vwoma-icon="scan">Escanear QR</button><button id="jointStopScan" type="button" class="joint-secondary" hidden data-vwoma-icon="stop">Parar cámara</button></div>
                 <button id="jointGenerateAnswer" type="button" hidden data-vwoma-icon="link" class="vwoma-action">El maestro ya está escaneando: generar respuesta</button>
                 <video id="jointScanner" playsinline muted hidden></video><p id="jointPairStatus" role="status" aria-live="polite"></p>
                 <div class="joint-actions"><button id="jointRetryPair" type="button" class="joint-secondary" data-vwoma-icon="reset">Reiniciar emparejamiento</button><button id="jointPrepareSafari" type="button" class="joint-secondary" data-vwoma-icon="help">Preparar Safari/iPhone</button></div>
@@ -1118,7 +1116,7 @@
     <script defer src="src/joint/setup-symbols.js?v=20261114-phone-status-v1"></script>
     <script defer src="src/joint/setup-planner.js?v=20261117-single-sensor-v1"></script>
     <script defer src="src/joint/hotspot-ice.js?v=20261115-auto-ice-d-v1"></script>
-    <script defer src="src/joint/webrtc-transport.js?v=20261209-hide-manual-pairing-code-v2"></script>
+    <script defer src="src/joint/webrtc-transport.js?v=20261209-qr-only-v3"></script>
     <script defer src="src/joint/clock-model.js?v=20261125-sync-setup-v2"></script>
     <script defer src="src/joint/persistence.js?v=20261121-campaign-idb-v1"></script>
     <script defer src="src/joint/acquisition.js?v=20261125-sync-setup-v2"></script>
@@ -1133,10 +1131,10 @@
     <script defer src="src/joint/tab-navigation.js?v=20261117-efdd-v1"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261114-setups-v2"></script>
-    <script defer src="src/joint/ui-events.js?v=20261121-campaign-idb-v1"></script>
+    <script defer src="src/joint/ui-events.js?v=20261209-qr-only-v3"></script>
     <script defer src="src/joint/measure-guide.js?v=20261114-phone-status-v1"></script>
-    <script defer src="src/joint/joint-app.js?v=20261209-remove-rtt-benchmark-v1"></script>
-    <script defer src="vwoma-i18n.js?v=20261209-translations-v4"></script>
+    <script defer src="src/joint/joint-app.js?v=20261209-qr-only-v3"></script>
+    <script defer src="vwoma-i18n.js?v=20261209-qr-only-v3"></script>
 
 
 
