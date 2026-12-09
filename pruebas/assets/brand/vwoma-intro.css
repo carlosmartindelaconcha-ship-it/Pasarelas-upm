@@ -75,17 +75,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(10px, 2.2vw, 18px);
-    /* Give the two larger emblems room without shrinking the institution labels. */
-    width: min(92vw, 720px);
+    gap: clamp(8px, 2vw, 18px);
+    /* The symbols contain transparent margins: use larger visible sizes. */
+    width: min(94vw, 760px);
     max-width: none;
     margin-top: 22px;
 }
 .vwoma-intro-emblem {
     display: block;
     flex-shrink: 0;
-    width: clamp(58px, 15vw, 98px);
-    height: clamp(58px, 15vw, 98px);
+    width: clamp(100px, 26vw, 150px);
+    height: clamp(100px, 26vw, 150px);
     object-fit: contain;
     opacity: 0;
     filter: brightness(0) saturate(100%) invert(34%) sepia(20%) saturate(637%) hue-rotate(165deg) brightness(94%) contrast(88%);
@@ -130,9 +130,6 @@
 }
 .vwoma-intro.is-playing .vwoma-intro-caption span {
     animation: vwoma-identity-glint 180ms linear 2720ms both;
-}
-.vwoma-intro.is-playing .vwoma-intro-institution-name {
-    animation: vwoma-identity-glint 180ms linear 2950ms both;
 }
 @keyframes vwoma-sine-vibration {
     0% { transform: scaleY(.12); }
@@ -534,6 +531,12 @@
 @keyframes vwoma-intro-exit {
     from { opacity: 1; }
     to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (max-width: 380px) {
+    .vwoma-intro-emblem {
+        width: 86px;
+        height: 86px;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .vwoma-intro { display: none !important; }
