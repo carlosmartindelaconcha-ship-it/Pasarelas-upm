@@ -370,7 +370,7 @@
         const description=p.pc.localDescription;
         const allowed=p.network==='local'?/^a=candidate:.* typ host(?: |\r?$)/m:/^a=candidate:.* typ (?:host|srflx|prflx)(?: |\r?$)/m;
         if(!description || !allowed.test(description.sdp))
-            throw pairingError(p,'preparación del código de respuesta','El navegador no ha proporcionado direcciones utilizables. Abre el diagnóstico. En Safari puede ayudar pulsar «Preparar Safari/iPhone» antes de leer de nuevo la invitación.');
+            throw pairingError(p,'preparación del código de respuesta','El navegador no ha proporcionado direcciones utilizables. Abre el diagnóstico, comprueba los permisos de cámara y reinicia el emparejamiento.');
         return {type:description.type,sdp:description.sdp};
     }
     async function prepareSafariConnection() {

@@ -8,7 +8,7 @@
         s, $, guard, open, openStandaloneTest, resetSession,
         tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, confirmMeasured, renderMeasureGuide,
         createJointSession, openPair, pairingAction,
-        invite, retryPair, prepareSafariConnection, stopScan, scanCode,
+        invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
@@ -26,7 +26,6 @@
     $('jointCreate').onclick=guard(createJointSession);
     $('jointJoin').onclick=()=>openPair();$('jointPair').onclick=guard(()=>pairingAction(invite));
     $('jointRetryPair').onclick=guard(retryPair);
-    $('jointPrepareSafari').onclick=guard(prepareSafariConnection);
     $('jointAndroidNearbyDone').onclick=()=>{$('jointAndroidNearbyNotice').hidden=true;$('jointPairStatus').textContent='Permiso indicado como activado. Reinicia el emparejamiento para usar la nueva configuración.';};
     $('jointCopyDiagnostics').onclick=guard(async()=>{
         const value=$('jointPairDiagnosticsText').textContent||s.lastPairDiagnostic;

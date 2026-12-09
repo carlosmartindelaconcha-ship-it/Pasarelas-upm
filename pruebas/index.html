@@ -1075,10 +1075,8 @@
                 <div class="joint-actions"><button id="jointScanCode" type="button" class="joint-secondary" data-vwoma-icon="scan">Escanear QR</button><button id="jointStopScan" type="button" class="joint-secondary" hidden data-vwoma-icon="stop">Parar cámara</button></div>
                 <button id="jointGenerateAnswer" type="button" hidden data-vwoma-icon="link" class="vwoma-action">El maestro ya está escaneando: generar respuesta</button>
                 <video id="jointScanner" playsinline muted hidden></video><p id="jointPairStatus" role="status" aria-live="polite"></p>
-                <div class="joint-actions"><button id="jointRetryPair" type="button" class="joint-secondary" data-vwoma-icon="reset">Reiniciar emparejamiento</button><button id="jointPrepareSafari" type="button" class="joint-secondary" data-vwoma-icon="help">Preparar Safari/iPhone</button></div>
-                <p class="joint-help">Preparar Safari solicita acceso a la cámara y la detiene inmediatamente; no graba. Ese permiso puede permitir que Safari ofrezca direcciones locales para WebRTC.</p>
+                <div class="joint-actions"><button id="jointRetryPair" type="button" class="joint-secondary" data-vwoma-icon="reset">Reiniciar emparejamiento</button></div>
                 <details id="jointPairDiagnostics" class="joint-diagnostics" hidden><summary>Diagnóstico técnico</summary><pre id="jointPairDiagnosticsText" tabindex="0"></pre><button id="jointCopyDiagnostics" type="button" class="joint-secondary" data-vwoma-icon="copy">Copiar diagnóstico</button></details>
-                <p class="joint-help">Emparejamiento mediante dos códigos QR. La detección automática ICE D solo modifica ofertas locales reconocidas; en redes desconocidas conserva el SDP original. El diagnóstico muestra la IP detectada y la decisión. No hay servidor TURN. Versión de conexión 4.</p>
             </dialog>
         </section>
 
@@ -1116,7 +1114,7 @@
     <script defer src="src/joint/setup-symbols.js?v=20261114-phone-status-v1"></script>
     <script defer src="src/joint/setup-planner.js?v=20261117-single-sensor-v1"></script>
     <script defer src="src/joint/hotspot-ice.js?v=20261115-auto-ice-d-v1"></script>
-    <script defer src="src/joint/webrtc-transport.js?v=20261209-qr-only-v3"></script>
+    <script defer src="src/joint/webrtc-transport.js?v=20261209-clean-pair-dialog-v4"></script>
     <script defer src="src/joint/clock-model.js?v=20261125-sync-setup-v2"></script>
     <script defer src="src/joint/persistence.js?v=20261121-campaign-idb-v1"></script>
     <script defer src="src/joint/acquisition.js?v=20261125-sync-setup-v2"></script>
@@ -1131,10 +1129,10 @@
     <script defer src="src/joint/tab-navigation.js?v=20261117-efdd-v1"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261114-setups-v2"></script>
-    <script defer src="src/joint/ui-events.js?v=20261209-qr-only-v3"></script>
+    <script defer src="src/joint/ui-events.js?v=20261209-clean-pair-dialog-v4"></script>
     <script defer src="src/joint/measure-guide.js?v=20261114-phone-status-v1"></script>
-    <script defer src="src/joint/joint-app.js?v=20261209-qr-only-v3"></script>
-    <script defer src="vwoma-i18n.js?v=20261209-qr-only-v3"></script>
+    <script defer src="src/joint/joint-app.js?v=20261209-clean-pair-dialog-v4"></script>
+    <script defer src="vwoma-i18n.js?v=20261209-clean-pair-dialog-v4"></script>
 
 
 
