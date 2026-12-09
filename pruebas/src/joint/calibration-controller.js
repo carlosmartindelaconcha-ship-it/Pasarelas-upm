@@ -174,19 +174,15 @@
         const state=s.syncCalibration,button=$('jointSyncStart');
         if(!button)return;
         const peers=[...s.peers.values()].filter(p=>p.channel?.readyState==='open');
-        const badge=$('jointSyncState'),burst=$('jointSyncBurst'),exampleBox=$('jointSyncExample');
+        const badge=$('jointSyncState'),section=$('jointPhysicalSync');
+        // A single phone needs axis calibration, not inter-device synchronization.
+        // Count only open data channels, not invitations or disconnected devices.
+        const hasOtherPhone=peers.length>0;
+        section.hidden=!hasOtherPhone;
+        badge.hidden=!hasOtherPhone;
+        if(!hasOtherPhone)return;
+        const burst=$('jointSyncBurst'),exampleBox=$('jointSyncExample');
         const gestureActions=$('jointSyncGestureActions'),image=$('jointSyncImage'),countdown=$('jointSyncCountdown');
-        if(s.role==='host'&&!peers.length){
-            button.hidden=true;burst.hidden=true;gestureActions.hidden=true;exampleBox.hidden=true;countdown.hidden=true;
-            stableSyncText(badge,'No necesaria (solo maestro)');badge.classList.add('done');
-            stableSyncText($('jointSyncHelp'),s.calibration.complete?
-                'Puedes pasar a Medir. Con un único móvil no se sincronizan relojes.':
-                'Activa y calibra los ejes X, Y y Z. Después puedes medir con un solo móvil.');
-            const summary=$('jointSyncSummary'),html='<p class="joint-help">Sin participantes conectados: se registra únicamente el maestro.</p>';
-            if(summary.innerHTML!==html)summary.innerHTML=html;
-            summary.hidden=false;
-            return;
-        }
         const axesReady=s.calibration.complete&&peers.every(p=>p.status?.calibrated);
         const phase=state.phase,guide=state.guidePhase||'idle';
         button.hidden=s.role!=='host'||!['idle','failed'].includes(phase);
