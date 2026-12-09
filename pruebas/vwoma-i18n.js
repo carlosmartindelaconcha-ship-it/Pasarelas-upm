@@ -414,6 +414,196 @@
   for (const [source, values] of Object.entries(syncUiTranslations)) {
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
   }
+
+  // Physical-synchronization status, diagnostic and chart-description strings.
+  // Sensor readings and user-supplied device names must remain unchanged.
+  const syncDetailedTranslations = {
+    'Preparando relojes': ['Preparing clocks','Préparation des horloges','Preparazione degli orologi','Uhren werden vorbereitet','A preparar os relógios'],
+    'Procesando': ['Processing','Traitement en cours','Elaborazione in corso','Verarbeitung läuft','A processar'],
+    'Ajustando signos': ['Aligning axis signs','Alignement des signes des axes','Allineamento dei segni degli assi','Achsvorzeichen werden abgeglichen','A alinhar os sinais dos eixos'],
+    'Pulsa «Gesto X», «Gesto Y» o «Gesto Z».': ['Press “Gesture X”, “Gesture Y” or “Gesture Z”.','Appuyez sur « Geste X », « Geste Y » ou « Geste Z ».','Premi «Gesto X», «Gesto Y» o «Gesto Z».','Wählen Sie „Bewegung X“, „Bewegung Y“ oder „Bewegung Z“.','Prima «Gesto X», «Gesto Y» ou «Gesto Z».'],
+    'Elige un eje. Tras 3 s quieto, mueve el conjunto durante 30 s. Si falla, repite ese eje.': ['Choose an axis. Keep the phones still for 3 s, then move the assembly for 30 s. If validation fails, repeat that axis.','Choisissez un axe. Gardez les téléphones immobiles pendant 3 s, puis déplacez l’ensemble pendant 30 s. En cas d’échec, recommencez cet axe.','Scegli un asse. Tieni i telefoni fermi per 3 s, poi sposta il gruppo per 30 s. Se la verifica fallisce, ripeti quell’asse.','Wählen Sie eine Achse. Halten Sie die Smartphones 3 s ruhig und bewegen Sie die Einheit anschließend 30 s lang. Falls die Prüfung fehlschlägt, wiederholen Sie diese Achse.','Escolha um eixo. Mantenha os telemóveis imóveis durante 3 s e mova o conjunto durante 30 s. Se a validação falhar, repita esse eixo.'],
+    'Midiendo 1.000 intercambios de reloj por participante (objetivo 1.000 Hz)…': ['Measuring 1,000 clock exchanges per participant (target: 1,000 Hz)…','Mesure de 1 000 échanges d’horloge par participant (objectif : 1 000 Hz)…','Misurazione di 1.000 scambi temporali per partecipante (obiettivo: 1.000 Hz)…','1.000 Uhrensynchronisations-Nachrichten pro Teilnehmer werden gemessen (Ziel: 1.000 Hz)…','A medir 1 000 trocas de relógio por participante (objetivo: 1 000 Hz)…'],
+    'Midiendo RTT y offset…': ['Measuring RTT and clock offset…','Mesure du RTT et du décalage d’horloge…','Misurazione di RTT e offset temporale…','RTT und Zeitversatz werden gemessen…','A medir RTT e desfasamento do relógio…'],
+    'muestras insuficientes': ['Insufficient samples','Échantillons insuffisants','Campioni insufficienti','Zu wenige Messwerte','Amostras insuficientes'],
+    'gesto poco claro': ['Gesture signal not clear enough','Mouvement insuffisamment net','Segnale del movimento poco chiaro','Bewegungssignal nicht eindeutig','Sinal do movimento pouco nítido'],
+    'signo invertido': ['inverted sign','signe inversé','segno invertito','umgekehrtes Vorzeichen','sinal invertido'],
+    'signo conservado': ['sign unchanged','signe conservé','segno invariato','Vorzeichen beibehalten','sinal mantido'],
+    'Señales filtradas y sin tendencia.': ['Filtered and detrended signals.','Signaux filtrés, tendance supprimée.','Segnali filtrati e privati della tendenza.','Gefilterte und trendbereinigte Signale.','Sinais filtrados e sem tendência.'],
+    'Los retardos X, Y y Z no son coherentes.': ['The X, Y and Z time delays are inconsistent.','Les décalages temporels X, Y et Z sont incohérents.','I ritardi temporali X, Y e Z non sono coerenti.','Die Zeitverzögerungen der Achsen X, Y und Z sind nicht konsistent.','Os atrasos temporais dos eixos X, Y e Z não são coerentes.'],
+    'sin fases claras': ['no clear phases','sans phases nettes','senza fasi nette','keine eindeutigen Phasen','sem fases claras'],
+    'un participante desconectado': ['a disconnected participant','un participant déconnecté','un partecipante disconnesso','ein nicht verbundener Teilnehmer','um participante desligado'],
+    'Comprueba que ambos móviles tengan esta versión y repite la sincronización.': ['Check that both phones are using this version, then repeat synchronization.','Vérifiez que les deux téléphones utilisent cette version, puis relancez la synchronisation.','Controlla che entrambi i telefoni usino questa versione, quindi ripeti la sincronizzazione.','Prüfen Sie, ob beide Smartphones diese Version verwenden, und wiederholen Sie die Synchronisierung.','Confirme que ambos os telemóveis utilizam esta versão e repita a sincronização.'],
+    'una sola ida y vuelta.': ['one round trip.','un seul aller-retour.','una sola andata e ritorno.','einmal hin und zurück.','uma única ida e volta.']
+  };
+  for (const [source, values] of Object.entries(syncDetailedTranslations)) {
+    if (!translations[source]) translations[source] =
+      Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+  }
+
+  // Fully translate dynamic messages, including the text following measured values.
+  // Template placeholders preserve axis names, timing, correlation and device names.
+  const syncMessageFormats = {
+    progress: {
+      en:'{done} / {total} checks completed', fr:'{done} / {total} vérifications terminées',
+      it:'{done} / {total} verifiche completate', de:'{done} / {total} Prüfungen abgeschlossen',
+      pt:'{done} / {total} verificações concluídas'
+    },
+    clock: {
+      en:'Initial offset: {offset} ms · minimum RTT: {rtt} ms', fr:'Décalage initial : {offset} ms · RTT min. : {rtt} ms',
+      it:'Offset iniziale: {offset} ms · RTT min.: {rtt} ms', de:'Anfänglicher Zeitversatz: {offset} ms · min. RTT: {rtt} ms',
+      pt:'Desfasamento inicial: {offset} ms · RTT mín.: {rtt} ms'
+    },
+    axisRoundTrip: {
+      en:'Axis {axis} · one round trip.', fr:'Axe {axis} · un seul aller-retour.',
+      it:'Asse {axis} · una sola andata e ritorno.', de:'Achse {axis} · einmal hin und zurück.',
+      pt:'Eixo {axis} · uma única ida e volta.'
+    },
+    movement: {
+      en:'Move the assembly along axis {axis} for 30 seconds.', fr:'Déplacez l’ensemble suivant l’axe {axis} pendant 30 secondes.',
+      it:'Sposta il gruppo lungo l’asse {axis} per 30 secondi.', de:'Bewegen Sie die Einheit 30 Sekunden lang entlang der Achse {axis}.',
+      pt:'Mova o conjunto ao longo do eixo {axis} durante 30 segundos.'
+    },
+    gestureReady: {
+      en:'Gesture {axis} ready: keep the phones still during the countdown.', fr:'Geste {axis} prêt : gardez les téléphones immobiles pendant le compte à rebours.',
+      it:'Gesto {axis} pronto: tieni i telefoni fermi durante il conto alla rovescia.', de:'Bewegung {axis} bereit: Smartphones während des Countdowns ruhig halten.',
+      pt:'Gesto {axis} preparado: mantenha os telemóveis imóveis durante a contagem decrescente.'
+    },
+    missingData: {
+      en:'Not all data for axis {axis} arrived. Repeat that axis.', fr:'Toutes les données de l’axe {axis} n’ont pas été reçues. Recommencez cet axe.',
+      it:'Non sono arrivati tutti i dati dell’asse {axis}. Ripeti quell’asse.', de:'Für Achse {axis} sind nicht alle Daten eingetroffen. Wiederholen Sie diese Achse.',
+      pt:'Não chegaram todos os dados do eixo {axis}. Repita esse eixo.'
+    },
+    missingWindow: {
+      en:'No sample window for axis {axis} arrived from {devices}. Repeat only that gesture.', fr:'Aucune fenêtre de mesure pour l’axe {axis} reçue de {devices}. Répétez uniquement ce geste.',
+      it:'Non è arrivata la finestra di campioni dell’asse {axis} da {devices}. Ripeti soltanto quel gesto.', de:'Von {devices} kam kein Messfenster für Achse {axis} an. Wiederholen Sie nur diese Bewegung.',
+      pt:'Não chegou a janela de amostras do eixo {axis} de {devices}. Repita apenas esse gesto.'
+    },
+    axisRepeat: {
+      en:'Axis {axis} must be repeated to validate synchronization.', fr:'L’axe {axis} doit être répété pour valider la synchronisation.',
+      it:'Occorre ripetere l’asse {axis} per convalidare la sincronizzazione.', de:'Achse {axis} muss zur Bestätigung der Synchronisierung wiederholt werden.',
+      pt:'É necessário repetir o eixo {axis} para validar a sincronização.'
+    },
+    leastConsistent: {
+      en:'Gesture {axis} is the least consistent between phones. Repeat only that axis.', fr:'Le geste {axis} est le moins cohérent entre les téléphones. Répétez uniquement cet axe.',
+      it:'Il gesto {axis} è il meno coerente tra i telefoni. Ripeti soltanto quell’asse.', de:'Bewegung {axis} stimmt zwischen den Smartphones am wenigsten überein. Wiederholen Sie nur diese Achse.',
+      pt:'O gesto {axis} é o menos coerente entre os telemóveis. Repita apenas esse eixo.'
+    },
+    clockSamples: {
+      en:'Only {count} of 1,000 clock exchanges with {device} were completed. Repeat calibration.', fr:'Seuls {count} échanges d’horloge sur 1 000 ont abouti avec {device}. Recommencez l’étalonnage.',
+      it:'Sono stati completati solo {count} scambi temporali su 1.000 con {device}. Ripeti la calibrazione.', de:'Mit {device} wurden nur {count} von 1.000 Uhrabgleichen abgeschlossen. Wiederholen Sie die Kalibrierung.',
+      pt:'Foram concluídas apenas {count} de 1 000 trocas de relógio com {device}. Repita a calibração.'
+    },
+    clockFit: {
+      en:'Could not fit the clock model for {device}.', fr:'Impossible d’ajuster le modèle d’horloge de {device}.',
+      it:'Impossibile stimare il modello di orologio di {device}.', de:'Das Uhrmodell von {device} konnte nicht angepasst werden.',
+      pt:'Não foi possível ajustar o modelo de relógio de {device}.'
+    },
+    incompatibleSigns: {
+      en:'Sign coefficients are incompatible with axis {axis}.', fr:'Les coefficients de signe sont incompatibles avec l’axe {axis}.',
+      it:'I coefficienti di segno sono incompatibili con l’asse {axis}.', de:'Die Vorzeichenfaktoren sind mit Achse {axis} nicht kompatibel.',
+      pt:'Os fatores de sinal são incompatíveis com o eixo {axis}.'
+    },
+    signIncomplete: {
+      en:'Cannot align signs: calibration or correlation for axis {axis} is incomplete.', fr:'Impossible d’aligner les signes : l’étalonnage ou la corrélation de l’axe {axis} est incomplet.',
+      it:'Impossibile allineare i segni: la calibrazione o la correlazione dell’asse {axis} è incompleta.', de:'Vorzeichenabgleich nicht möglich: Kalibrierung oder Korrelation für Achse {axis} ist unvollständig.',
+      pt:'Não é possível alinhar os sinais: a calibração ou a correlação do eixo {axis} está incompleta.'
+    },
+    failedGesture: {
+      en:'Gesture {axis} could not be validated: {details}. Repeat only this axis.', fr:'Le geste {axis} n’a pas pu être validé : {details}. Répétez uniquement cet axe.',
+      it:'Impossibile convalidare il gesto {axis}: {details}. Ripeti solo questo asse.', de:'Bewegung {axis} konnte nicht bestätigt werden: {details}. Wiederholen Sie nur diese Achse.',
+      pt:'Não foi possível validar o gesto {axis}: {details}. Repita apenas este eixo.'
+    },
+    peerSamples: {
+      en:'{device}: {reason} (master: {master} samples; participant: {participant} samples)',
+      fr:'{device} : {reason} (maître : {master} échantillons ; participant : {participant} échantillons)',
+      it:'{device}: {reason} (master: {master} campioni; partecipante: {participant} campioni)',
+      de:'{device}: {reason} (Master: {master} Messwerte; Teilnehmer: {participant} Messwerte)',
+      pt:'{device}: {reason} (mestre: {master} amostras; participante: {participant} amostras)'
+    },
+    signAck: {
+      en:'Axis sign correction was not confirmed by {count} {peers}.',
+      fr:'La correction des signes des axes n’a pas été confirmée par {count} {peers}.',
+      it:'La correzione dei segni degli assi non è stata confermata da {count} {peers}.',
+      de:'Die Vorzeichenkorrektur wurde bei {count} {peers} nicht bestätigt.',
+      pt:'A correção dos sinais dos eixos não foi confirmada por {count} {peers}.'
+    },
+    signAlignment: {
+      en:'Could not align calibration factors: {reason}', fr:'Impossible d’aligner les facteurs d’étalonnage : {reason}',
+      it:'Impossibile allineare i fattori di calibrazione: {reason}', de:'Kalibrierfaktoren konnten nicht abgeglichen werden: {reason}',
+      pt:'Não foi possível alinhar os fatores de calibração: {reason}'
+    }
+  };
+  const syncDynamicRules = [
+    [/^(\d+)\s*\/\s*(\d+) comprobaciones completadas$/, 'progress', ['done','total']],
+    [/^Offset inicial: ([+−-]?\d+(?:[.,]\d+)?) ms · RTT mín\.: ([+−-]?\d+(?:[.,]\d+)?|—) ms$/, 'clock', ['offset','rtt']],
+    [/^Eje ([XYZ]) · una sola ida y vuelta\.$/, 'axisRoundTrip', ['axis']],
+    [/^Mueve el conjunto en ([XYZ]) durante 30 segundos\.$/, 'movement', ['axis']],
+    [/^Gesto ([XYZ]) preparado: quietos durante la cuenta atrás\.$/, 'gestureReady', ['axis']],
+    [/^No llegaron todos los datos de ([XYZ])\. Repite ese eje\.$/, 'missingData', ['axis']],
+    [/^No llegó la ventana de ([XYZ]) de (.+)\. Repite solo ese gesto\.$/, 'missingWindow', ['axis','devices']],
+    [/^El eje ([XYZ]) debe repetirse para validar la sincronización\.$/, 'axisRepeat', ['axis']],
+    [/^El gesto ([XYZ]) es el menos coherente entre móviles\. Repite solo ese eje\.$/, 'leastConsistent', ['axis']],
+    [/^Solo se completaron (\d+) de 1\.000 intercambios con (.+)\. Repite la calibración\.$/, 'clockSamples', ['count','device']],
+    [/^No se pudo ajustar el reloj de (.+)\.$/, 'clockFit', ['device']],
+    [/^Coeficientes de signos incompatibles con el eje ([XYZ])\.$/, 'incompatibleSigns', ['axis']],
+    [/^No se pueden alinear los signos: calibración o correlación del eje ([XYZ]) incompleta\.$/, 'signIncomplete', ['axis']]
+  ];
+  function translatePhysicalSync(phrase,language) {
+    const format = (key, values) => syncMessageFormats[key][language]
+      .replace(/\{([a-z]+)\}/g, (original, name) =>
+        Object.prototype.hasOwnProperty.call(values,name) ? values[name] : original);
+    let match = /^(muestras insuficientes|gesto poco claro)$/.exec(phrase);
+    if(match) return translations[match[1]][language];
+
+    match = /^Corrección no disponible: (.+)$/.exec(phrase);
+    if(match) return translatePhrase('Corrección no disponible:',language) + ' ' + translatePhrase(match[1],language);
+    match = /^(Corrección final aplicada|Corrección provisional del eje): ([+−-]?\d+(?:[.,]\d+)?) ms; signo (invertido|conservado)\. Señales filtradas y sin tendencia\.$/.exec(phrase);
+    if(match) return translatePhrase(match[1]+':',language) + ' ' + match[2] + ' ms; ' +
+      translatePhrase('signo '+match[3],language) + '. ' + translatePhrase('Señales filtradas y sin tendencia.',language);
+
+    // Per-axis table rows include correlation values that must stay untouched.
+    match = /^([XYZ]): (muestras insuficientes|gesto poco claro)$/.exec(phrase);
+    if(match) return match[1] + ': ' + translatePhrase(match[2],language);
+    match = /^([XYZ]): (.+) · signo invertido \(−1\)$/.exec(phrase);
+    if(match) return match[1] + ': ' + match[2] + ' · ' + translatePhrase('signo invertido',language) + ' (−1)';
+
+    match = /^No se validó el gesto ([XYZ]): (.+)\. Repite solo este eje\.$/.exec(phrase);
+    if(match) {
+      const details=match[2].split('; ').map(detail=>{
+        const item=/^(.+): (muestras insuficientes|gesto poco claro) \(maestro (\d+) muestras, participante (\d+)\)$/.exec(detail);
+        return item ? format('peerSamples',{device:item[1],reason:translatePhrase(item[2],language),master:item[3],participant:item[4]})
+          : detail;
+      }).join('; ');
+      return format('failedGesture',{axis:match[1],details});
+    }
+    match=/^No se pudieron alinear los factores de calibración: (.+)$/.exec(phrase);
+    if(match) return format('signAlignment',{reason:translatePhrase(match[1],language)});
+
+    match=/^No se confirmó la corrección de signos en (\d+) participante\(s\)\.(?: Comprueba que ambos móviles tengan esta versión y repite la sincronización\.)?$/.exec(phrase);
+    if(match){
+      const count=Number(match[1]);
+      const peers={
+        en:count===1?'participant':'participants', fr:count===1?'participant':'participants',
+        it:count===1?'partecipante':'partecipanti', de:count===1?'Teilnehmer':'Teilnehmern',
+        pt:count===1?'participante':'participantes'
+      };
+      return format('signAck',{count:match[1],peers:peers[language]})+
+        (phrase.includes(' Comprueba que ambos móviles')?' '+translatePhrase('Comprueba que ambos móviles tengan esta versión y repite la sincronización.',language):'');
+    }
+    match=/^Eje ([XYZ]) · (.+)$/.exec(phrase);
+    if(match && match[2]!=='una sola ida y vuelta.') return translatePhrase('Eje '+match[1],language)+' · '+match[2];
+
+    for(const [pattern,key,names] of syncDynamicRules){
+      match=pattern.exec(phrase);
+      if(!match)continue;
+      const values={};
+      names.forEach((name,index)=>{values[name]=match[index+1];});
+      return format(key,values);
+    }
+    return null;
+  }
+
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();
@@ -442,6 +632,8 @@
     if (language === 'es') return phrase;
     const record = translations[phrase];
     if (record && typeof record[language] === 'string') return record[language];
+    const syncTranslation = translatePhysicalSync(phrase,language);
+    if (syncTranslation !== null) return syncTranslation;
 
     // Variable-length messages emitted by the acquisition and pairing logic.
     let match = /^(\d+) fotografías añadidas$/.exec(phrase);

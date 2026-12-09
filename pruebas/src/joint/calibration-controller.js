@@ -67,6 +67,8 @@
             }
         }
         const syncTextCache=new WeakMap();
+        // Observe translated markup without reinserting Spanish text on each refresh.
+        const syncSummaryMarkupCache=new WeakMap();
         function stableSyncText(element,value) {
             // TextContent replaces the text node even when the displayed text
             // has not changed. The i18n observer can translate that node, so
@@ -274,7 +276,10 @@
                 (result?.calibrationSigns?'<br>Signos X/Y/Z: '+['x','y','z'].map(axis=>(result.calibrationSigns[axis]>0?'+1':'−1')).join(' / '):'')+'</small></article>');
         }
         const summary=$('jointSyncSummary'),markup=localRows.length?localRows.join(''):'<p class="joint-help">Activa y calibra todos los acelerómetros antes de validar la sincronización.</p>';
-        if(summary.innerHTML!==markup)summary.innerHTML=markup;
+        if(syncSummaryMarkupCache.get(summary)!==markup){
+            syncSummaryMarkupCache.set(summary,markup);
+            summary.innerHTML=markup;
+        }
         const hasAxes=Object.keys(state.results?.[s.id]?.axes||{}).length>0;
         summary.hidden=!hasAxes||!['gesture-ready','applying','accepted'].includes(phase);
         if(phase==='accepted')stableSyncText($('jointSyncHelp'),'Sincronización validada. Puedes pasar a Medir.');
