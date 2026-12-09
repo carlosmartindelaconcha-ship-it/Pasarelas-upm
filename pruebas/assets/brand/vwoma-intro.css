@@ -112,31 +112,30 @@
     font-size: clamp(10px, 2.95vw, 15px);
     font-weight: 400;
 }
+/* 320 ms of the unmodified VWOMA logo before its wave begins.
+   Keep the rest of the sequence unchanged, shifted by exactly 320 ms. */
 .vwoma-intro.is-playing {
-    animation: vwoma-intro-exit 450ms cubic-bezier(.4, 0, .2, 1) 3750ms forwards;
+    animation: vwoma-intro-exit 450ms cubic-bezier(.4, 0, .2, 1) 4070ms forwards;
 }
 .vwoma-intro.is-playing .vwoma-intro-wave {
-    animation: vwoma-sine-vibration 1900ms ease-in-out both,
-               vwoma-sine-visibility 1900ms linear both;
+    animation: vwoma-sine-vibration 1900ms ease-in-out 320ms both,
+               vwoma-sine-visibility 1900ms linear 320ms both;
 }
 .vwoma-intro.is-playing .vwoma-intro-letter {
-    animation: vwoma-letter-turn 1480ms cubic-bezier(.45, 0, .22, 1) var(--letter-delay, 100ms) both,
-               vwoma-letter-visibility 1480ms linear var(--letter-delay, 100ms) both;
+    animation: vwoma-letter-turn 1480ms cubic-bezier(.45, 0, .22, 1) calc(320ms + var(--letter-delay, 100ms)) both,
+               vwoma-letter-visibility 1480ms linear calc(320ms + var(--letter-delay, 100ms)) both;
 }
 .vwoma-intro.is-playing .vwoma-intro-motion {
-    animation: vwoma-motion-settle 180ms linear 1940ms both;
+    animation: vwoma-motion-settle 180ms linear 2260ms both;
 }
 .vwoma-intro.is-playing .vwoma-intro-original {
-    animation: vwoma-original-settle 180ms linear 1940ms both;
+    animation: vwoma-original-sequence 2440ms linear both;
 }
 .vwoma-intro.is-playing .vwoma-intro-caption {
-    animation: vwoma-identity-reveal 600ms ease-in-out 2120ms both;
+    animation: vwoma-identity-reveal 600ms ease-in-out 2440ms both;
 }
 .vwoma-intro.is-playing .vwoma-intro-institution {
-    animation: vwoma-identity-reveal 650ms ease-in-out 2300ms both;
-}
-.vwoma-intro.is-playing .vwoma-intro-caption span {
-    animation: vwoma-identity-glint 180ms linear 2720ms both;
+    animation: vwoma-identity-reveal 650ms ease-in-out 2620ms both;
 }
 @keyframes vwoma-sine-vibration {
     0% { transform: scaleY(.12); }
@@ -521,19 +520,16 @@
     from { opacity: 1; }
     to { opacity: 0; }
 }
-@keyframes vwoma-original-settle {
-    from { opacity: 0; }
-    to { opacity: 1; }
+/* Static original for 320 ms, then a short hand-off to the wave.
+   The original returns when the moving layers settle (2260-2440 ms). */
+@keyframes vwoma-original-sequence {
+    0%, 13.11% { opacity: 1; }
+    17.62%, 92.62% { opacity: 0; }
+    100% { opacity: 1; }
 }
 @keyframes vwoma-identity-reveal {
     from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
     to { opacity: 1; filter: blur(0); transform: translateY(0); }
-}
-/* Match the brief lightening as the moving logo settles into the original. */
-@keyframes vwoma-identity-glint {
-    0%, 100% { opacity: 1; }
-    25%, 75% { opacity: .8125; }
-    50% { opacity: .75; }
 }
 @keyframes vwoma-intro-exit {
     from { opacity: 1; }
