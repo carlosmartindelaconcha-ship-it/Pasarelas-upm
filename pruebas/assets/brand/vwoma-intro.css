@@ -131,11 +131,10 @@
     animation: vwoma-letter-turn 1480ms cubic-bezier(.45, 0, .22, 1) calc(320ms + var(--letter-delay, 100ms)) both,
                vwoma-letter-visibility 1480ms linear calc(320ms + var(--letter-delay, 100ms)) both;
 }
-.vwoma-intro.is-playing .vwoma-intro-motion {
-    animation: vwoma-motion-settle 2440ms linear both;
-}
+/* The reconstructed animated layers stay visible, stationary after their final
+   frame. Never exchange them for a second rendering of the logo at the end. */
 .vwoma-intro.is-playing .vwoma-intro-original {
-    animation: vwoma-original-sequence 2440ms linear both;
+    animation: vwoma-original-handoff 430ms linear both;
 }
 .vwoma-intro.is-playing .vwoma-intro-caption {
     animation: vwoma-identity-reveal 600ms ease-in-out 2440ms both;
@@ -522,16 +521,10 @@
     87% { opacity: 1; }
     100% { opacity: 1; }
 }
-/* At the end of the vibration, replace the moving pixels in one frame, without a brightness pulse. */
-@keyframes vwoma-motion-settle {
-    0%, 92.62% { opacity: 1; }
-    92.63%, 100% { opacity: 0; }
-}
-/* Keep the initial still logo and restore it in the same frame the moving pixels disappear. */
-@keyframes vwoma-original-sequence {
-    0%, 13.11% { opacity: 1; }
-    17.62%, 92.62% { opacity: 0; }
-    92.63%, 100% { opacity: 1; }
+/* Hold the source logo until the wave starts, then hand it off just once. */
+@keyframes vwoma-original-handoff {
+    0%, 74.4% { opacity: 1; }
+    100% { opacity: 0; }
 }
 @keyframes vwoma-identity-reveal {
     from { opacity: 0; filter: blur(6px); transform: translateY(4px); }
