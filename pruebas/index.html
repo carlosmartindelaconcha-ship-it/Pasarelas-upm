@@ -185,18 +185,18 @@
                 </div>
 
                 <p id="androidGuideIntro" class="vwoma-android-intro">
-                    Para usar esta web correctamente en Android, sigue estos tres pasos:
+                    Para usar esta web en Android, sigue estos dos pasos:
                 </p>
 
                 <div class="vwoma-android-step">
                     <span class="vwoma-android-step-number" aria-hidden="true">1</span>
                     <div>
-                        <h3>Descarga Firefox Nightly</h3>
+                        <h3>Descarga Firefox</h3>
                         <a class="vwoma-android-download"
-                           href="https://play.google.com/store/apps/details?id=org.mozilla.fenix"
+                           href="https://play.google.com/store/apps/details?id=org.mozilla.firefox"
                            target="_blank" rel="noopener noreferrer"
-                           aria-label="Descargar Firefox Nightly desde Google Play">
-                            <img src="assets/brand/firefox-nightly-logo.svg" alt="" width="50" height="50">
+                           aria-label="Descargar Firefox desde Google Play">
+                            <img src="https://play-lh.googleusercontent.com/jQAmlGUkuJGc4TjZs2OEUeB5Gy3dCpKCWqfgVmab5NvM_43oed2qhVhrlEajccjJV6VkDFCEXws_6t6StKKLTY4=w240-h480" alt="" width="50" height="50" referrerpolicy="no-referrer">
                             <span>Descargar en Google Play</span>
                             <svg viewBox="0 0 24 24" width="17" height="17" fill="none"
                                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
@@ -210,30 +210,14 @@
                 <div class="vwoma-android-step">
                     <span class="vwoma-android-step-number" aria-hidden="true">2</span>
                     <div>
-                        <h3>Cambia un ajuste en Firefox Nightly</h3>
-                        <p>En la barra de direcciones abre <code>about:config</code>, busca este ajuste
-                           y cambia su valor a <strong>false</strong>:</p>
-                        <div class="vwoma-android-setting">
-                            <code>media.peerconnection.ice.obfuscate_host_addresses</code>
-                            <button type="button" class="vwoma-android-copy"
-                                    data-copy-pref="media.peerconnection.ice.obfuscate_host_addresses">Copiar</button>
-                        </div>
-                        <p class="vwoma-android-note">Así evitas que WebRTC oculte la IP local con mDNS.</p>
+                        <h3>Activa Dispositivos cercanos</h3>
+                        <p>En los ajustes de privacidad de Android, permite a Firefox acceder a
+                           <strong>Dispositivos cercanos</strong>.</p>
+                        <p class="vwoma-android-route">Dispositivos cercanos → Firefox →
+                           <strong>Permitir</strong>.</p>
                     </div>
                 </div>
 
-                <div class="vwoma-android-step">
-                    <span class="vwoma-android-step-number" aria-hidden="true">3</span>
-                    <div>
-                        <h3>Permite dispositivos cercanos</h3>
-                        <p>En los ajustes de Android entra en:</p>
-                        <p class="vwoma-android-route">Aplicaciones → Firefox Nightly → Permisos →
-                           <strong>Dispositivos cercanos</strong> → <strong>Permitir</strong>.</p>
-                        <p class="vwoma-android-note">Si aparece ese permiso, actívalo.</p>
-                    </div>
-                </div>
-
-                <p id="androidGuideCopyStatus" class="vwoma-android-copy-status" role="status" aria-live="polite"></p>
                 <div class="vwoma-android-actions">
                     <button type="button" id="androidGuideDone" class="vwoma-android-done">Volver</button>
                 </div>
