@@ -2225,6 +2225,8 @@ footer { color: var(--vwoma-muted); }
     line-height: 1.35;
     overflow-wrap: break-word;
 }
+.vwoma-footer-name > span { display: block; }
+.vwoma-footer-school { margin-top: 3px; font-size: .9em; }
 .vwoma-footer-emblem {
     display: block;
     width: clamp(42px, 9vw, 56px);
