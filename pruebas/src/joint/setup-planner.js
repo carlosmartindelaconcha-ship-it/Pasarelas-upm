@@ -221,7 +221,8 @@
         (p.id===proposed?' · recomendado':'')+'</option>').join('');
       setMarkup(masterInput,'options',options);
       masterInput.value=s.setupMasterChoice||'';
-      $('jointSetupMasterField').hidden=solo;
+      // The master can choose a future fixed reference before any participant joins.
+      $('jointSetupMasterField').hidden=!host;
       const hint='La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.';
       $('jointSetupOmaWarning').hidden=!solo;
       if($('jointSetupAutoHint').textContent!==hint)
@@ -229,9 +230,9 @@
       $('jointSetupPhoneCount').textContent=String(1+participants.length);
       $('jointSetupSensorCount').textContent=String(available.length);
       const recordedCampaign=!!s.setupPlan?.setups?.some(x=>x.measuredRunId||x.completedRunId);
-      masterInput.disabled=solo||!host||!!running()||!!s.transaction||!!s.run||recordedCampaign;
+      masterInput.disabled=!host||!available.length||!!running()||!!s.transaction||!!s.run||recordedCampaign;
       const referenceMap=$('jointSetupReferenceMap');
-      const referencePoint=host&&!solo?s.setupMasterChoice:null;
+      const referencePoint=host?s.setupMasterChoice:null;
       setMarkup(referenceMap,'referenceMap',symbols.planSvg({
         plan:s.plan,assignments:referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[],
         masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled
