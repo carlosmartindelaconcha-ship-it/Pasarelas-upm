@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261209-single-phone-oma-warning-v2">
+    <link rel="stylesheet" href="style.css?v=20261209-split-setup-cards-v1">
 
     <!-- MapLibre -->
     <link
@@ -864,37 +864,39 @@
 <div id="jointSyncSummary" class="joint-sync-summary" aria-live="polite"></div><div id="jointSyncWaveforms" aria-label="Señales de sincronización"></div></section>
                 </div>
                 <div id="jointPanelSetups" role="tabpanel" aria-labelledby="jointTabSetups" hidden>
-                    <div class="joint-section-head">
-                        <div>
-                            <h3>Campaña de setups</h3>
+                    <div class="joint-setup-configuration">
+                        <div class="joint-section-head">
+                            <div>
+                                <h3>Campaña de setups</h3>
+                            </div>
                         </div>
-                    </div>
-                    <p id="jointSetupStatus" class="joint-help" aria-live="polite">Define los puntos y conecta los móviles.</p>
-                    <p id="jointSetupOmaWarning" class="joint-help" role="status" hidden>Setups no válidos para OMA multipunto.</p>
-                    <div class="joint-setup-metrics">
-                        <div><span>Móviles conectados</span><strong id="jointSetupPhoneCount">0</strong></div>
-                        <div><span>Puntos de medida</span><strong id="jointSetupSensorCount">0</strong></div>
-                    </div>
-                    <label for="jointSetupDuration">Duración de cada setup (s)
-                        <input id="jointSetupDuration" type="number" min="5" max="1800" step="1" value="60" inputmode="numeric" aria-label="Duración de cada setup en segundos">
-                    </label>
-                    <div id="jointSetupMode" class="joint-setup-mode" role="group" aria-label="Modo de planificación" hidden>
-                        <button id="jointSetupModeManual" type="button" aria-pressed="false" class="joint-secondary" data-vwoma-icon="edit">Manual</button>
-                        <button id="jointSetupModeAuto" type="button" aria-pressed="true" class="joint-secondary" data-vwoma-icon="setups">Propuestas automáticas</button>
-                    </div>
-                    <div class="joint-setup-settings">
-                        <label id="jointSetupMasterField">Sensor fijo del maestro
-                            <select id="jointSetupMaster" aria-label="Sensor de referencia fijo del maestro"></select>
+                        <p id="jointSetupStatus" class="joint-help" aria-live="polite">Define los puntos y conecta los móviles.</p>
+                        <p id="jointSetupOmaWarning" class="joint-help" role="status" hidden>Setups no válidos para OMA multipunto.</p>
+                        <div class="joint-setup-metrics">
+                            <div><span>Móviles conectados</span><strong id="jointSetupPhoneCount">0</strong></div>
+                            <div><span>Puntos de medida</span><strong id="jointSetupSensorCount">0</strong></div>
+                        </div>
+                        <label for="jointSetupDuration">Duración de cada setup (s)
+                            <input id="jointSetupDuration" type="number" min="5" max="1800" step="1" value="60" inputmode="numeric" aria-label="Duración de cada setup en segundos">
                         </label>
-                        <div id="jointSetupAutoControls"><button id="jointGenerateSetups" type="button" class="vwoma-action" data-vwoma-icon="setups">Generar propuestas</button></div>
+                        <div id="jointSetupMode" class="joint-setup-mode" role="group" aria-label="Modo de planificación" hidden>
+                            <button id="jointSetupModeManual" type="button" aria-pressed="false" class="joint-secondary" data-vwoma-icon="edit">Manual</button>
+                            <button id="jointSetupModeAuto" type="button" aria-pressed="true" class="joint-secondary" data-vwoma-icon="setups">Propuestas automáticas</button>
+                        </div>
+                        <div class="joint-setup-settings">
+                            <label id="jointSetupMasterField">Sensor fijo del maestro
+                                <select id="jointSetupMaster" aria-label="Sensor de referencia fijo del maestro"></select>
+                            </label>
+                            <div id="jointSetupAutoControls"><button id="jointGenerateSetups" type="button" class="vwoma-action" data-vwoma-icon="setups">Generar propuestas</button></div>
+                        </div>
+                        <div id="jointSetupManualControls" class="joint-setup-manual-controls" hidden>
+                            <h4>Añadir un setup manual</h4>
+                            <p class="joint-help">Elige el punto de cada participante. Puedes dejar móviles en espera y crear los setups de uno en uno.</p>
+                            <div id="jointSetupManualAssignments" class="joint-setup-manual-fields"></div>
+                            <button id="jointSetupCreateManual" type="button" class="vwoma-action" data-vwoma-icon="plus">Añadir setup</button>
+                        </div>
+                        <p id="jointSetupAutoHint" class="joint-help">La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.</p>
                     </div>
-                    <div id="jointSetupManualControls" class="joint-setup-manual-controls" hidden>
-                        <h4>Añadir un setup manual</h4>
-                        <p class="joint-help">Elige el punto de cada participante. Puedes dejar móviles en espera y crear los setups de uno en uno.</p>
-                        <div id="jointSetupManualAssignments" class="joint-setup-manual-fields"></div>
-                        <button id="jointSetupCreateManual" type="button" class="vwoma-action" data-vwoma-icon="plus">Añadir setup</button>
-                    </div>
-                    <p id="jointSetupAutoHint" class="joint-help">La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.</p>
                     <div id="jointSetupCampaign" hidden>
                         <p id="jointSetupSummary" class="joint-help" aria-live="polite"></p>
                         <div id="jointSetupPreview" class="joint-setup-preview" aria-label="Distribución espacial del setup seleccionado"></div>

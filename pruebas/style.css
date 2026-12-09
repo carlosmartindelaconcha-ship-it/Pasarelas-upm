@@ -3058,3 +3058,54 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
     line-height: 1.4;
     margin: 8px 0 14px;
 }
+
+/* Setups: the navigation and configuration form the first white card.
+   The generated campaign is a second, independent card. Other tabs and
+   the full-screen instrument keep their existing layout. */
+body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetups:not([hidden])) {
+    --setup-card-inset: 30px;
+    --setup-card-top: 6px;
+    --setup-card-bottom: 30px;
+    padding: 0;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+#jointWorkspace:has(> #jointPanelSetups:not([hidden])) > #jointNavShell {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-bottom: 0;
+    border-radius: 17px 17px 0 0;
+    padding: var(--setup-card-top) calc(var(--setup-card-inset) - 1px) 0;
+}
+#jointWorkspace:has(> #jointPanelSetups:not([hidden])) > #jointNavShell.is-stuck {
+    border-radius: 0;
+}
+#jointPanelSetups > .joint-setup-configuration,
+#jointPanelSetups > #jointSetupCampaign {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: calc(var(--setup-card-bottom, 18px) - 1px) calc(var(--setup-card-inset, 14px) - 1px);
+}
+#jointPanelSetups > .joint-setup-configuration {
+    border-top: 0;
+    border-radius: 0 0 17px 17px;
+    padding-top: 0;
+}
+#jointPanelSetups > #jointSetupCampaign {
+    margin-top: 12px;
+    border-radius: 17px;
+    box-shadow: 0 7px 26px rgba(20, 47, 81, .045);
+}
+#jointPanelSetups .joint-setup-configuration > #jointSetupAutoHint { margin-bottom: 0; }
+#jointPanelSetups #jointSetupCampaign > #jointSetupSummary { margin-top: 0; }
+#jointPanelSetups #jointSetupCampaign > .joint-setup-actions { margin-bottom: 0; }
+@media (max-width: 600px) {
+    body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetups:not([hidden])) {
+        --setup-card-inset: 14px;
+        --setup-card-top: 4px;
+        --setup-card-bottom: 18px;
+    }
+}
