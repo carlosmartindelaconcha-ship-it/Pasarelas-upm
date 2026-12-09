@@ -23,6 +23,8 @@ function fixture({polarities={x:-1,y:1,z:-1},lost=false}={}) {
     if(!elements.has(id))elements.set(id,{
       id,hidden:false,disabled:false,textContent:'',innerHTML:'',value:0,alt:'',
       attrs:{},classList:{add(){},remove(){},toggle(){}},
+      children:[],replaceChildren(...children){this.children=children;},
+      append(...children){this.children.push(...children);},
       getAttribute(key){return this.attrs[key]??null;},
       setAttribute(key,value){this.attrs[key]=value;},
       closest(){return {classList:{toggle(){}}};}
@@ -100,6 +102,7 @@ test('en X/Z invertidos y Y correcto se envían coeficientes absolutos, sin toca
   assert.deepEqual(signs(f.guestCalibration.map),{x:1,y:-1,z:1},'la calibración de origen permanece');
   assert.equal(f.peer.syncCalibration,undefined,'no afirmar recepción sin ACK');
   assert.match(f.dom('jointSyncSummary').innerHTML,/−1/);
+  assert.doesNotMatch(f.dom('jointSyncSummary').innerHTML,/Maestro/,'la tabla omite la referencia trivial del maestro');
   assert.equal(f.ack(),true);
   assert.equal(f.s.syncCalibration.phase,'accepted');
   assert.equal(f.s.syncCalibration.accepted,true);
@@ -109,6 +112,41 @@ test('en X/Z invertidos y Y correcto se envían coeficientes absolutos, sin toca
   assert.equal(f.accepted(),1);
   for(const timer of f.timers)timer.fn();
   assert.equal(f.s.syncCalibration.phase,'accepted','timeout antiguo inocuo');
+});
+test('cada gráfica de sincronización usa los colores y límites de sus propias señales',()=>{
+  const oldChart=global.Chart,oldDocument=global.document,charts=[];
+  global.document={createElement:tag=>({tag,className:'',textContent:'',children:[],
+    append(...children){this.children.push(...children);},setAttribute(){},getContext(){return {};}})};
+  global.Chart=function FakeChart(_context,config){this.config=config;this.destroy=()=>{};this.resetZoom=()=>{};charts.push(this);};
+  try{
+    const f=fixture();
+    const samples=Array.from({length:80},(_,i)=>{
+      const t=4020+i*20,value=4*Math.sin(i/5)+i/20;
+      return [t,value,value,value];
+    });
+    f.s.syncCalibration.gesture.samples=samples;
+    f.s.syncCalibration.results.guest.windows.z=samples;
+    f.ctl.finalizeSyncGesture('sync-42','z');
+    assert.equal(charts.length,1);
+    const chart=charts[0],datasets=chart.config.data.datasets;
+    assert.deepEqual(datasets.map(({label,borderColor})=>({label,borderColor})),[
+      {label:'Maestro',borderColor:'#c83038'},
+      {label:'Participante',borderColor:'#176bb0'},
+      {label:'Participante corregido',borderColor:'#278060'}
+    ]);
+    const points=datasets.flatMap(dataset=>dataset.data);
+    const xValues=points.map(point=>point.x),amplitude=Math.max(...points.map(point=>Math.abs(point.y)));
+    const {scales,plugins}=chart.config.options;
+    assert.equal(scales.x.min,Math.min(...xValues));
+    assert.equal(scales.x.max,Math.max(...xValues));
+    assert.equal(scales.y.min,-amplitude*1.2);
+    assert.equal(scales.y.max,amplitude*1.2);
+    assert.deepEqual(plugins.zoom.limits,{x:{min:scales.x.min,max:scales.x.max},y:{min:scales.y.min,max:scales.y.max}});
+    assert.doesNotMatch(f.dom('jointSyncSummary').innerHTML,/Maestro/);
+  }finally{
+    if(oldChart===undefined)delete global.Chart;else global.Chart=oldChart;
+    if(oldDocument===undefined)delete global.document;else global.document=oldDocument;
+  }
 });
 test('un ACK con signos distintos es rechazado y no permite medir',()=>{
   const f=fixture();
