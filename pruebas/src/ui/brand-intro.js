@@ -33,7 +33,20 @@
         });
         const direction = ink.map(value => 255 - value);
         const norm = direction.reduce((sum,value) => sum + value * value,0);
-        const wave = new Uint8ClampedArray(source), letters = [];
+        const wave = new Uint8ClampedArray(source.length), letters = [];
+        // Remove the white matte instead of animating an opaque white rectangle.
+        // C = alpha * foreground + (1 - alpha) * white: choosing the minimum
+        // valid alpha keeps the original blue when composited back onto white.
+        for (let i = 0; i < source.length; i += 4) {
+            const r = source[i], g = source[i+1], b = source[i+2];
+            const white = Math.min(r,g,b), alpha = 255-white;
+            // The very pale, achromatic WebP background is not part of the sine.
+            if (alpha < 4 || b-r < 4 || g-r < 2 || !source[i+3]) continue;
+            wave[i] = (r-white)*255/alpha;
+            wave[i+1] = (g-white)*255/alpha;
+            wave[i+2] = (b-white)*255/alpha;
+            wave[i+3] = Math.round(alpha*source[i+3]/255);
+        }
         const nearSeed = (x,y) => {
             for (let yy = Math.max(0,y-2); yy <= Math.min(height-1,y+2); yy++)
                 for (let xx = Math.max(0,x-2); xx <= Math.min(width-1,x+2); xx++)
@@ -56,7 +69,7 @@
                     sum + (source[i+c] - (255-alpha*value)) ** 2,0) / 3);
                 const nearby = seeds[p] || ((source[i] < 250 || source[i+1] < 250 || source[i+2] < 250) && nearSeed(x,y));
                 // Clear the compressed edge fringe too, so no letter outline vibrates with the sine.
-                if (nearby) { wave[i] = wave[i+1] = wave[i+2] = 255; wave[i+3] = 255; }
+                if (nearby) { wave[i] = wave[i+1] = wave[i+2] = wave[i+3] = 0; }
                 if (!seeds[p] && !(alpha >= .02 && error < 12 && nearby)) continue;
                 const j = ((y-y0)*w+x-x0)*4;
                 pixels[j] = ink[0]; pixels[j+1] = ink[1]; pixels[j+2] = ink[2];
@@ -95,6 +108,12 @@
     }
     if (!mark || !original || media?.matches || document.visibilityState === 'hidden') {
         finish(); return;
+    }
+    // Let late institution emblems fade in without delaying the logo sequence.
+    for (const emblem of intro.querySelectorAll('.vwoma-intro-emblem')) {
+        const reveal = () => { if (!closed && emblem.naturalWidth) emblem.classList.add('is-loaded'); };
+        if (emblem.complete && emblem.naturalWidth) reveal();
+        else listen(emblem,'load',reveal,{once:true});
     }
     const cancelBeforeStart = () => { if (!playing) finish(); };
     if ('PointerEvent' in root) listen(document,'pointerdown',cancelBeforeStart,{capture:true,passive:true});
@@ -162,7 +181,7 @@
             playing = true;
             intro.classList.add('is-playing');
             intro.hidden = false;
-            fuse = root.setTimeout(finish,3300);
+            fuse = root.setTimeout(finish,5600);
         } catch (_) { finish(); }
     }
     listen(original,'error',finish);

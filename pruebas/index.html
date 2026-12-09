@@ -18,8 +18,10 @@
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
-    <link rel="stylesheet" href="assets/brand/vwoma-intro.css?v=20261209-logo-intro-v1">
-    <script defer src="src/ui/brand-intro.js?v=20261209-logo-intro-v1"></script>
+    <link rel="preload" as="image" href="assets/brand/upm-symbol.png">
+    <link rel="preload" as="image" href="assets/brand/caminos-symbol.png">
+    <link rel="stylesheet" href="assets/brand/vwoma-intro.css?v=20261209-logo-intro-v2">
+    <script defer src="src/ui/brand-intro.js?v=20261209-logo-intro-v2"></script>
 
     <!-- MapLibre -->
     <link
@@ -115,8 +117,16 @@
 <body class="vwoma-brand" data-vwoma-theme="20261108-identity-v1">
 
     <div id="vwomaIntro" class="vwoma-intro" hidden aria-hidden="true" data-no-i18n="true">
-        <div class="vwoma-intro-mark">
-            <img class="vwoma-intro-original" src="assets/brand/vwoma-logo.webp" width="868" height="224" alt="" decoding="async" fetchpriority="high">
+        <div class="vwoma-intro-content">
+            <div class="vwoma-intro-mark">
+                <img class="vwoma-intro-original" src="assets/brand/vwoma-logo.webp" width="868" height="224" alt="" decoding="async" fetchpriority="high">
+            </div>
+            <p class="vwoma-intro-caption"><span>Vibration Web for</span> <span>Operational Modal Analysis</span></p>
+            <div class="vwoma-intro-institution">
+                <img class="vwoma-intro-emblem" src="assets/brand/upm-symbol.png" width="756" height="768" alt="" decoding="async">
+                <p class="vwoma-intro-institution-name"><span>Universidad Politécnica de Madrid</span><span class="vwoma-intro-school">ETSI Caminos, Canales y Puertos</span></p>
+                <img class="vwoma-intro-emblem" src="assets/brand/caminos-symbol.png" width="522" height="514" alt="" decoding="async">
+            </div>
         </div>
     </div>
 

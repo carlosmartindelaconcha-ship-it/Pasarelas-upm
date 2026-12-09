@@ -14,6 +14,14 @@
     cursor: default;
     -webkit-tap-highlight-color: transparent;
 }
+.vwoma-intro-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(86vw, 720px);
+    max-width: 100%;
+    text-align: center;
+}
 .vwoma-intro-mark {
     position: relative;
     width: min(82vw, 640px);
@@ -54,11 +62,51 @@
     -webkit-backface-visibility: visible;
     will-change: transform, opacity;
 }
+.vwoma-intro-caption {
+    width: 100%;
+    max-width: 640px;
+    margin: 18px 0 0;
+    color: #233f5c;
+    font: 500 clamp(14px, 3.5vw, 20px) / 1.45 Arial, sans-serif;
+    text-wrap: balance;
+}
+.vwoma-intro-caption span { white-space: nowrap; }
+.vwoma-intro-institution {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: clamp(8px, 2.4vw, 18px);
+    width: min(100%, 520px);
+    margin-top: 26px;
+}
+.vwoma-intro-emblem {
+    display: block;
+    width: clamp(38px, 8.5vw, 64px);
+    height: clamp(46px, 10vw, 68px);
+    object-fit: contain;
+    opacity: 0;
+    filter: brightness(0) saturate(100%) invert(34%) sepia(20%) saturate(637%) hue-rotate(165deg) brightness(94%) contrast(88%);
+    transition: opacity 450ms ease;
+}
+.vwoma-intro-emblem.is-loaded { opacity: .9; }
+.vwoma-intro-institution-name {
+    margin: 0;
+    color: #486176;
+    font: 500 clamp(11px, 2.6vw, 15px) / 1.45 Arial, sans-serif;
+}
+.vwoma-intro-institution-name span { display: block; }
+.vwoma-intro-school {
+    margin-top: 3px;
+    color: #6b7e8d;
+    font-size: clamp(10px, 2.3vw, 13px);
+    font-weight: 400;
+}
 .vwoma-intro.is-playing {
-    animation: vwoma-intro-exit 360ms cubic-bezier(.4, 0, .2, 1) 2300ms forwards;
+    animation: vwoma-intro-exit 450ms cubic-bezier(.4, 0, .2, 1) 4400ms forwards;
 }
 .vwoma-intro.is-playing .vwoma-intro-wave {
-    animation: vwoma-sine-vibration 1900ms ease-in-out both;
+    animation: vwoma-sine-vibration 1900ms ease-in-out both,
+               vwoma-sine-visibility 1900ms linear both;
 }
 .vwoma-intro.is-playing .vwoma-intro-letter {
     animation: vwoma-letter-turn 1480ms cubic-bezier(.45, 0, .22, 1) var(--letter-delay, 100ms) both;
@@ -69,16 +117,35 @@
 .vwoma-intro.is-playing .vwoma-intro-original {
     animation: vwoma-original-settle 180ms linear 1940ms both;
 }
+.vwoma-intro.is-playing .vwoma-intro-caption {
+    animation: vwoma-identity-reveal 600ms cubic-bezier(.22, 1, .36, 1) 2120ms both;
+}
+.vwoma-intro.is-playing .vwoma-intro-institution {
+    animation: vwoma-identity-reveal 700ms cubic-bezier(.22, 1, .36, 1) 2500ms both;
+}
 @keyframes vwoma-sine-vibration {
-    0% { opacity: 0; transform: scaleY(.12); }
-    9% { opacity: 1; transform: scaleY(1.16); }
-    22% { opacity: 1; transform: scaleY(-.88); }
+    0% { transform: scaleY(.12); }
+    9% { transform: scaleY(1.16); }
+    22% { transform: scaleY(-.88); }
     36% { transform: scaleY(1.12); }
     49% { transform: scaleY(-.55); }
     62% { transform: scaleY(1.06); }
     73% { transform: scaleY(.69); }
     84% { transform: scaleY(1.035); }
-    94%, 100% { opacity: 1; transform: scaleY(1); }
+    94%, 100% { transform: scaleY(1); }
+}
+/* Fade the wave out around each flat crossing; no compressed stripe remains. */
+@keyframes vwoma-sine-visibility {
+    0% { opacity: 0; }
+    9%, 14.90547% { opacity: 1; }
+    15.64789%, 16.39786% { opacity: 0; }
+    17.19725%, 27.22460% { opacity: 1; }
+    28.09732%, 28.91879% { opacity: 0; }
+    29.73595%, 42.43227% { opacity: 1; }
+    43.34426%, 44.32615% { opacity: 0; }
+    45.50711%, 52.55601% { opacity: 1; }
+    53.76129%, 54.76823% { opacity: 0; }
+    55.71089%, 100% { opacity: 1; }
 }
 @keyframes vwoma-letter-turn {
     0% { opacity: 0; transform: translateY(7px) rotateX(0deg) scale(.97); }
@@ -93,6 +160,10 @@
 @keyframes vwoma-original-settle {
     from { opacity: 0; }
     to { opacity: 1; }
+}
+@keyframes vwoma-identity-reveal {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 @keyframes vwoma-intro-exit {
     from { opacity: 1; }
