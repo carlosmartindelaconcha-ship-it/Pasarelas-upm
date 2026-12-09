@@ -48,6 +48,9 @@
             const measure=name==='Measure';
             document.body.classList.toggle('joint-measure-fixed',measure);
             document.body.classList.toggle('joint-measuring',measure&&(!!running()||!!s.transaction));
+            // Every transition to Setups, including programmatic transitions,
+            // renders the reference selector immediately.
+            if(name==='Setups'){renderSetups();renderMeasureGuide();}
             // La pestaña Medir ya es una pantalla fija que ocupa 100dvh.
             // NO mover el documento subyacente: Android puede devolver al
             // usuario arriba al cerrar el ensayo y volver a Resultados.
