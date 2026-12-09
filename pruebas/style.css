@@ -3137,7 +3137,24 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 
 /* Preview of the fixed reference before generating any setup.
    Keep the same symbols, support triangles and colors as the campaign. */
-#jointSetupReferenceMap { margin: 14px 0 10px; padding: 5px 3px 2px; }
+.joint-setup-preview.joint-setup-reference { margin: 14px 0 10px; padding: 5px 3px 5px; }
+#jointSetupReferenceLegend.joint-setup-legend {
+    padding: 0 7px 3px;
+    gap: 5px 12px;
+}
+#jointSetupReferenceLegend > .joint-setup-legend-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .73rem;
+    color: #537089;
+}
+#jointSetupReferenceLegend .joint-setup-legend-icon {
+    width: 27px;
+    height: 30px;
+    flex: 0 0 27px;
+    display: block;
+}
 #jointSetupReferenceMap svg { max-height: 300px; }
 #jointSetupReferenceMap .joint-setup-reference-point { cursor: pointer; touch-action: manipulation; }
 #jointSetupReferenceMap .joint-setup-reference-hit { pointer-events: all; }

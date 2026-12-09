@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261209-setup-dropdown-v1">
+    <link rel="stylesheet" href="style.css?v=20261209-setup-map-legend-v1">
 
     <!-- MapLibre -->
     <link
@@ -887,7 +887,10 @@
                             <span id="jointSetupMasterTitle" class="joint-setup-reference-title">Sensor fijo del maestro</span>
                             <select id="jointSetupMaster" aria-label="Sensor de referencia fijo del maestro" disabled><option value="">—</option></select>
                         </label>
-                        <div id="jointSetupReferenceMap" class="joint-setup-preview joint-setup-reference"></div>
+                        <div class="joint-setup-preview joint-setup-reference">
+                            <div id="jointSetupReferenceMap"></div>
+                            <div id="jointSetupReferenceLegend" class="joint-guide-legend joint-setup-legend" aria-label="Leyenda del plano"></div>
+                        </div>
                         <div class="joint-setup-settings joint-setup-generate-row">
                             <div id="jointSetupAutoControls"><button id="jointGenerateSetups" type="button" class="vwoma-action" data-vwoma-icon="setups">Generar propuestas</button></div>
                         </div>
@@ -919,13 +922,6 @@
                             </div>
                             <p id="jointMeasureGuideHint" class="joint-guide-hint">Genera y activa un setup para preparar el ensayo.</p>
                             <div id="jointMeasureGuidePlan" class="joint-guide-plan" aria-label="Plano con puntos de medida y apoyos"></div>
-                            <div class="joint-guide-legend" aria-label="Leyenda del plano">
-                                <span><i class="joint-guide-dot master"></i>Maestro</span>
-                                <span><i class="joint-guide-dot slave"></i>Esclavo activo</span>
-                                <span><i class="joint-guide-dot measured"></i>Medido</span>
-                                <span><i class="joint-guide-dot inactive"></i>Pendiente</span>
-                                <span><i class="joint-guide-triangle"></i>Apoyo</span>
-                            </div>
                             <h4 class="joint-guide-subtitle">Móviles y puntos asignados</h4>
                             <ul id="jointMeasureGuideDevices" class="joint-guide-devices"></ul>
                             <p id="jointMeasureGuideWaiting" class="joint-guide-waiting"></p>
@@ -1119,8 +1115,8 @@
     <script defer src="src/signal/spectra.js?v=20261109-modular-spectra-v1"></script>
     <script defer src="app.js?v=20261114-post-test-anchor-v1"></script>
     <script defer src="src/joint/plan-controller.js?v=20261114-plan-steps-v5"></script>
-    <script defer src="src/joint/setup-symbols.js?v=20261209-map-setup-navigation-v1"></script>
-    <script defer src="src/joint/setup-planner.js?v=20261209-setup-dropdown-v1"></script>
+    <script defer src="src/joint/setup-symbols.js?v=20261209-setup-map-legend-v1"></script>
+    <script defer src="src/joint/setup-planner.js?v=20261209-setup-map-legend-v1"></script>
     <script defer src="src/joint/hotspot-ice.js?v=20261115-auto-ice-d-v1"></script>
     <script defer src="src/joint/webrtc-transport.js?v=20261209-clean-pair-dialog-v4"></script>
     <script defer src="src/joint/clock-model.js?v=20261125-sync-setup-v2"></script>

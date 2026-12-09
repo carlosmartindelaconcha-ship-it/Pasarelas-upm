@@ -276,6 +276,11 @@
         masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled,
         setupTargets,selectedSetupIndex:index
       }));
+      // Before a valid campaign exists, explain only the fixed reference.
+      // Once generated, show all of the existing measurement states.
+      setMarkup($('jointSetupReferenceLegend'),'referenceLegend',symbols.legendMarkup({
+        complete:!!(fresh&&plan?.setups?.length)
+      }));
       generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run||
         (!allowSetupEditing&&(campaignLocked||recordedCampaign));
       const manualMode=allowManual&&!solo&&s.setupMode==='manual';

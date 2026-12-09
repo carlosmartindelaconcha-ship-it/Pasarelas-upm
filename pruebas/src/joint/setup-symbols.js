@@ -46,6 +46,23 @@
       '<circle cx="0" cy="-1" r="1.25" fill="#ffffff"/>'+
       '</g>';
   }
+  // Reuse the very same SVG geometry in the plan and the legend.
+  function supportMarker({x=0,y=0}={}){
+    return '<g transform="translate('+finite(x)+' '+finite(y)+')">'+
+      '<path d="M 0 -11 L -12 10 L 12 10 Z" fill="#f6e6d5" stroke="#a9602b" stroke-width="2.5" stroke-linejoin="round"/>'+
+      '<path d="M -16 13 H 16 M -13 13 l -4 5 M -5 13 l -4 5 M 3 13 l -4 5 M 11 13 l -4 5" fill="none" stroke="#a9602b" stroke-width="1.8" stroke-linecap="round"/>'+
+      '</g>';
+  }
+  function legendMarkup({complete=false}={}){
+    const entries=[['master','Maestro']];
+    if(complete)entries.push(['slave','Esclavo activo'],['measured','Medido'],['pending','Pendiente'],['support','Apoyo']);
+    return entries.map(([state,label])=>{
+      const marker=state==='support'?supportMarker():phone({x:0,y:0,status:state});
+      return '<span class="joint-setup-legend-entry">'+
+        '<svg class="joint-setup-legend-icon" viewBox="-19 -28 45 50" aria-hidden="true" focusable="false">'+
+        marker+'</svg><span>'+label+'</span></span>';
+    }).join('');
+  }
   function planSvg({plan,assignments=[],masterId=null,measured=new Set(),labels=true,escapeText=escape,selectMaster=false,setupTargets=null,selectedSetupIndex=null}={}){
     if(!plan||!Array.isArray(plan.points)||!plan.points.length)
       return '<p class="joint-help">Añade sensores y apoyos en la pestaña Plano.</p>';
@@ -63,10 +80,7 @@
     for(let j=1;j<10;j++)svg+='<path d="M '+(35+j*56.7)+' 33 V 208" stroke="#d6e4ee" stroke-width=".9"/>';
     for(let j=1;j<5;j++)svg+='<path d="M 35 '+(33+j*35)+' H 602" stroke="#d6e4ee" stroke-width=".9"/>';
     for(const p of plan.points.filter(p=>p.kind==='support')){
-      svg+='<g transform="translate('+x(p)+' '+y(p)+')">'+
-        '<path d="M 0 -11 L -12 10 L 12 10 Z" fill="#f6e6d5" stroke="#a9602b" stroke-width="2.5" stroke-linejoin="round"/>'+
-        '<path d="M -16 13 H 16 M -13 13 l -4 5 M -5 13 l -4 5 M 3 13 l -4 5 M 11 13 l -4 5" fill="none" stroke="#a9602b" stroke-width="1.8" stroke-linecap="round"/>'+
-        '</g>';
+      svg+=supportMarker({x:x(p),y:y(p)});
     }
     for(const p of plan.points.filter(p=>p.kind==='interpolation')){
       svg+='<circle cx="'+x(p)+'" cy="'+y(p)+'" r="8" fill="#ffffff" stroke="#9079ab" stroke-width="2.2"/>';
@@ -98,7 +112,7 @@
       '</svg>';
     return svg;
   }
-  const api=Object.freeze({COLORS,measuredPoints,statusFor,phone,planSvg});
+  const api=Object.freeze({COLORS,measuredPoints,statusFor,phone,planSvg,supportMarker,legendMarkup});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.VWOMASetupSymbols=api;
 })(globalThis);
