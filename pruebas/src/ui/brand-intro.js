@@ -92,7 +92,7 @@
     const original = intro.querySelector('.vwoma-intro-original');
     const media = root.matchMedia?.('(prefers-reduced-motion: reduce)');
     const removers = [];
-    let closed = false, preparing = false, playing = false, deadline = 0, fuse = 0;
+    let closed = false, preparing = false, playing = false, deadline = 0, fuse = 0, previewTimer = 0;
     const listen = (target,type,handler,options) => {
         target.addEventListener(type,handler,options);
         removers.push(() => target.removeEventListener(type,handler,options));
@@ -117,10 +117,10 @@
     function finish() {
         if (closed) return;
         closed = true;
-        root.clearTimeout(deadline); root.clearTimeout(fuse);
+        root.clearTimeout(deadline); root.clearTimeout(fuse); root.clearTimeout(previewTimer);
         for (const remove of removers) remove();
         intro.hidden = true;
-        intro.classList.remove('is-playing');
+        intro.classList.remove('is-playing','is-static');
         intro.remove();
     }
     if (!mark || !original || media?.matches || document.visibilityState === 'hidden') {
@@ -197,10 +197,25 @@
             probe.width = probe.height = 0;
             root.clearTimeout(deadline);
             playing = true;
-            intro.classList.add('is-playing');
+            // Phase 1: show the original logo without animations.
+            intro.classList.add('is-static');
             intro.hidden = false;
             fitInstitutionNames();
-            fuse = root.setTimeout(finish,5600);
+            const beginPlayback = () => {
+                if (closed) return;
+                previewTimer = root.setTimeout(() => {
+                    if (closed) return;
+                    intro.classList.remove('is-static');
+                    intro.classList.add('is-playing');
+                },480);
+            };
+            // Give Safari two rendering frames to paint the static original.
+            if (typeof root.requestAnimationFrame === 'function') {
+                root.requestAnimationFrame(() => {
+                    if (!closed) root.requestAnimationFrame(beginPlayback);
+                });
+            } else beginPlayback();
+            fuse = root.setTimeout(finish,6500);
         } catch (_) { finish(); }
     }
     listen(original,'error',finish);

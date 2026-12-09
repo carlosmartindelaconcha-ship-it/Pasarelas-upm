@@ -112,8 +112,14 @@
     font-size: clamp(10px, 2.95vw, 15px);
     font-weight: 400;
 }
-/* 320 ms of the unmodified VWOMA logo before its wave begins.
-   Keep the rest of the sequence unchanged, shifted by exactly 320 ms. */
+/* Explicit static preview before is-playing. After that, the logo remains
+   still for the original 320 ms before its oscillation starts. */
+/* First phase shows only the original, stationary VWOMA artwork. */
+.vwoma-intro.is-static .vwoma-intro-original { opacity: 1; }
+.vwoma-intro.is-static .vwoma-intro-motion,
+.vwoma-intro.is-static .vwoma-intro-caption,
+.vwoma-intro.is-static .vwoma-intro-institution { opacity: 0; }
+
 .vwoma-intro.is-playing {
     animation: vwoma-intro-exit 450ms cubic-bezier(.4, 0, .2, 1) 4070ms forwards;
 }
