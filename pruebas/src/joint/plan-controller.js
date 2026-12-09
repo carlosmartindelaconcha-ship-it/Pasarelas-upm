@@ -46,8 +46,9 @@
     }
     function geometry(view=planViewport()) {
         // El marco es una ventana fija; el tablero se amplía y se recorta dentro.
-        // Dos coordenadas de origen independientes del tamaño físico del tablero.
-        const left=54,top=46,w=660,h=320;
+        // Márgenes simétricos en el viewBox de 800 × 440: el marco y el tablero
+        // comparten su centro, con espacio para los títulos, cifras y apoyos.
+        const left=70,top=74,w=800-2*left,h=440-2*top;
         const scale=Math.min(w/view.w,h/view.h);
         const centerX=view.x+view.w/2,centerY=view.y+view.h/2;
         return {view,scale,left,top,w,h,
