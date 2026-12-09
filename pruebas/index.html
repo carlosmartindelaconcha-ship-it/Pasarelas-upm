@@ -40,6 +40,7 @@
     </script>
 
     <link rel="stylesheet" href="vwoma-identity.css?v=20261114-setups-grid-v1">
+    <link rel="stylesheet" href="src/ui/android-guide.css?v=20261209-v1">
     <link rel="stylesheet" href="vwoma-i18n.css?v=20261109-compact-flags-v12">
     <!-- Control de tipos autocontenido: impide que los estilos globales conviertan
          los selectores en botones de acción y desorganicen la fila en Safari. -->
@@ -159,7 +160,75 @@
                 Comenzar
             </button>
 
+            <div class="vwoma-android-entry" data-no-i18n="true">
+                <button id="androidGuideOpen" type="button" class="vwoma-android-trigger"
+                        aria-haspopup="dialog" aria-controls="androidGuideDialog">
+                    <img src="assets/brand/android-logo.svg" alt="" width="24" height="24">
+                    <span>Aviso para usuarios de Android</span>
+                    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </button>
+            </div>
+
         </section>
+
+        <dialog id="androidGuideDialog" class="vwoma-android-dialog" aria-labelledby="androidGuideTitle"
+                aria-describedby="androidGuideIntro" data-no-i18n="true" translate="no" lang="es">
+            <div class="vwoma-android-dialog-inner">
+                <div class="vwoma-android-dialog-header">
+                    <div class="vwoma-android-brand">
+                        <img src="assets/brand/firefox-nightly-logo.svg" alt="Firefox Nightly" width="64" height="64">
+                        <div>
+                            <p class="vwoma-android-eyebrow">ANDROID · FIREFOX NIGHTLY</p>
+                            <h2 id="androidGuideTitle">Preparar la conexión local</h2>
+                        </div>
+                    </div>
+                    <button id="androidGuideClose" type="button" class="vwoma-android-close" aria-label="Cerrar">×</button>
+                </div>
+                <p id="androidGuideIntro" class="vwoma-android-intro">
+                    Antes de conectar dos teléfonos por Wi-Fi local con VWOMA, comprueba estos ajustes.
+                </p>
+                <div class="vwoma-android-step">
+                    <span class="vwoma-android-step-number" aria-hidden="true">1</span>
+                    <div>
+                        <h3>Evitar que WebRTC oculte la IP con mDNS</h3>
+                        <p>En <strong>Firefox Nightly</strong>, escribe <code>about:config</code> en la barra
+                           de direcciones y busca esta preferencia:</p>
+                        <div class="vwoma-android-setting">
+                            <code>media.peerconnection.ice.obfuscate_host_addresses</code>
+                            <strong>false</strong>
+                            <button type="button" class="vwoma-android-copy" data-copy-pref="media.peerconnection.ice.obfuscate_host_addresses">Copiar</button>
+                        </div>
+                        <p>Configúrala como <strong>false</strong> para que Firefox utilice la IP local
+                           en los candidatos WebRTC, en lugar de sustituirla por direcciones <code>.local</code>.</p>
+                        <p>Si no aparecen candidatos locales, comprueba que <code>media.peerconnection.ice.no_host</code>
+                           también esté en <strong>false</strong>.</p>
+                    </div>
+                </div>
+                <div class="vwoma-android-step">
+                    <span class="vwoma-android-step-number" aria-hidden="true">2</span>
+                    <div>
+                        <h3>Permitir dispositivos cercanos</h3>
+                        <p>En Android, abre:</p>
+                        <p class="vwoma-android-route">Ajustes → Aplicaciones → Firefox Nightly →
+                           Permisos → <strong>Dispositivos cercanos</strong> → <strong>Permitir</strong>.</p>
+                        <p>Si aparece este permiso en tu dispositivo, actívalo. Según la versión de
+                           Android, puede no aparecer.</p>
+                        <p>Si Firefox pide acceso a los <strong>dispositivos de la red local</strong>,
+                           elige <strong>Permitir</strong>. También puedes revisarlo en
+                           Firefox Nightly → Ajustes → Permisos del sitio → Dispositivos de la red local.</p>
+                    </div>
+                </div>
+                <p class="vwoma-android-warning"><strong>Privacidad:</strong> desactivar la ocultación
+                   mDNS puede exponer tu dirección IP privada a páginas que empleen WebRTC.
+                   Utilízalo en redes de confianza y considera restaurar el ajuste a
+                   <code>true</code> cuando acabes.</p>
+                <p id="androidGuideCopyStatus" class="vwoma-android-copy-status" role="status" aria-live="polite"></p>
+                <div class="vwoma-android-actions">
+                    <a href="https://www.firefox.com/es-ES/channel/android/" target="_blank" rel="noopener noreferrer">Obtener Firefox Nightly ↗</a>
+                    <button type="button" id="androidGuideDone" class="vwoma-android-done">Volver</button>
+                </div>
+            </div>
+        </dialog>
 
 
         <!-- =================================================
@@ -1144,6 +1213,7 @@
     <script defer src="src/signal/preprocessing.js?v=20261109-modular-preprocessing-v1"></script>
     <script defer src="src/signal/spectra.js?v=20261109-modular-spectra-v1"></script>
     <script defer src="app.js?v=20261114-post-test-anchor-v1"></script>
+    <script defer src="src/ui/android-guide.js?v=20261209-v1"></script>
     <script defer src="src/joint/plan-controller.js?v=20261209-centered-plan-v1"></script>
     <script defer src="src/joint/setup-symbols.js?v=20261209-setup-map-legend-v1"></script>
     <script defer src="src/joint/setup-planner.js?v=20261209-generated-setups-count-v1"></script>
