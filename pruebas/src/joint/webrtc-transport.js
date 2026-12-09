@@ -1,11 +1,52 @@
 /* VWOMA | WebRTC data channels and manual QR/SDP signaling.
- * Retains the original ICE, STUN, timeout, diagnostics and pairing behavior.
+ * Keeps the pairing camera live through ICE gathering and the QR exchange.
  * Dependencies on application state, UI, clock synchronization and events
  * are injected by joint-app.js; no server and no bundler are required.
  */
 (function registerTransport(root) {
     'use strict';
     function createTransport({ s, VERSION, STUN_SERVERS, MAX_PEERS, MAX_TOKEN, MAX_MESSAGE, QR_CHUNK_SIZE, MAX_QR_PAGES, uid, now, finite, $, running, tell, incident, guard, tab, open, workspace, requireHostEdit, localStatus, renderDevices, savePlan, renderPlan, startSync, onMessage, revealActionTarget=()=>{} }) {
+    let cameraRequest=null, cameraGeneration=0, scannerGeneration=0;
+    function cameraActive() {
+        return !!s.scan?.getVideoTracks().some(track=>track.readyState==='live' && track.enabled);
+    }
+    async function ensurePairCamera() {
+        if(cameraActive())return s.scan;
+        if(cameraRequest)return cameraRequest;
+        if(!navigator.mediaDevices?.getUserMedia)throw Error('Este navegador no permite acceder a la cámara.');
+        const generation=cameraGeneration;
+        $('jointPairStatus').textContent='Permite la cámara; permanecerá activa hasta completar la conexión.';
+        // Start from the user's click, before creating any PeerConnection.
+        const request=navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+        const pending=request.then(stream=>{
+            if(generation!==cameraGeneration){
+                stream.getTracks().forEach(track=>track.stop());
+                throw Error('Se ha cancelado el acceso a la cámara. Inicia de nuevo el emparejamiento.');
+            }
+            if(!stream.getVideoTracks().some(track=>track.readyState==='live' && track.enabled)){
+                stream.getTracks().forEach(track=>track.stop());
+                throw Error('La cámara no está activa. Reinicia el emparejamiento.');
+            }
+            if(s.scan)s.scan.getTracks().forEach(track=>track.stop());
+            s.scan=stream;s.capturePermission=true;
+            $('jointStopScan').hidden=false;
+            for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{
+                if(s.scan!==stream)return;
+                const p=s.peers.get(s.role==='host'?s.currentInvite:s.pendingOffer?.host);
+                diagnosticEvent(p,'cámara','La pista de vídeo ha terminado durante el emparejamiento');
+                if(p&&!p.opened)failPair(p,'La cámara se ha detenido durante el emparejamiento');
+                else stopScan();
+            });
+            return stream;
+        }).finally(()=>{if(cameraRequest===pending)cameraRequest=null;});
+        cameraRequest=pending;
+        return pending;
+    }
+    function requirePairCamera(p) {
+        if(p.cameraGeneration!==cameraGeneration || !cameraActive() || p.pairFailed || p.pc.signalingState==='closed')
+            throw Error('El emparejamiento se ha detenido. Inicia una conexión nueva.');
+    }
+    root.addEventListener?.('pagehide',()=>stopScan());
     // Bidirectional manual signaling, compressible QR; never send SDP to a service.
     async function encodeToken(payload) {
         const bytes=new TextEncoder().encode(JSON.stringify(payload));
@@ -131,6 +172,9 @@
             ...(p?.hotspotAutoProbe?['Sonda D: '+p.hotspotAutoProbe.finishedBy+
                 ' · '+(p.hotspotAutoProbe.durationMs??'?')+' ms · '+(p.hotspotAutoProbe.candidateCount??0)+' candidatos']:[]),
             'Permiso de cámara concedido en esta sesión: '+(s.capturePermission?'sí':'no o desconocido'),
+            'Cámara activa ahora: '+(cameraActive()?'sí':'no'),
+            ...(p?['Cámara activa al crear WebRTC: '+(p.cameraAtCreation?'sí':'no'),
+                'Cámara activa al preparar el QR: '+(p.cameraAtQr==null?'pendiente':p.cameraAtQr?'sí':'no')]:[]),
             'Estado: '+(p?(p.failureDetails||pairingDetails(p)):'sin conexión creada'),
             ...(p?['Candidatos propios:',...candidateDetails(p.pc.localDescription).map(row=>'· '+row),'Candidatos del otro extremo:',...candidateDetails(p.pc.remoteDescription).map(row=>'· '+row)]:[]),
             error?'Error: '+error:'',
@@ -271,6 +315,7 @@
         if(s.role==='guest'||s.currentInvite===p.id)$('jointPairStatus').textContent=message;
     }
     function disposePeer(p) {
+        if(!p.opened && p.cameraGeneration===cameraGeneration && (s.role==='guest'||s.currentInvite===p.id))stopScan();
         clearTimeout(p.pairTimer);p.pairTimer=null;
         (p.iceStatsTimers||[]).forEach(clearTimeout);p.iceStatsTimers=null;
         p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null;
@@ -374,16 +419,8 @@
         return {type:description.type,sdp:description.sdp};
     }
     async function prepareSafariConnection() {
-        if(!navigator.mediaDevices?.getUserMedia)throw Error('Este navegador no permite solicitar acceso a la cámara.');
-        $('jointPairStatus').textContent='Solicitando permiso de cámara…';
-        let stream;
-        try {
-            stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});s.capturePermission=true;
-            $('jointPairStatus').textContent='Cámara autorizada y detenida. No se está grabando. Lee ahora una invitación nueva.';
-        }catch(e){
-            const message=e?.name==='NotAllowedError'?'No se ha concedido el permiso de cámara. Safari puede seguir filtrando las direcciones locales.':'No se pudo preparar Safari: '+(e.message||e);
-            $('jointPairStatus').textContent=message;throw Error(message);
-        }finally{if(stream)stream.getTracks().forEach(track=>track.stop());}
+        await ensurePairCamera();
+        $('jointPairStatus').textContent='Cámara activa hasta completar la conexión. Lee una invitación nueva.';
     }
     async function pairingAction(action) {
         if(s.pairBusy)throw Error('Espera a que termine la operación de emparejamiento.');
@@ -430,7 +467,7 @@
             if(!e.candidate){diagnosticEvent(p,'fin de candidatos');return;}
             const line=e.candidate.candidate||'',type=e.candidate.type||line.match(/ typ (\w+)/)?.[1]||'desconocido';
             const protocol=e.candidate.protocol||line.split(' ')[2]||'protocolo desconocido';
-            diagnosticEvent(p,'candidato',type+' · '+protocol);
+            diagnosticEvent(p,'candidato',type+' · '+protocol+' · cámara activa: '+(cameraActive()?'sí':'no'));
         };
         p.pc.onicecandidateerror=e=>{
             const code=Number(e.errorCode)||0;
@@ -445,7 +482,8 @@
         if(!['local','stun'].includes(network))throw Error('Selecciona un modo de conexión válido.');
         const pc=new RTCPeerConnection({iceServers:network==='stun'?STUN_SERVERS:[]});
         const p={id,network,name:'Móvil '+(s.peers.size+1),pc,createdAt:now(),diagnostics:[],requests:new Map(),samples:[],status:null,model:null,route:null,lastSeen:now(),incoming:null,acks:new Map()};
-        pc.__jointPeer=p;diagnosticEvent(p,'conexión creada',network);
+        p.cameraGeneration=cameraGeneration;p.cameraAtCreation=cameraActive();
+        pc.__jointPeer=p;diagnosticEvent(p,'conexión creada',network+' · cámara activa: '+(p.cameraAtCreation?'sí':'no'));
         s.peers.set(id,p);wirePeer(p);return p;
     }
     function send(p,msg) {
@@ -501,30 +539,47 @@
         for(const [id,p] of s.peers) if(p.channel?.readyState!=='open' && p.pc.connectionState!=='connecting'){disposePeer(p);s.peers.delete(id);}
         if(s.peers.size>=MAX_PEERS)throw Error('Máximo 8 participantes en este prototipo.');
         openPair('offer'); $('jointPairStatus').textContent='Preparando invitación…';
-        const p=newPeer(uid());s.currentInvite=p.id;wireChannel(p,p.pc.createDataChannel('upm-joint',{ordered:true}));
+        stopScan();
+        const generation=cameraGeneration;
+        let p;
         try {
+            await ensurePairCamera();
+            if(generation!==cameraGeneration)throw Error('Se ha cancelado el emparejamiento.');
+            p=newPeer(uid());s.currentInvite=p.id;wireChannel(p,p.pc.createDataChannel('upm-joint',{ordered:true}));
             await p.pc.setLocalDescription(await p.pc.createOffer());p.gatherComplete=await gather(p.pc);
+            requirePairCamera(p);p.cameraAtQr=cameraActive();
             const expires=Date.now()+10*60*1000; p.expires=expires;
             if(s.peers.get(p.id)!==p)return;
             await showToken({v:VERSION,kind:'offer',network:p.network,session:s.session,host:s.id,peer:p.id,name:s.name,expires,sdp:localDescription(p)});
             pairStatus(p,'Invitación válida durante 10 minutos. Esperando respuesta del participante. Direcciones: '+candidateSummary(p.pc.localDescription)+(p.gatherComplete?'':'. Búsqueda limitada a 20 s; se utilizan las direcciones disponibles.'));
             watchPair(p,10*60*1000);
-        }catch(e){if(!e.pairDiagnostic)showPairDiagnostic(p,'creación de invitación',e.message||String(e));disposePeer(p);s.peers.delete(p.id);throw e;}
+        }catch(e){
+            if(!e.pairDiagnostic)showPairDiagnostic(p,'creación de invitación',e.message||String(e));
+            if(p){disposePeer(p);s.peers.delete(p.id);}
+            else if(generation===cameraGeneration)stopScan();
+            throw e;
+        }
     }
     async function createGuestAnswer() {
         const t=s.pendingOffer;
         if(s.role!=='guest'||!t)throw Error('Primero lee una invitación del maestro.');
         for(const [id,old] of s.peers){if(old.channel?.readyState!=='open'){disposePeer(old);s.peers.delete(id);}}
-        const p=newPeer(t.host,t.network);p.name=String(t.name||'Maestro').slice(0,40);
+        const generation=cameraGeneration;
+        let p;
         $('jointGenerateAnswer').disabled=true;$('jointGenerateAnswer').hidden=true;
         $('jointQr').replaceChildren();
         try {
+            await ensurePairCamera();
+            if(generation!==cameraGeneration || s.pendingOffer!==t)throw Error('La invitación ha cambiado o se ha cancelado. Reinicia el emparejamiento.');
+            p=newPeer(t.host,t.network);p.name=String(t.name||'Maestro').slice(0,40);
             pairStatus(p,'Generando respuesta local completa…');
             await setRemoteDescriptionWithHotspot(p,t.sdp);
+            requirePairCamera(p);
             await p.pc.setLocalDescription(await p.pc.createAnswer());
             scheduleIceStats(p);
             p.gatherComplete=await gather(p.pc);
             if(s.peers.get(p.id)!==p||p.pairFailed)return;
+            requirePairCamera(p);p.cameraAtQr=cameraActive();
             if(['failed','closed'].includes(p.pc.iceConnectionState)||['failed','closed'].includes(p.pc.connectionState)){
                 diagnosticEvent(p,'respuesta descartada','ICE falló antes de mostrar el código');
                 throw pairingError(p,'creación de respuesta','La conexión ha fallado antes de poder mostrar una respuesta utilizable. Reinicia el emparejamiento.');
@@ -537,13 +592,16 @@
             watchPair(p,120000);
         }catch(e){
             if(!e.pairDiagnostic)showPairDiagnostic(p,'creación de respuesta',e.message||String(e));
-            if(s.peers.get(p.id)===p){disposePeer(p);s.peers.delete(p.id);}
+            if(p && s.peers.get(p.id)===p){disposePeer(p);s.peers.delete(p.id);}
+            else if(!p && generation===cameraGeneration)stopScan();
             throw e;
         }finally{$('jointGenerateAnswer').disabled=false;}
     }
     async function readCode(raw) {
         if(running()||s.transaction)throw Error('No se pueden incorporar móviles durante un ensayo.');
+        const generation=cameraGeneration;
         const t=await decodeToken(raw);
+        if(generation!==cameraGeneration)throw Error('Se ha cancelado la lectura. Inicia de nuevo el emparejamiento.');
         if(t.kind==='offer') {
             if(s.role==='host')throw Error('El maestro debe leer una respuesta, no otra invitación.');
             if(s.peers.size)throw Error('Ya existe una conexión. Sal de la sesión antes de unirte a otra.');
@@ -571,35 +629,60 @@
             }catch(e){failPair(p,'No se pudo aceptar la respuesta: '+e.message);throw e;}
         }
     }
-    async function stopScan() {if(s.scanFrame)cancelAnimationFrame(s.scanFrame);s.scanFrame=null;if(s.scan)s.scan.getTracks().forEach(t=>t.stop());s.scan=null;$('jointScanner').srcObject=null;$('jointScanner').hidden=true;$('jointStopScan').hidden=true;}
+    async function stopScan(keepCamera=false) {
+        // Finishing a QR stops decoding/preview only. Closing, cancelling and
+        // errors use the default and release the stream and pending requests.
+        scannerGeneration++;
+        if(s.scanFrame)cancelAnimationFrame(s.scanFrame);s.scanFrame=null;
+        $('jointScanner').srcObject=null;$('jointScanner').hidden=true;
+        if(keepCamera!==true){
+            cameraGeneration++;cameraRequest=null;
+            if(s.scan)s.scan.getTracks().forEach(t=>t.stop());s.scan=null;
+        }
+        $('jointStopScan').hidden=!cameraActive();
+    }
     async function scanCode() {
         if(typeof jsQR!=='function')throw Error('El lector QR no se ha cargado. Recarga la página.');
-        await stopScan();
-        s.scan=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});s.capturePermission=true;
-        const video=$('jointScanner');video.srcObject=s.scan;video.hidden=false;$('jointStopScan').hidden=false;await video.play();
-        // Keep the live preview in view, scrolling the dialog, not the page behind it.
-        revealActionTarget('jointScanner','center');
-        if(s.role==='host'&&s.currentInvite){
-            const p=s.peers.get(s.currentInvite);if(p)pairStatus(p,'Cámara preparada. En el participante pulsa ahora «El maestro ya está escaneando: generar respuesta».');
-        }
-        const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
-        let lastScanAt=0;
-        const frame=()=>{
-            if(!s.scan)return;
-            const frameAt=now();
-            if(frameAt-lastScanAt<125){s.scanFrame=requestAnimationFrame(frame);return;}
-            lastScanAt=frameAt;
-            if(video.readyState>=2) {
-                const scale=Math.min(1,760/video.videoWidth);canvas.width=video.videoWidth*scale;canvas.height=video.videoHeight*scale;
-                ctx.drawImage(video,0,0,canvas.width,canvas.height);const img=ctx.getImageData(0,0,canvas.width,canvas.height),result=jsQR(img.data,img.width,img.height);
-                if(result){
-                    try {
-                        const complete=acceptQrPage(result.data);if(complete){stopScan();guard(()=>pairingAction(()=>readCode(complete)))();return;}
-                    } catch(error) {stopScan();tell(error.message||String(error),true);$('jointPairStatus').textContent=error.message||String(error);return;}
-                }
+        stopScan(true);
+        const generation=scannerGeneration;
+        try {
+            const stream=await ensurePairCamera();
+            if(generation!==scannerGeneration)return;
+            const video=$('jointScanner');video.srcObject=stream;video.hidden=false;$('jointStopScan').hidden=false;await video.play();
+            if(generation!==scannerGeneration)return;
+            // Keep the live preview in view, scrolling the dialog, not the page behind it.
+            revealActionTarget('jointScanner','center');
+            if(s.role==='host'&&s.currentInvite){
+                const p=s.peers.get(s.currentInvite);if(p)pairStatus(p,'Cámara preparada. En el participante pulsa ahora «El maestro ya está escaneando: generar respuesta».');
             }
-            s.scanFrame=requestAnimationFrame(frame);
-        };frame();
+            const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+            let lastScanAt=0;
+            const frame=()=>{
+                if(!s.scan||generation!==scannerGeneration)return;
+                const frameAt=now();
+                if(frameAt-lastScanAt<125){s.scanFrame=requestAnimationFrame(frame);return;}
+                lastScanAt=frameAt;
+                if(video.readyState>=2) {
+                    const scale=Math.min(1,760/video.videoWidth);canvas.width=video.videoWidth*scale;canvas.height=video.videoHeight*scale;
+                    ctx.drawImage(video,0,0,canvas.width,canvas.height);const img=ctx.getImageData(0,0,canvas.width,canvas.height),result=jsQR(img.data,img.width,img.height);
+                    if(result){
+                        try {
+                            const complete=acceptQrPage(result.data);
+                            if(complete){
+                                stopScan(true);
+                                const cameraAttempt=cameraGeneration;
+                                guard(()=>pairingAction(async()=>{
+                                    try{await readCode(complete);}
+                                    catch(error){if(cameraAttempt===cameraGeneration)stopScan();throw error;}
+                                }))();
+                                return;
+                            }
+                        } catch(error) {stopScan();tell(error.message||String(error),true);$('jointPairStatus').textContent=error.message||String(error);return;}
+                    }
+                }
+                s.scanFrame=requestAnimationFrame(frame);
+            };frame();
+        }catch(error){if(generation===scannerGeneration)stopScan();throw error;}
     }
 
 

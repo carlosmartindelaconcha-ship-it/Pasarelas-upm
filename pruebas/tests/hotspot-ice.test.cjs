@@ -222,8 +222,8 @@ test('ICE D: el detector usa los mismos criterios y preflight que el laboratorio
 
 test('ICE D no modifica códigos QR, temporizadores o formato de señalización',()=>{
   assert.match(html,/src\/joint\/hotspot-ice\.js\?v=20261115-auto-ice-d-v1/);
-  assert.match(html,/src\/joint\/webrtc-transport\.js\?v=20261115-auto-ice-d-v1/);
-  assert.match(html,/Conexión local automática/);
+  assert.match(html,/src\/joint\/webrtc-transport\.js\?v=[\w-]+/);
+  assert.match(html,/<option value="local" selected>Red Wi-Fi local \(detección automática\)<\/option>/);
   assert.doesNotMatch(html,/id="jointMdnsIP"|id="jointMdnsMode"/);
   assert.match(transportSource,/const enabled=s\.role==='guest' && p\.network==='local'/);
   assert.match(transportSource,/await helper\.probeLocalICECandidates\(\)/);

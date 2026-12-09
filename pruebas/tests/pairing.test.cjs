@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const {webcrypto}=require('node:crypto');
-const source=fs.readFileSync(require('node:path').join(__dirname,'../src/joint/joint-app.js'),'utf8');
+const {createState}=require('../src/joint/session-state.js');
 const sdp='v=0\r\na=candidate:1 1 udp 123 192.168.1.2 5000 typ host\r\n';
 function setup(options={}) {
  const elements=new Map(),timers=new Map();let nextTimer=0;
@@ -22,29 +22,20 @@ function setup(options={}) {
  }
  const ctx={console,TextEncoder,TextDecoder,Uint8Array,Blob,Response,Map,Set,Date,JSON,Number,Math,Promise,Error,structuredClone,crypto:webcrypto,performance:{now:()=>100},RTCPeerConnection:PC,atob,btoa,
  document:{getElementById:el,querySelectorAll:()=>[],addEventListener(){},visibilityState:'visible'},window:{addEventListener(){},removeEventListener(){}},location:{hash:'',href:'https://test.example/app',pathname:'/app',search:''},
- setInterval:()=>0,clearInterval(){},setTimeout:(f,ms)=>{const id=++nextTimer;timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),cancelAnimationFrame(){},history:{replaceState(){}},localStorage:{setItem(){}},navigator:{userAgent:options.userAgent||''},
+ setInterval:()=>0,clearInterval(){},setTimeout:(f,ms)=>{const id=++nextTimer;timers.set(id,{f,ms});return id},clearTimeout:id=>timers.delete(id),cancelAnimationFrame(){},history:{replaceState(){}},localStorage:{setItem(){}},navigator:{userAgent:options.userAgent||'',mediaDevices:{async getUserMedia(){const track={readyState:'live',enabled:true,stop(){this.readyState='ended'},addEventListener(){}};return {getTracks:()=>[track],getVideoTracks:()=>[track]};}}},
  // The classic individual-test script supplies these shared chart helpers in browsers.
  clampTemporalXAxis(){},keepTemporalYAxisCentered(){},formatYAxisTick:v=>String(v),};
- ctx.window.document=ctx.document;
- let block=source.slice(source.indexOf('(() => {',source.indexOf('MEDIDA CONJUNTA')));
- const end=block.lastIndexOf('})();');
- block=block.slice(0,end)+`renderDevices=()=>{}; startSync=()=>{}; checkRoute=()=>{}; workspace=()=>{}; globalThis.testApi={s,newPeer,wireChannel,watchPair,failPair,retryPair,invite,readCode,createGuestAnswer,pairingAction,localDescription,decodeToken,gather,candidateSummary,candidateDetails,icePairSnapshot,qrTransferPages,acceptQrPage,isAndroidChrome,updateAndroidNearbyNotice};`+block.slice(end);
- // Load the browser plan controller before evaluating the joint application.
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/plan-controller.js'),'utf8'),ctx);
- // The pairing suite tests transport, not the SVG/DOM plan renderer.
- // Stub the controller's UI callbacks instead of reassigning immutable bindings.
- const createPlanController = ctx.VWOMAPlan.createController;
- ctx.VWOMAPlan = {createController:deps=>({...createPlanController(deps),renderPlan:()=>{},savePlan:()=>{}})};
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/webrtc-transport.js'),'utf8'),ctx);
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/clock-model.js'),'utf8'),ctx);
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/persistence.js'),'utf8'),ctx);
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/acquisition.js'),'utf8'),ctx);
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/calibration-math.js'),'utf8'),ctx);
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/calibration-controller.js'),'utf8'),ctx);
- for(const name of ['exports.js','record-transfer.js','results-view.js','session-state.js','ui-events.js','tab-navigation.js'])
+ // Test the extracted transport directly; unrelated UI controllers are not dependencies.
+ for(const name of ['webrtc-transport.js','hotspot-ice.js'])
   vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../src/joint/'+name),'utf8'),ctx);
- vm.runInNewContext(block,ctx);
- el('jointNetworkMode').value='stun';const a=ctx.testApi;a.s.role='host';a.s.session='session';a.s.id='host';
+ let serial=0;const state=createState(()=>String(++serial).padStart(12,'0'));
+ const transport=ctx.VWOMATransport.createTransport({
+  s:state,VERSION:4,STUN_SERVERS:[{urls:['stun:stun.l.google.com:19302']}],MAX_PEERS:8,MAX_TOKEN:50000,MAX_MESSAGE:90000,
+  QR_CHUNK_SIZE:430,MAX_QR_PAGES:256,uid:()=>String(++serial).padStart(12,'0'),now:()=>100,finite:Number.isFinite,$:el,
+  running:()=>false,tell:()=>{},incident:()=>{},guard:fn=>fn,tab:()=>{el('jointPanelDevices').hidden=false},open:()=>{},workspace:()=>{},
+  requireHostEdit:()=>{},localStatus:()=>{},renderDevices:()=>{},savePlan:()=>{},renderPlan:()=>{},startSync:()=>{},onMessage:()=>{}
+ });
+ el('jointNetworkMode').value='stun';const a={s:state,...transport};a.s.role='host';a.s.session='session';a.s.id='host';
  const peer=(id='guest')=>{const p=a.newPeer(id);p.pc.peer=p;a.s.currentInvite=id;a.wireChannel(p,p.pc.createDataChannel());return p};
  const answer=p=>'J1.'+btoa(JSON.stringify({v:4,network:p.network,kind:'answer',host:'host',peer:p.id,session:'session',expires:Date.now()+60000,sdp:{type:'answer',sdp}})).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
  return {a,el,timers,peer,answer};
@@ -104,13 +95,13 @@ test('old tokens fail before changing session state',async()=>{
 });
 test('participant stores the offer and only creates its answer after the master scanner is ready',async()=>{
  const {a,el}=setup();a.s.role=null;el('jointNetworkMode').value='stun';await a.readCode(token(offer('local')));
- assert.equal(a.s.peers.size,0);assert.equal(a.s.pendingOffer.network,'local');assert.equal(el('jointGenerateAnswer').hidden,false);assert.equal(el('jointPairOutput').hidden,true);
- await a.createGuestAnswer();const p=a.s.peers.get('master');assert.equal(p.network,'local');assert.equal(p.pc.config.iceServers.length,0);assert.equal(el('jointNetworkMode').disabled,true);assert.equal((await a.decodeToken(el('jointPairOutput').value)).network,'local');
+ assert.equal(a.s.peers.size,0);assert.equal(a.s.pendingOffer.network,'local');assert.equal(el('jointGenerateAnswer').hidden,false);assert.equal(a.s.qrPages.length,0);
+ await a.createGuestAnswer();const p=a.s.peers.get('master');assert.equal(p.network,'local');assert.equal(p.pc.config.iceServers.length,0);assert.equal(el('jointNetworkMode').disabled,true);assert.equal((await a.decodeToken(a.s.qrPages.map(page=>page.split('.').slice(4).join('.')).join(''))).network,'local');
 });
 test('participant never replaces a visible answer automatically after local ICE fails',async()=>{
- const {a,el,timers}=setup();a.s.role=null;await a.readCode(token(offer('local')));await a.createGuestAnswer();const p=a.s.peers.get('master');
+ const {a,el,timers}=setup();a.s.role=null;await a.readCode(token(offer('local')));await a.createGuestAnswer();const p=a.s.peers.get('master');const originalQr=[...a.s.qrPages];
  p.pc.iceConnectionState='failed';p.pc.connectionState='failed';p.pc.oniceconnectionstatechange();
- assert.equal(p.pairFailed,true);assert.equal(timers.size,0);assert.match(el('jointPairStatus').textContent,/no se regenerará automáticamente/);
+ assert.equal(p.pairFailed,true);assert.equal(timers.size,0);assert.deepEqual([...a.s.qrPages],originalQr);assert.match(el('jointPairStatus').textContent,/invitación nueva/);
 });
 test('response mode must match pending invitation',async()=>{
  const {a,peer,answer}=setup();const p=peer();p.pc.signalingState='have-local-offer';const t=await a.decodeToken(answer(p));t.network='local';await assert.rejects(a.readCode(token(t)),/otro modo/);assert.equal(p.answerAccepted,undefined);
