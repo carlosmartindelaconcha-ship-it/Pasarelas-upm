@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261209-institutional-footer-v2">
+    <link rel="stylesheet" href="style.css?v=20261209-split-session-card-v1">
 
     <!-- MapLibre -->
     <link
@@ -755,6 +755,7 @@
 
 
         <section id="jointApp" class="menu-card joint-app" hidden aria-labelledby="jointTitle">
+            <div class="joint-session-card">
             <div class="joint-heading"><div><p class="joint-eyebrow">VWOMA · ENSAYO MULTIPUNTO</p><h2 id="jointTitle">Medida conjunta</h2></div><button id="jointExit" class="joint-secondary" type="button" data-vwoma-icon="back">Salir</button></div>
             <p id="jointNotice" class="joint-notice" role="status" aria-live="polite" hidden>Crea una sesión o introduce una invitación.</p>
             <div id="jointLanding">
@@ -764,8 +765,9 @@
                 </div>
                 
             </div>
-            <div id="jointWorkspace" hidden>
                 <div class="joint-toolbar"><span id="jointRole" class="joint-badge"></span><span id="jointSessionLabel" hidden></span><button id="jointPair" type="button" class="joint-secondary" data-vwoma-icon="link">Invitar móvil</button></div>
+            </div>
+            <div id="jointWorkspace" hidden>
                 <!-- La navegación no introduce separadores en el flujo. El marcador
                      permite detectar cuándo pasa a sticky sin capas flotantes. -->
                 <div id="jointNavSentinel" class="joint-navigation-sentinel" aria-hidden="true"></div>

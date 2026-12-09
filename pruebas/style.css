@@ -1850,9 +1850,7 @@ body.joint-measure-fixed #jointApp {
     overflow:hidden;
     overscroll-behavior:none;
 }
-body.joint-measure-fixed #jointApp > .joint-heading,
-body.joint-measure-fixed #jointApp > #jointNotice,
-body.joint-measure-fixed #jointWorkspace > .joint-toolbar {display:none !important;}
+body.joint-measure-fixed #jointApp > .joint-session-card {display:none !important;}
 /* Medir tiene su propia zona segura; no duplicarla ni aplicar sticky. */
 body.joint-measure-fixed #jointNavShell {
     position:relative;
@@ -3011,4 +3009,43 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
 #jointApp #jointPanelOMA .joint-oma-pick-action .vwoma-action:disabled {
   opacity:.48;
   cursor:not-allowed;
+}
+
+/* Medida conjunta: la cabecera de sesión y el área de trabajo son dos
+   tarjetas independientes. Se conservan el DOM de las pestañas, su
+   contenedor sticky y la pantalla de medida sin márgenes. */
+body:not(.joint-measure-fixed) #jointApp {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+}
+body:not(.joint-measure-fixed) #jointApp > :is(.joint-session-card, #jointWorkspace) {
+    background: #fff;
+    border-radius: 17px;
+    box-shadow: 0 7px 26px rgba(20, 47, 81, .045), inset 0 0 0 1px #e0e8f0;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 30px;
+}
+body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
+    margin-top: 12px;
+    padding-top: 6px;
+}
+#jointApp #jointLanding:not([hidden]) + .joint-toolbar {
+    display: none;
+}
+#jointApp .joint-session-card .joint-heading {
+    padding-bottom: 0;
+}
+#jointApp .joint-session-card .joint-heading h2 {
+    margin-bottom: 12px;
+}
+@media (max-width: 600px) {
+    body:not(.joint-measure-fixed) #jointApp > :is(.joint-session-card, #jointWorkspace) {
+        padding: 18px 14px;
+    }
+    body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
+        padding-top: 4px;
+    }
 }
