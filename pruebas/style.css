@@ -1688,6 +1688,11 @@ html.vwoma-android.joint-workspace-active body.joint-workspace-active {
 .joint-device-list { display: grid; gap: 10px; margin: 16px 0; }
 .joint-device-card { border: 1px solid #d5e2ed; border-radius: 8px; padding: 14px; }
 .joint-device-card strong { display: block; margin-bottom: 6px; }
+/* Coarse operating-system identification in the existing device cards. */
+.joint-device-card .joint-device-heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:4px 12px; margin-bottom:6px; }
+.joint-device-card .joint-device-heading strong { margin:0; min-width:0; overflow-wrap:anywhere; }
+.joint-device-platform { display:inline-flex; align-items:center; gap:5px; flex:none; margin-left:auto; color:var(--vwoma-text,#253750); font-size:.84rem; font-weight:600; white-space:nowrap; }
+.joint-device-platform svg { width:20px; height:20px; flex:none; display:block; }
 .joint-device-card p { margin: 5px 0; font-size: .87rem; }
 .joint-device-card small { color: #566c7e; display: block; }
 .joint-measure-state { font-size: 1.7rem; text-align: center; font-weight: 700; padding: 20px; }

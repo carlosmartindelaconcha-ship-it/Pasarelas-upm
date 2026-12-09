@@ -94,7 +94,34 @@
     const {renderMeasureGuide} = globalThis.VWOMAMeasureGuide.createController({
         s,$,escape,currentValid
     });
-    function localStatus() {return {id:s.id,name:s.name,sensor:s.sensor && now()-s.lastSample<2000,rate:sampleRate(),visible:document.visibilityState==='visible',point:pointFor()?.id||null,state:s.run?.state||'idle',calibrated:s.calibration.complete};}
+    // Only share the coarse platform family, never the full user agent or device identifiers.
+    function detectDevicePlatform(nav) {
+        const hint=String(nav?.userAgentData?.platform||'');
+        const ua=String(nav?.userAgent||'');
+        const platform=String(nav?.platform||'');
+        if (/android/i.test(hint))return 'android';
+        if (/ios|ipados|macos/i.test(hint))return 'apple';
+        if (/android/i.test(ua))return 'android';
+        if (/\b(?:iPhone|iPad|iPod|Macintosh|Mac OS X)\b/i.test(ua)||/^(?:iPhone|iPad|iPod|Mac)/i.test(platform))return 'apple';
+        if (/windows|linux|chrome\s?os|cros/i.test(hint+' '+ua+' '+platform))return 'computer';
+        return null;
+    }
+    const localPlatform=detectDevicePlatform(typeof navigator!=='undefined'?navigator:null);
+    function devicePlatformMarkup(platform) {
+        let label,icon;
+        if(platform==='apple'){
+            label='Apple';
+            icon='<path fill="currentColor" d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01ZM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.57-2.33 4.5-3.74 4.25Z"/>';
+        }else if(platform==='android'){
+            label='Android';
+            icon='<path fill="currentColor" fill-rule="evenodd" d="M2.5 16a9.5 9.5 0 0 1 19 0v2h-19v-2ZM7 13a1.15 1.15 0 1 0 2.3 0A1.15 1.15 0 1 0 7 13Zm7.7 0a1.15 1.15 0 1 0 2.3 0 1.15 1.15 0 1 0-2.3 0Z"/><path d="m6.5 8.6-2-3.5m13 3.5 2-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+        }else if(platform==='computer'){
+            label='PC';
+            icon='<rect x="3" y="4.5" width="18" height="13" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 17.5v3m-4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+        }else return '';
+        return '<span class="joint-device-platform"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">'+icon+'</svg><span>'+label+'</span></span>';
+    }
+    function localStatus() {return {id:s.id,name:s.name,platform:localPlatform,sensor:s.sensor && now()-s.lastSample<2000,rate:sampleRate(),visible:document.visibilityState==='visible',point:pointFor()?.id||null,state:s.run?.state||'idle',calibrated:s.calibration.complete};}
     function sampleRate() {const a=s.rateTimes; return a.length>2?(a.length-1)*1000/(a[a.length-1]-a[0]):0;}
     // Keep the actual article/text DOM nodes during live status refreshes.
     // Replacing jointDevices.innerHTML every second discards Chrome Android's
@@ -134,10 +161,10 @@
     }
     function renderDevices() {
         const local=localStatus();
-        let html=`<article class="joint-device-card"><strong>${escape(s.name)} · ${s.role==='host'?'Maestro':'Este móvil'}</strong><p>${local.sensor?'Sensor activo':'Sensor sin datos recientes'} · ${local.rate?local.rate.toFixed(1)+' Hz':'— Hz'} · ${escape(pointFor()?.name||'Sin punto asignado')}</p><small>${local.calibrated?'Ejes calibrados':'Calibración de ejes pendiente'} · ${local.visible?'Página visible':'Página oculta'}</small></article>`;
+        let html=`<article class="joint-device-card"><div class="joint-device-heading"><strong>${escape(s.name)} · ${s.role==='host'?'Maestro':'Este móvil'}</strong>${devicePlatformMarkup(local.platform)}</div><p>${local.sensor?'Sensor activo':'Sensor sin datos recientes'} · ${local.rate?local.rate.toFixed(1)+' Hz':'— Hz'} · ${escape(pointFor()?.name||'Sin punto asignado')}</p><small>${local.calibrated?'Ejes calibrados':'Calibración de ejes pendiente'} · ${local.visible?'Página visible':'Página oculta'}</small></article>`;
         for(const p of s.peers.values()) {
             const st=p.status||{},m=p.model;
-            html+=`<article class="joint-device-card"><strong>${escape(p.name||'Conectando…')}</strong><p>${p.channel?.readyState==='open'?'Conectado':'Desconectado'} · ${st.sensor?'Sensor activo':'Sensor sin confirmar'} · ${finite(st.rate)?st.rate.toFixed(1)+' Hz':'— Hz'}</p><p>${escape(pointFor(p.id)?.name||'Sin punto asignado')} · ${escape(p.route||'Ruta pendiente de comprobar')}</p><small>${st.calibrated?'Ejes calibrados':'Calibración pendiente'} · ${m?.count?'RTT mínimo: '+m.rtt.toFixed(2)+' ms · desfase estimado: '+m.offset.toFixed(2)+' ms · '+m.count+' intercambios':'Relojes pendientes de estimación'}</small></article>`;
+            html+=`<article class="joint-device-card"><div class="joint-device-heading"><strong>${escape(p.name||'Conectando…')}</strong>${devicePlatformMarkup(st.platform)}</div><p>${p.channel?.readyState==='open'?'Conectado':'Desconectado'} · ${st.sensor?'Sensor activo':'Sensor sin confirmar'} · ${finite(st.rate)?st.rate.toFixed(1)+' Hz':'— Hz'}</p><p>${escape(pointFor(p.id)?.name||'Sin punto asignado')} · ${escape(p.route||'Ruta pendiente de comprobar')}</p><small>${st.calibrated?'Ejes calibrados':'Calibración pendiente'} · ${m?.count?'RTT mínimo: '+m.rtt.toFixed(2)+' ms · desfase estimado: '+m.offset.toFixed(2)+' ms · '+m.count+' intercambios':'Relojes pendientes de estimación'}</small></article>`;
         }
         if(s.role==='guest'&&s.syncModel.count) html+=`<p class="joint-help">Mi reloj respecto al maestro: ${s.syncModel.offset.toFixed(2)} ms (estimado). RTT mínimo: ${s.syncModel.rtt.toFixed(2)} ms.</p>`;
         patchDeviceMarkup($('jointDevices'),html);
