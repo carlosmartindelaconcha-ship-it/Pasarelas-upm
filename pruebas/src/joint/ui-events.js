@@ -246,12 +246,33 @@
         renderSetups();renderMeasureGuide();
     }
     masterSelect.onchange=()=>selectMasterPoint(masterSelect.value);
-    referenceMap.addEventListener('click',event=>{
+    function jumpToMappedSetup(point,keyboard=false){
+        const plan=s.setupPlan;
+        // Recheck the live state, including stale DOM events after activation.
+        if(s.role!=='host'||!plan||plan.activeIndex!==null||s.run||running()||s.transaction)return;
+        const index=Number(point.dataset.setupMapIndex);
+        const pointId=point.dataset.setupMapPoint;
+        if(!Number.isInteger(index)||!plan.setups[index]?.assignments.some(a=>a.pointId===pointId))return;
+        if(!plan.singleSensor&&plan.masterPointId!==s.setupMasterChoice)return;
+        selectSetup(index);
+        renderMeasureGuide();
+        const button=$('jointSetupList').querySelector('[data-setup-select="'+index+'"]');
+        if(!button)return;
+        if(keyboard)button.focus?.({preventScroll:true});
+        const card=button.closest('.joint-setup-card')||button;
+        if(!root.VWOMAScrollNavigation?.revealTarget?.(card))
+            card.scrollIntoView?.({behavior:'smooth',block:'center'});
+    }
+    referenceMap.addEventListener('click',guard(event=>{
+        const setupPoint=event.target.closest('[data-setup-map-index]');
+        if(setupPoint){jumpToMappedSetup(setupPoint);return;}
         const point=event.target.closest('[data-setup-master-point]');
         if(point)selectMasterPoint(point.dataset.setupMasterPoint);
-    });
-    referenceMap.addEventListener('keydown',event=>{
+    }));
+    referenceMap.addEventListener('keydown',guard(event=>{
         if(event.key!=='Enter'&&event.key!==' ')return;
+        const setupPoint=event.target.closest('[data-setup-map-index]');
+        if(setupPoint){event.preventDefault();jumpToMappedSetup(setupPoint,true);return;}
         const point=event.target.closest('[data-setup-master-point]');
         if(!point)return;
         event.preventDefault();
@@ -260,7 +281,7 @@
         const replacement=[...referenceMap.querySelectorAll('[data-setup-master-point]')]
             .find(el=>el.dataset.setupMasterPoint===id);
         replacement?.focus?.({preventScroll:true});
-    });
+    }));
     $('jointSetupModeManual').onclick=guard(()=>setSetupMode('manual'));
     $('jointSetupModeAuto').onclick=guard(()=>setSetupMode('auto'));
     $('jointSetupManualAssignments').addEventListener('change',event=>{

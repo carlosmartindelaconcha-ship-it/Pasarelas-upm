@@ -46,7 +46,7 @@
       '<circle cx="0" cy="-1" r="1.25" fill="#ffffff"/>'+
       '</g>';
   }
-  function planSvg({plan,assignments=[],masterId=null,measured=new Set(),labels=true,escapeText=escape,selectMaster=false}={}){
+  function planSvg({plan,assignments=[],masterId=null,measured=new Set(),labels=true,escapeText=escape,selectMaster=false,setupTargets=null,selectedSetupIndex=null}={}){
     if(!plan||!Array.isArray(plan.points)||!plan.points.length)
       return '<p class="joint-help">Añade sensores y apoyos en la pestaña Plano.</p>';
     const L=Math.max(.001,finite(plan.length,1)),W=Math.max(.001,finite(plan.width,1));
@@ -55,7 +55,8 @@
     const active=new Map(assignments.map((a,i)=>[a.pointId,{
       code:a.deviceId===masterId?'M':'S'+i,deviceId:a.deviceId
     }]));
-    let svg='<svg viewBox="0 0 640 255" role="'+(selectMaster?'group':'img')+'" aria-label="'+
+    const interactive=selectMaster||Boolean(setupTargets?.size);
+    let svg='<svg viewBox="0 0 640 255" role="'+(interactive?'group':'img')+'" aria-label="'+
       (selectMaster?'Sensor fijo del maestro':'Planta de medida con teléfonos: maestro rojo, participantes activos azules, puntos medidos verdes y pendientes grises; apoyos triangulares')+
       '" preserveAspectRatio="xMidYMid meet">';
     svg+='<rect x="35" y="33" width="567" height="175" rx="6" fill="#f2f7fb" stroke="#a0b8ca" stroke-width="1.3"/>';
@@ -74,14 +75,23 @@
     for(const p of sensors){
       const state=statusFor(p.id,assignments,masterId,measured);
       const role=active.get(p.id), px=x(p),py=y(p);
-      if(selectMaster)svg+='<g class="joint-setup-reference-point" data-setup-master-point="'+escape(p.id)+
-        '" role="button" tabindex="0" aria-label="'+escape(p.id)+'" aria-pressed="'+(state==='master')+'">'+
-        '<rect class="joint-setup-reference-hit" x="'+(px-25)+'" y="'+(py-30)+
-        '" width="50" height="60" rx="8" fill="transparent" stroke="none"/>';
+      const setupIndex=setupTargets?.get(p.id);
+      const selectCampaignSetup=!selectMaster&&Number.isInteger(setupIndex);
+      const selectable=selectMaster||selectCampaignSetup;
+      if(selectable){
+        const attrs=selectMaster?'data-setup-master-point="'+escape(p.id)+'"':
+          'data-setup-map-index="'+setupIndex+'" data-setup-map-point="'+escape(p.id)+'"';
+        const label=selectMaster?p.id:'Setup '+(setupIndex+1)+' · '+p.id;
+        const pressed=selectMaster?state==='master':setupIndex===selectedSetupIndex;
+        svg+='<g class="joint-setup-reference-point" '+attrs+
+          ' role="button" tabindex="0" aria-label="'+escape(label)+'" aria-pressed="'+pressed+'">'+
+          '<rect class="joint-setup-reference-hit" x="'+(px-25)+'" y="'+(py-30)+
+          '" width="50" height="60" rx="8" fill="transparent" stroke="none"/>';
+      }
       svg+=phone({x:px,y:py,scale:1.12,angle:p.angle,status:state});
       if(labels)svg+='<text x="'+Math.max(58,Math.min(572,px))+'" y="'+(py<79?py+33:py-30)+'" text-anchor="middle" font-weight="'+(role?'700':'500')+'" font-size="11.2" fill="#345873">'+
         escapeText((role?role.code+' · ':'')+p.id)+'</text>';
-      if(selectMaster)svg+='</g>';
+      if(selectable)svg+='</g>';
     }
     svg+='<text x="35" y="239" font-size="12" fill="#617a90">X = 0</text>'+
       '<text x="602" y="239" text-anchor="end" font-size="12" fill="#617a90">X = '+escapeText(plan.length)+' m</text>'+

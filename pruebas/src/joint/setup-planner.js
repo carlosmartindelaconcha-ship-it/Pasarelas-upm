@@ -252,11 +252,22 @@
       const referenceMap=$('jointSetupReferenceMap');
       const referencePoint=host?s.setupMasterChoice:null;
       const showSelected=!allowSetupEditing&&host&&selected;
+      // Before activation, map points select their existing setup without
+      // changing any assignment. A shared reference belongs to all setups:
+      // prefer the currently selected setup for that point.
+      const setupTargets=new Map();
+      if(campaignLocked&&host&&active===null&&!s.run&&!running()&&!s.transaction){
+        plan.setups.forEach((setup,i)=>{
+          setup.assignments.forEach(a=>{if(!setupTargets.has(a.pointId))setupTargets.set(a.pointId,i);});
+        });
+        selected?.assignments.forEach(a=>setupTargets.set(a.pointId,index));
+      }
       setMarkup(referenceMap,'referenceMap',symbols.planSvg({
         plan:s.plan,
         assignments:showSelected?selected.assignments:(referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[]),
         measured:showSelected?symbols.measuredPoints(plan):new Set(),
-        masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled
+        masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled,
+        setupTargets,selectedSetupIndex:index
       }));
       generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run||
         (!allowSetupEditing&&(campaignLocked||recordedCampaign));
