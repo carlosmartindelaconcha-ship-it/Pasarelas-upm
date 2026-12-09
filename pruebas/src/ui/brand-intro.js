@@ -97,6 +97,23 @@
         target.addEventListener(type,handler,options);
         removers.push(() => target.removeEventListener(type,handler,options));
     };
+    // Keep both institutional names on separate, unbroken lines in Safari,
+    // including devices that enlarge text automatically.
+    function fitInstitutionNames() {
+        if (closed || intro.hidden) return;
+        const label = intro.querySelector('.vwoma-intro-institution-name');
+        if (!label || label.clientWidth <= 0) return;
+        const available = label.clientWidth - 3;
+        for (const span of label.querySelectorAll('span')) {
+            span.style.removeProperty('font-size');
+            const range = document.createRange();
+            range.selectNodeContents(span);
+            const renderedWidth = range.getBoundingClientRect().width;
+            if (renderedWidth <= available || renderedWidth <= 0) continue;
+            const size = parseFloat(root.getComputedStyle(span).fontSize);
+            span.style.fontSize = Math.max(8, Math.floor(size * available / renderedWidth * 10) / 10) + 'px';
+        }
+    }
     function finish() {
         if (closed) return;
         closed = true;
@@ -126,6 +143,7 @@
     listen(intro,'click',event => { event.preventDefault(); event.stopPropagation(); finish(); });
     listen(document,'visibilitychange',() => { if (document.visibilityState === 'hidden') finish(); });
     listen(root,'pagehide',finish);
+    listen(root,'resize',fitInstitutionNames);
     listen(intro,'animationend',event => {
         if (event.target === intro && event.animationName === 'vwoma-intro-exit') finish();
     });
@@ -181,6 +199,7 @@
             playing = true;
             intro.classList.add('is-playing');
             intro.hidden = false;
+            fitInstitutionNames();
             fuse = root.setTimeout(finish,5600);
         } catch (_) { finish(); }
     }
