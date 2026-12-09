@@ -24,7 +24,7 @@
 }
 .vwoma-intro-mark {
     position: relative;
-    width: min(82vw, 640px);
+    width: min(76vw, 600px);
     max-width: 100%;
     aspect-ratio: 868 / 224;
     perspective: 900px;
