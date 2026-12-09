@@ -168,7 +168,7 @@
       history:[]
     };
   }
-  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true}) {
+  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true,allowManual=true}) {
     const peers=()=>[...s.peers.values()].filter(p=>p.channel?.readyState==='open');
     const connected=()=>[{id:s.id,name:s.name},...peers().map(p=>({id:p.id,name:p.name||'Participante'}))];
     // La planificación depende del plano y los moviles, no del identificador
@@ -231,16 +231,16 @@
       $('jointSetupSensorCount').textContent=String(available.length);
       masterInput.disabled=solo||!host||!!running()||!!s.transaction||!!s.run;
       generateButton.disabled=!host||available.length<(solo?1:2)||!!running()||!!s.transaction||!!s.run;
-      const mode=solo?'auto':(s.setupMode||'auto');
-      const manualMode=mode==='manual';
+      const manualMode=allowManual&&!solo&&s.setupMode==='manual';
+      $('jointSetupMode').hidden=!allowManual;
       $('jointSetupModeAuto').setAttribute('aria-pressed',String(!manualMode));
       $('jointSetupModeManual').setAttribute('aria-pressed',String(manualMode));
       $('jointSetupModeAuto').disabled=!host||!!running()||!!s.transaction||!!s.run;
-      $('jointSetupModeManual').disabled=solo||!host||!!running()||!!s.transaction||!!s.run;
+      $('jointSetupModeManual').disabled=!allowManual||solo||!host||!!running()||!!s.transaction||!!s.run;
       $('jointSetupAutoControls').hidden=manualMode;
       $('jointSetupAutoHint').hidden=manualMode;
       $('jointSetupManualControls').hidden=!manualMode;
-      $('jointSetupCreateManual').disabled=!host||!participants.length||available.length<2||
+      $('jointSetupCreateManual').disabled=!allowManual||!host||!participants.length||available.length<2||
         !!running()||!!s.transaction||!!s.run;
       const manualChoices=peers().map((peer,i)=>{
         const value=s.manualGuestPoints?.[peer.id]||'';
@@ -262,16 +262,18 @@
       measureButton.disabled=!host||!ready||!fresh||active===null||
         active!==index||!!running()||!!s.transaction;
       if(!host){
+        status.hidden=false;
         status.textContent='El maestro organiza los setups. Este móvil permanecerá en espera hasta que le asigne un punto.';
         summary.textContent='Tu punto se actualizará automáticamente al activar cada setup.';
         setMarkup(list,'list','');setMarkup(preview,'preview','');return;
       }
       if(solo)status.textContent=!available.length?'Añade puntos de medida en Plano.':
-        !ready?'Puedes generar setups para un único acelerómetro. Calibra sus ejes antes de medir.':
+        !ready?'':
         'Un único acelerómetro: el maestro se desplazará de un punto a otro entre setups.';
       else if(available.length<2)status.textContent='Añade al menos dos sensores en Plano.';
       else if(!ready)status.textContent='Puedes planificar ya los setups; para medir deberás completar la calibración y la sincronización.';
       else status.textContent='Móviles sincronizados. El maestro permanecerá fijo en todos los setups.';
+      status.hidden=!status.textContent;
       if(!plan){
         summary.textContent=solo?
           'Pulsa «Generar propuestas» para crear un setup por cada punto del plano.':
@@ -341,7 +343,7 @@
     function generateSetups(){
       requireHostEdit();
       if(s.run)throw Error('Prepara un nuevo ensayo antes de generar los setups.');
-      if(s.setupMode==='manual'&&peers().length)throw Error('Selecciona el modo automático para generar propuestas.');
+      if(allowManual&&s.setupMode==='manual'&&peers().length)throw Error('Selecciona el modo automático para generar propuestas.');
       if(s.setupPlan?.setups.some(x=>x.measuredRunId||x.completedRunId))
         throw Error('Ya hay medidas registradas en esta campaña. No puedes reemplazar su planificación.');
       const guestIds=peers().map(p=>p.id);
@@ -355,6 +357,7 @@
     function setSetupMode(mode){
       requireHostEdit();
       if(!['auto','manual'].includes(mode))throw Error('Modo de planificación desconocido.');
+      if(!allowManual&&mode==='manual')return;
       if(mode==='manual'&&!peers().length)
         throw Error('Con un único acelerómetro utiliza Propuestas automáticas y edita cada setup.');
       if(s.run)throw Error('Prepara otro ensayo antes de cambiar el modo de planificación.');
@@ -382,6 +385,7 @@
       return entries;
     }
     function createManualSetup(){
+      if(!allowManual)return;
       requireHostEdit();
       if(s.run)throw Error('Prepara otro ensayo antes de crear un setup.');
       if(s.setupMode!=='manual')throw Error('Selecciona el modo manual.');

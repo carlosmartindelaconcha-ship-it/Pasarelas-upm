@@ -90,7 +90,8 @@
     const {renderSetups,generateSetups,createManualSetup,setSetupMode,editSelectedSetup,selectSetup,applySetup,markMeasured,confirmMeasured,
            syncReady,currentValid} = globalThis.VWOMASetupPlanner.createController({
         s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,
-        confirmChange:message=>confirm(message)
+        confirmChange:message=>confirm(message),
+        allowManual:false // Keep the manual planner available for future development, not in this UI.
     });
     const {renderMeasureGuide} = globalThis.VWOMAMeasureGuide.createController({
         s,$,escape,currentValid
