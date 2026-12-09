@@ -121,7 +121,7 @@
 .vwoma-intro.is-static .vwoma-intro-institution { opacity: 0; }
 
 .vwoma-intro.is-playing {
-    animation: vwoma-intro-exit 700ms cubic-bezier(.4, 0, .2, 1) 4640ms forwards;
+    animation: vwoma-intro-exit 1000ms cubic-bezier(.42, 0, .58, 1) 4350ms forwards;
 }
 .vwoma-intro.is-playing .vwoma-intro-wave {
     animation: vwoma-sine-vibration 1900ms ease-in-out 320ms both,
