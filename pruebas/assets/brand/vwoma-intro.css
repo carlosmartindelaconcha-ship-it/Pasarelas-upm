@@ -75,8 +75,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(8px, 2vw, 18px);
-    /* The symbols contain transparent margins: use larger visible sizes. */
+    gap: clamp(4px, 1.3vw, 14px);
+    /* Keep both institutional names on a single line on mobile. */
     width: min(94vw, 760px);
     max-width: none;
     margin-top: 22px;
@@ -84,8 +84,8 @@
 .vwoma-intro-emblem {
     display: block;
     flex-shrink: 0;
-    width: clamp(88px, 23vw, 125px);
-    height: clamp(88px, 23vw, 125px);
+    width: clamp(56px, 20vw, 110px);
+    height: clamp(56px, 20vw, 110px);
     object-fit: contain;
     opacity: 0;
     filter: brightness(0) saturate(100%) invert(34%) sepia(20%) saturate(637%) hue-rotate(165deg) brightness(94%) contrast(88%);
@@ -98,7 +98,10 @@
     color: #486176;
     font: 500 clamp(12px, 3vw, 17px) / 1.45 Arial, sans-serif;
 }
-.vwoma-intro-institution-name span { display: block; }
+.vwoma-intro-institution-name span {
+    display: block;
+    white-space: nowrap;
+}
 .vwoma-intro-school {
     margin-top: 3px;
     color: #6b7e8d;
@@ -531,6 +534,18 @@
 @keyframes vwoma-intro-exit {
     from { opacity: 1; }
     to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (max-width: 380px) {
+    .vwoma-intro-institution-name { font-size: 11px; }
+    .vwoma-intro-school { font-size: 10.5px; }
+}
+@media (max-width: 360px) {
+    .vwoma-intro-emblem {
+        width: clamp(48px, 17vw, 62px);
+        height: clamp(48px, 17vw, 62px);
+    }
+    .vwoma-intro-institution-name { font-size: 10.5px; }
+    .vwoma-intro-school { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .vwoma-intro { display: none !important; }
