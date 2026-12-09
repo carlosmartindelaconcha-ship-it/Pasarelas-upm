@@ -196,16 +196,14 @@
             if(button.getAttribute('aria-pressed')!==String(selected))button.setAttribute('aria-pressed',String(selected));
         }
         const headings={support:['Apoyos','Paso 1 de 3 · Sitúa los apoyos (φ = 0).'],
-            sensor:['Sensores','Paso 2 de 3 · Edita las coordenadas y asigna los móviles.'],
+            sensor:['Sensores','Paso 2 de 3 · Edita las coordenadas de los sensores.'],
             interpolation:['Interpolación','Paso 3 de 3 · Añade puntos en posiciones sugeridas o sitúalos manualmente.'],
             all:['Todos los puntos','Vista conjunta de sensores, apoyos y puntos de interpolación.']};
-        const title=$('jointPointsTitle'),help=$('jointPointTableHelp'),heading=$('jointPointTableFunction');
+        const title=$('jointPointsTitle'),help=$('jointPointTableHelp');
         const titleText=headings[filter][0],helpText=headings[filter][1]+' Desliza una fila a la izquierda para eliminar.';
-        const headingText=filter==='sensor'?'Móvil':filter==='support'?'Condición':filter==='interpolation'?'Estado':'Función';
-        if(title.textContent!==titleText)title.textContent=titleText;
+         if(title.textContent!==titleText)title.textContent=titleText;
         if(help.textContent!==helpText)help.textContent=helpText;
-        if(heading.textContent!==headingText)heading.textContent=headingText;
-        const addButton=$('jointAddPointInline');
+         const addButton=$('jointAddPointInline');
         const addKind=filter==='all'?'sensor':filter;
         const addLabel=filter==='interpolation'?'Añadir interpolación':
             'Añadir '+({sensor:'sensor',support:'apoyo'}[addKind]);
@@ -309,24 +307,14 @@
             'Doble toque: añadir '+({support:'apoyo',sensor:'sensor',interpolation:'interpolación'}[filter])+'.')+
             ' Arrastra: mover. Pellizca: ampliar hasta 200×. Rejilla de 1 m y 0,1 m al ampliar.':
             'El maestro edita el plano. Selecciona una categoría para consultar sus puntos.';
-        const devices=[{id:s.id,name:s.name},...s.peers.values()].filter(p=>p.name);
-        const deviceOptions=devices.map(d=>`<option value="${escape(d.id)}">${deviceCode(d.id)}</option>`).join('');
-        // Se conserva EXACTAMENTE la estructura de fila/deslizamiento/papelera;
-        // solo cambia el contenido de su cuarta columna según la clase.
+        // La asignación de teléfonos pertenece a los setups, no a la geometría del plano.
+        // Esta tabla solo define los puntos y sus coordenadas.
         $('jointPointsTable').innerHTML=visible.map(p=>{
-            const kind=pointKind(p),assigned=!!p.device;
-            const lastColumn=kind==='sensor'?
-                `<label><span>Sensor</span><select data-point-field="device" aria-label="Móvil asignado a ${escape(p.id)}" ${edit?'':'disabled'}><option value="">—</option>${deviceOptions}</select></label>`:
-                `<div class="joint-point-static-cell ${kind}" aria-label="${kind==='support'?'Coordenada modal nula':'Por interpolar'}">${kind==='support'?'<span>φ = 0</span>':'<span>Por</span><span>interpolar</span>'}</div>`;
-            const pointClass=kind==='sensor'?(assigned?'assigned':'unassigned'):kind==='support'?'support':'interpolation';
-            return `<tr class="joint-point-record" data-point-id="${escape(p.id)}"><td colspan="4" class="joint-point-table-cell"><div class="joint-point-swipe"><div class="joint-point-row" data-point-id="${escape(p.id)}"><div class="joint-point-code ${pointClass}">${escape(p.id)}</div><label><span>X (m)</span><input data-point-field="x" type="number" inputmode="decimal" step="0.001" min="0" max="${s.plan.length}" value="${p.x}" aria-label="Coordenada X de ${escape(p.id)}" ${edit?'':'disabled'}></label><label><span>Y (m)</span><input data-point-field="y" type="number" inputmode="decimal" step="0.001" min="0" max="${s.plan.width}" value="${p.y}" aria-label="Coordenada Y de ${escape(p.id)}" ${edit?'':'disabled'}></label>${lastColumn}</div><button type="button" class="joint-point-delete" tabindex="-1" data-delete-point="${escape(p.id)}" aria-label="Eliminar ${escape(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5"/></svg></button></div></td></tr>`;
+            const kind=pointKind(p);
+            const pointClass=kind==='sensor'?'sensor':kind==='support'?'support':'interpolation';
+            return `<tr class="joint-point-record" data-point-id="${escape(p.id)}"><td colspan="3" class="joint-point-table-cell"><div class="joint-point-swipe"><div class="joint-point-row" data-point-id="${escape(p.id)}"><div class="joint-point-code ${pointClass}">${escape(p.id)}</div><label><span>X (m)</span><input data-point-field="x" type="number" inputmode="decimal" step="0.001" min="0" max="${s.plan.length}" value="${p.x}" aria-label="Coordenada X de ${escape(p.id)}" ${edit?'':'disabled'}></label><label><span>Y (m)</span><input data-point-field="y" type="number" inputmode="decimal" step="0.001" min="0" max="${s.plan.width}" value="${p.y}" aria-label="Coordenada Y de ${escape(p.id)}" ${edit?'':'disabled'}></label></div><button type="button" class="joint-point-delete" tabindex="-1" data-delete-point="${escape(p.id)}" aria-label="Eliminar ${escape(p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v5m4-5v5"/></svg></button></div></td></tr>`;
         }).join('');
-        for(const p of visible){
-            if(pointKind(p)!=='sensor')continue;
-            const select=$('jointPointsTable').querySelector(`[data-point-id="${CSS.escape(p.id)}"] select[data-point-field="device"]`);
-            if(select)select.value=p.device||'';
-        }
-        $('jointMyPoint').textContent=pointFor()?.name||'Sin asignar';
+         $('jointMyPoint').textContent=pointFor()?.name||'Sin asignar';
     }
     function svgPosition(e) {
         const svg=$('jointPlan'), matrix=svg.getScreenCTM(); if(!matrix) return null;

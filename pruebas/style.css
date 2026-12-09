@@ -1642,7 +1642,7 @@ html.vwoma-android.joint-workspace-active body.joint-workspace-active {
 .joint-table-wrap { overflow:hidden; }
 .joint-points-table { width:100%; min-width:0; border-collapse:collapse; table-layout:fixed; }
 .joint-points-table th { padding:10px 13px; background:#eaf3fb; color:#47657d; font-size:.75rem; font-weight:700; letter-spacing:.01em; text-align:left; border-bottom:1px solid #d8e4ed; }
-.joint-points-table th { width:25%; }
+.joint-points-table th { width:33.333%; }
 .joint-point-table-cell { padding:0; border-bottom:1px solid #e3ebf1; }
 .joint-point-swipe {
     display:flex;
@@ -1671,7 +1671,7 @@ html.vwoma-android.joint-workspace-active body.joint-workspace-active {
 .joint-point-row {
     position:relative; flex:0 0 100%; width:100%; min-width:100%;
     box-sizing:border-box; display:grid;
-    grid-template-columns:.85fr 1fr 1fr 1fr; gap:0; align-items:center;
+    grid-template-columns:.85fr 1fr 1fr; gap:0; align-items:center;
     min-height:54px; background:#fff; scroll-snap-align:start;
     touch-action:pan-x pan-y; user-select:none; -webkit-user-select:none;
 }
