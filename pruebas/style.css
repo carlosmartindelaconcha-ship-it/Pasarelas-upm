@@ -3121,9 +3121,12 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 }
 #jointPanelSetups > #jointSetupCampaign {
     margin-top: 12px;
+    padding-top: 12px;
     border-radius: 17px;
     box-shadow: 0 7px 26px rgba(20, 47, 81, .045);
 }
+#jointSetupCampaign > .joint-section-head { margin: 0 0 8px; }
+#jointSetupCampaign > .joint-section-head h3 { margin: 0; }
 #jointPanelSetups .joint-setup-configuration > #jointSetupAutoHint { margin-bottom: 0; }
 #jointPanelSetups #jointSetupCampaign > #jointSetupSummary { margin-top: 0; }
 #jointPanelSetups #jointSetupCampaign > .joint-setup-actions { margin-bottom: 0; }
