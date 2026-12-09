@@ -2623,7 +2623,7 @@ main button:not(:where(
 .joint-guide-heading {display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .joint-guide-heading > div {min-width:0;}
 .joint-guide-eyebrow {display:block;font-size:.63rem;letter-spacing:.095em;color:#698196;font-weight:800;}
-.joint-measure-guide .joint-guide-heading h3 {margin:4px 0 0;font-size:1.08rem;line-height:1.2;}
+.joint-measure-guide .joint-guide-heading h3 {margin:0;font-size:1.08rem;line-height:1.2;}
 .joint-guide-state {
     display:inline-flex;align-items:center;justify-content:center;
     flex:0 0 auto;max-width:48%;padding:6px 8px;border-radius:7px;
@@ -3107,7 +3107,8 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
     border-radius: 0;
 }
 #jointPanelSetups > .joint-setup-configuration,
-#jointPanelSetups > #jointSetupCampaign {
+#jointPanelSetups > #jointSetupCampaign,
+#jointPanelSetups > #jointSetupTracking {
     background: #fff;
     border: 1px solid #e0e8f0;
     box-sizing: border-box;
@@ -3119,7 +3120,8 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
     border-radius: 0 0 17px 17px;
     padding-top: 0;
 }
-#jointPanelSetups > #jointSetupCampaign {
+#jointPanelSetups > #jointSetupCampaign,
+#jointPanelSetups > #jointSetupTracking {
     margin-top: 12px;
     padding-top: 12px;
     border-radius: 17px;
@@ -3127,6 +3129,9 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 }
 #jointSetupCampaign > .joint-section-head { margin: 0 0 8px; }
 #jointSetupCampaign > .joint-section-head h3 { margin: 0; }
+#jointSetupTracking > .joint-guide-history-head { align-items: center; margin: 0 0 8px; }
+#jointSetupTrackingTitle { flex: 1; min-width: 0; margin: 0; line-height: 1.2; }
+#jointSetupTracking #jointMeasureGuideCounter { flex: 0 1 43%; }
 #jointSetupCampaign > .joint-setup-count-card {
     display: flex;
     align-items: center;

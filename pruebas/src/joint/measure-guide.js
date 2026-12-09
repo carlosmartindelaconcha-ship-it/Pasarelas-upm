@@ -1,4 +1,4 @@
-/* VWOMA | Guia visual del setup en la pestaña Medir.
+/* VWOMA | Guia del setup seleccionado y seguimiento de la campaña en Setups.
  * Solo consulta el plano y los registros; no modifica el protocolo ni las muestras.
  */
 (function registerMeasureGuide(root) {
@@ -57,7 +57,7 @@
             description = 'El plano o los dispositivos han cambiado. Regenera los setups antes de medir.';
         } else if (setup && (activeIndex === null || index !== activeIndex)) {
             state = 'Pendiente de activar';
-            description = 'Vista previa. Activa este setup en su pestaña antes de iniciar la medida.';
+            description = '';
         } else if (setup && completed) {
             state = 'Completado';
             description = 'Registro confirmado. Puedes preparar el siguiente setup o repetir este.';
@@ -110,11 +110,15 @@
             const guide = $('jointMeasureSetupGuide');
             if (!guide || !s.role) return;
             const model = viewModel(s, !s.setupPlan || currentValid());
+            const tracking = $('jointSetupTracking');
+            if (tracking) tracking.hidden = !model.total;
             const label = model.total ? 'Setup '+(model.index+1)+' de '+model.total :
                 (model.host ? 'Medida conjunta' : 'Tu posición de medida');
             text('jointMeasureGuideTitle', label);
             text('jointMeasureGuideStatus', model.state);
             text('jointMeasureGuideHint', model.description);
+            const hint = $('jointMeasureGuideHint');
+            if (hint) hint.hidden = !model.description;
             html('jointMeasureGuidePlan', planSvg(model,escape));
             const rows = model.devices.map(d =>
                 '<li class="joint-guide-device"><span class="joint-guide-dot '+(d.master?'master':'slave')+'"></span>'+
@@ -156,6 +160,8 @@
                 'Preparar siguiente setup' : 'Preparar otro ensayo';
             repeat.hidden = !finished || !model.setup;
             setups.hidden = !model.host;
+            const actions = $('jointMeasureGuideActions');
+            if (actions) actions.hidden = complete.hidden && next.hidden && repeat.hidden;
         }
         return Object.freeze({renderMeasureGuide});
     }
