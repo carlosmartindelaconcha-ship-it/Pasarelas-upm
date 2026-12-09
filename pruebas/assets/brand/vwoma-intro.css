@@ -13,6 +13,8 @@
     overflow: hidden;
     cursor: default;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 .vwoma-intro-content {
     display: flex;
@@ -75,17 +77,17 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: clamp(4px, 1.3vw, 14px);
-    /* Keep both institutional names on a single line on mobile. */
-    width: min(94vw, 760px);
+    gap: clamp(4px, 1.1vw, 12px);
+    /* Reserve fixed columns for emblems and a flexible central text column. */
+    width: min(calc(100vw - 12px), 760px);
     max-width: none;
     margin-top: 22px;
 }
 .vwoma-intro-emblem {
     display: block;
     flex-shrink: 0;
-    width: clamp(56px, 20vw, 110px);
-    height: clamp(56px, 20vw, 110px);
+    width: clamp(54px, 18vw, 100px);
+    height: clamp(54px, 18vw, 100px);
     object-fit: contain;
     opacity: 0;
     filter: brightness(0) saturate(100%) invert(34%) sepia(20%) saturate(637%) hue-rotate(165deg) brightness(94%) contrast(88%);
@@ -95,8 +97,10 @@
 .vwoma-intro-institution-name {
     margin: 0;
     min-width: 0;
+    flex: 1 1 0;
+    text-align: center;
     color: #486176;
-    font: 500 clamp(12px, 3vw, 17px) / 1.45 Arial, sans-serif;
+    font: 500 clamp(11px, 3.25vw, 17px) / 1.45 Arial, sans-serif;
 }
 .vwoma-intro-institution-name span {
     display: block;
@@ -105,7 +109,7 @@
 .vwoma-intro-school {
     margin-top: 3px;
     color: #6b7e8d;
-    font-size: clamp(11px, 2.7vw, 15px);
+    font-size: clamp(10px, 2.95vw, 15px);
     font-weight: 400;
 }
 .vwoma-intro.is-playing {
@@ -536,16 +540,16 @@
     to { opacity: 0; visibility: hidden; pointer-events: none; }
 }
 @media (max-width: 380px) {
-    .vwoma-intro-institution-name { font-size: 11px; }
-    .vwoma-intro-school { font-size: 10.5px; }
+    .vwoma-intro-institution-name { font-size: 12px; }
+    .vwoma-intro-school { font-size: 11px; }
 }
 @media (max-width: 360px) {
     .vwoma-intro-emblem {
-        width: clamp(48px, 17vw, 62px);
-        height: clamp(48px, 17vw, 62px);
+        width: clamp(46px, 16vw, 56px);
+        height: clamp(46px, 16vw, 56px);
     }
-    .vwoma-intro-institution-name { font-size: 10.5px; }
-    .vwoma-intro-school { font-size: 10px; }
+    .vwoma-intro-institution-name { font-size: 11px; }
+    .vwoma-intro-school { font-size: 10.5px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .vwoma-intro { display: none !important; }
