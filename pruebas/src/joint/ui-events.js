@@ -12,7 +12,7 @@
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
-        broadcast, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
+        broadcast, publishSetupState=()=>{}, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
         startSyncGesture, startRun, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
@@ -244,6 +244,7 @@
         s.setupMasterChoice=pointId;
         s.manualGuestPoints={};
         renderSetups();renderMeasureGuide();
+        if(s.role==='host')publishSetupState();
     }
     masterSelect.onchange=()=>selectMasterPoint(masterSelect.value);
     function jumpToMappedSetup(point,keyboard=false){
@@ -350,6 +351,7 @@
             }
         }else{renderPlan();renderDevices();tab('Devices');}
         renderMeasureGuide();
+        if(s.role==='host'&&s.setupPlan)publishSetupState();
     }
     $('jointNewRun').onclick=guard(()=>prepareAnotherRun('next'));
     $('jointMeasureGoSetups').onclick=guard(()=>{tab('Setups');renderSetups();});

@@ -3243,3 +3243,55 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 #jointPanelSetups #jointSetupAutoControls > button {
     width: 100%;
 }
+
+/* Participant's informational setup campaign; no planning controls or actions. */
+#jointPanelSetups > .joint-guest-setup-view {
+  box-sizing:border-box;min-width:0;padding:16px;
+  background:#fff;border:1px solid #e0e8f0;
+  border-radius:0 0 17px 17px;color:#193c59;
+}
+#jointPanelSetups > .joint-guest-setup-view[hidden],
+#jointPanelSetups > #jointGuestSetupDetail[hidden] {display:none!important;}
+.joint-guest-setup-view > .joint-section-head {margin:0 0 12px;}
+.joint-guest-setup-view > .joint-section-head h3 {margin:0 0 5px;}
+.joint-guest-setup-view > .joint-section-head .joint-help {margin:0;font-size:.81rem;line-height:1.45;}
+.joint-guest-setup-view h4 {font-size:.88rem;margin:16px 0 9px;color:#244c70;}
+.joint-guest-setup-metrics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.joint-guest-setup-metrics > div {display:flex;flex-direction:column;gap:3px;padding:12px;
+  border:1px solid #dce6ef;background:#f7fafc;border-radius:10px;}
+.joint-guest-setup-metrics span {font-size:.74rem;color:#637c91;}
+.joint-guest-setup-metrics strong {font-variant-numeric:tabular-nums;font-size:1.3rem;color:#173d60;}
+.joint-guest-setup-notice {margin:12px 0 0;padding:12px 13px;border:1px solid #d5e4f0;border-radius:10px;background:#f6f9fc;}
+.joint-guest-setup-notice > span,.joint-guest-setup-current > span {color:#627c91;font-size:.73rem;font-weight:650;}
+.joint-guest-setup-notice > p {margin:5px 0 10px;line-height:1.45;font-size:.82rem;}
+.joint-guest-setup-current {border-top:1px solid #dbe5ed;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;}
+.joint-guest-setup-current strong {font-size:1.12rem;color:#1b5082;}
+.joint-guest-setup-list {display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));}
+.joint-guest-setup-card {min-width:0;padding:11px 12px;border:1px solid #dce5ed;border-radius:10px;background:#fff;}
+.joint-guest-setup-card.is-current {border-color:#85acce;background:#f5faff;}
+.joint-guest-setup-card.is-active {border-color:#3674ab;box-shadow:inset 3px 0 #3674ab;}
+.joint-guest-setup-card-head {display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.joint-guest-setup-card-head strong {font-size:.88rem;color:#173d60;}
+.joint-guest-setup-card-head > span {font-size:.71rem;font-weight:700;color:#34648d;}
+.joint-guest-setup-card > p {margin:9px 0 8px;font-size:.79rem;}
+.joint-guest-setup-card > p > span {color:#678094;}
+.joint-guest-setup-card-assignments {display:flex;flex-wrap:wrap;gap:5px 9px;font-size:.73rem;color:#526c82;}
+.joint-guest-setup-card-assignments span {white-space:nowrap;}
+.joint-guest-setup-detail {margin-top:16px;padding:12px;border:1px solid #dce5ed;border-radius:12px;background:#fff;}
+.joint-guest-setup-detail[hidden] {display:none!important;}
+.joint-guest-setup-detail-head {display:flex;justify-content:space-between;gap:8px;align-items:center;}
+.joint-guest-setup-detail-head h4 {margin:0;}
+.joint-guest-setup-detail-head span {font-size:.72rem;color:#35658b;font-weight:750;}
+.joint-guest-setup-detail > p {margin:9px 0;font-size:.79rem;color:#60768a;}
+.joint-guest-setup-detail > p strong {color:#1b5082;}
+.joint-guest-setup-map {overflow:hidden;background:#fafcfd;border:1px solid #e0e9f0;border-radius:9px;}
+.joint-guest-setup-map svg {display:block;width:100%;height:auto;}
+.joint-guest-setup-devices {display:grid;gap:6px;}
+.joint-guest-setup-device {display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;
+  padding:10px;border:1px solid #e0e9f0;border-radius:8px;background:#f7fafc;font-size:.79rem;}
+.joint-guest-setup-device strong {min-width:0;overflow-wrap:anywhere;}
+.joint-guest-setup-device > span {font-weight:750;color:#1e587c;}
+@media (max-width:480px) {
+  #jointPanelSetups > .joint-guest-setup-view {padding:13px;}
+  .joint-guest-setup-list {grid-template-columns:minmax(0,1fr);}
+}

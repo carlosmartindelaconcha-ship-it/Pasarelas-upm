@@ -604,6 +604,58 @@
     return null;
   }
 
+
+  // Participant-only, read-only setup campaign view.
+  const guestSetupTranslations = {
+    'Setups del maestro': ['Host setups','Setups du maître','Setup del master','Setups des Hauptgeräts','Setups do mestre'],
+    'Vista informativa de la planificación del maestro. Los cambios se actualizan automáticamente.': [
+      'Read-only view of the host’s plan. Changes update automatically.',
+      'Consultation du plan du maître. Les modifications sont mises à jour automatiquement.',
+      'Vista in sola lettura della pianificazione del master. Le modifiche si aggiornano automaticamente.',
+      'Schreibgeschützte Ansicht der Planung des Hauptgeräts. Änderungen werden automatisch aktualisiert.',
+      'Vista informativa do plano do mestre. As alterações são atualizadas automaticamente.'],
+    'Setups recibidos': ['Received setups','Setups reçus','Setup ricevuti','Empfangene Setups','Setups recebidos'],
+    'Completados': ['Completed','Terminés','Completati','Abgeschlossen','Concluídos'],
+    'Estado de la planificación': ['Plan status','État de la planification','Stato della pianificazione','Planungsstatus','Estado do planeamento'],
+    'Tu punto actual': ['Your current point','Votre point actuel','Il tuo punto attuale','Ihr aktueller Messpunkt','O seu ponto atual'],
+    'Todos los setups': ['All setups','Tous les setups','Tutti i setup','Alle Setups','Todos os setups'],
+    'Punto de este móvil:': ['This phone’s point:','Point de ce téléphone :','Punto di questo telefono:','Messpunkt dieses Smartphones:','Ponto deste telemóvel:'],
+    'Tu punto:': ['Your point:','Votre point :','Il tuo punto:','Ihr Messpunkt:','O seu ponto:'],
+    'Distribución de móviles': ['Phone assignments','Répartition des téléphones','Assegnazione dei telefoni','Smartphone-Zuordnung','Distribuição dos telemóveis'],
+    'Esperando a que el maestro genere los setups.': ['Waiting for the host to generate setups.','En attente de la génération des setups par le maître.','In attesa che il master generi i setup.','Warten auf die Setup-Erstellung durch das Hauptgerät.','À espera de que o mestre gere os setups.'],
+    'El maestro ha activado un setup. Coloca tu móvil en el punto indicado.': [
+      'The host has activated a setup. Place your phone at the indicated point.',
+      'Le maître a activé un setup. Placez votre téléphone au point indiqué.',
+      'Il master ha attivato un setup. Posiziona il telefono nel punto indicato.',
+      'Das Hauptgerät hat ein Setup aktiviert. Platzieren Sie Ihr Smartphone am angegebenen Messpunkt.',
+      'O mestre ativou um setup. Coloque o telemóvel no ponto indicado.'],
+    'Este móvil no participa en el setup activo. Espera instrucciones del maestro.': [
+      'This phone is not part of the active setup. Wait for the host’s instructions.',
+      'Ce téléphone ne participe pas au setup actif. Attendez les instructions du maître.',
+      'Questo telefono non partecipa al setup attivo. Attendi le istruzioni del master.',
+      'Dieses Smartphone ist am aktiven Setup nicht beteiligt. Warten Sie auf Anweisungen des Hauptgeräts.',
+      'Este telemóvel não participa no setup ativo. Aguarde as instruções do mestre.'],
+    'El maestro ha generado la planificación. Espera a que active un setup.': [
+      'The host has generated the plan. Wait for a setup to be activated.',
+      'Le maître a généré la planification. Attendez l’activation d’un setup.',
+      'Il master ha generato il piano. Attendi l’attivazione di un setup.',
+      'Das Hauptgerät hat die Planung erstellt. Warten Sie auf die Aktivierung eines Setups.',
+      'O mestre gerou o planeamento. Aguarde a ativação de um setup.'],
+    'La planificación ha cambiado. Espera a que el maestro la regenere.': [
+      'The plan has changed. Wait for the host to regenerate it.',
+      'La planification a changé. Attendez que le maître la régénère.',
+      'Il piano è stato modificato. Attendi che il master lo rigeneri.',
+      'Die Planung wurde geändert. Warten Sie, bis das Hauptgerät sie neu erstellt hat.',
+      'O plano foi alterado. Aguarde que o mestre o volte a gerar.'],
+    'Seleccionado': ['Selected','Sélectionné','Selezionato','Ausgewählt','Selecionado'],
+    'Registrado': ['Recorded','Enregistré','Registrato','Aufgezeichnet','Registado'],
+    'Activo': ['Active','Actif','Attivo','Aktiv','Ativo'],
+    'Sin móviles asignados.': ['No phones assigned.','Aucun téléphone attribué.','Nessun telefono assegnato.','Keine Smartphones zugeordnet.','Nenhum telemóvel atribuído.']
+  };
+  for (const [source, values] of Object.entries(guestSetupTranslations)) {
+    translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+  }
+
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();

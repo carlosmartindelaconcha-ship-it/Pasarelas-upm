@@ -168,7 +168,7 @@
       history:[]
     };
   }
-  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true,allowManual=true,allowSetupEditing=true}) {
+  function createController({s,$,escape,requireHostEdit,running,savePlan,tell,tab,renderDevices,confirmChange=()=>true,allowManual=true,allowSetupEditing=true,renderGuestSetups=()=>{},onSetupChanged=()=>{}}) {
     const peers=()=>[...s.peers.values()].filter(p=>p.channel?.readyState==='open');
     const connected=()=>[{id:s.id,name:s.name},...peers().map(p=>({id:p.id,name:p.name||'Participante'}))];
     // La planificación depende del plano y los moviles, no del identificador
@@ -204,6 +204,18 @@
       cache[key]=markup;
     }
     function renderSetups(){
+      // The participant never sees editable setup controls, even disabled ones.
+      // Its independent observation panel is updated only by the master's messages.
+      if(s.role==='guest'){
+        $('jointSetupConfiguration').hidden=true;
+        $('jointSetupCampaign').hidden=true;
+        $('jointSetupTracking').hidden=true;
+        $('jointGuestSetupView').hidden=false;
+        renderGuestSetups();
+        return;
+      }
+      $('jointSetupConfiguration').hidden=false;
+      $('jointGuestSetupView').hidden=true;
       const status=$('jointSetupStatus'),list=$('jointSetupList'),
         summary=$('jointSetupSummary'),preview=$('jointSetupPreview');
       const picker=$('jointSetupPicker'),pickerAssignments=$('jointSetupPickerAssignments');
@@ -414,6 +426,7 @@
       s.setupMode='auto';
       renderSetups();
       tell(plan.setups.length+' setups generados. Revisa la distribución y activa el primero.');
+      onSetupChanged();
       return plan;
     }
     function setSetupMode(mode){
@@ -430,7 +443,7 @@
         if(!confirmChange('Cambiar el modo sustituirá los setups sin medir. ¿Continuar?'))return;
         s.setupPlan=null;s.setupMarkupCache=null;
       }
-      s.setupMode=mode;renderSetups();
+      s.setupMode=mode;renderSetups();onSetupChanged();
     }
     function assignmentsFrom(containerAttribute){
       const entries=[{deviceId:s.id,pointId:s.setupMasterChoice}];
@@ -465,6 +478,7 @@
       s.setupPlan.selectedIndex=setup.index-1;
       renderSetups();
       tell('Setup '+setup.index+' añadido. Puedes crear otro, editarlo o activarlo.');
+      onSetupChanged();
     }
     function editSelectedSetup(){
       if(!allowSetupEditing)return;
@@ -490,11 +504,12 @@
       if(plan.activeIndex===index)plan.activeIndex=null;
       renderSetups();
       tell('Setup '+selected.index+' actualizado. Actívalo de nuevo antes de medir.');
+      onSetupChanged();
     }
     function selectSetup(index){
       if(!s.setupPlan||!currentValid())throw Error('Genera primero un plan de setups actualizado.');
       if(!Number.isInteger(index)||index<0||index>=s.setupPlan.setups.length)throw Error('Setup desconocido.');
-      s.setupPlan.selectedIndex=index;renderSetups();
+      s.setupPlan.selectedIndex=index;renderSetups();onSetupChanged();
     }
     function applySetup(index=s.setupPlan?.selectedIndex){
       requireHostEdit();
@@ -520,6 +535,7 @@
           setup.assignments.find(a=>a.deviceId===s.id).pointId+' antes de medir.':
         'Setup '+(index+1)+' activado. Mantén M en '+s.setupPlan.masterPointId+
           ' y coloca los participantes en sus puntos antes de medir.');
+      onSetupChanged();
     }
     function markMeasured(){
       const plan=s.setupPlan;
@@ -536,6 +552,7 @@
         // Esperar la confirmacion del operador antes de pasar al siguiente.
       }
       if(!$('jointPanelSetups').hidden)renderSetups();
+      if(setup?.measuredRunId===s.run.id)onSetupChanged();
     }
     function confirmMeasured(){
       requireHostEdit();
@@ -555,6 +572,7 @@
       if(next>=0)plan.selectedIndex=next;
       renderSetups();
       tell('Setup '+setup.index+' completado. Puedes preparar el siguiente ensayo.');
+      onSetupChanged();
     }
     return Object.freeze({
       renderSetups,generateSetups,createManualSetup,setSetupMode,editSelectedSetup,selectSetup,applySetup,markMeasured,confirmMeasured,
