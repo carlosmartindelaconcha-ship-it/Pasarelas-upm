@@ -16,6 +16,11 @@
     <!-- Nuestro CSS -->
     <link rel="stylesheet" href="style.css?v=20261209-separate-setup-tracking-v1">
 
+    <!-- Entrada de marca: animación local con logo original como estado final. -->
+    <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
+    <link rel="stylesheet" href="assets/brand/vwoma-intro.css?v=20261209-logo-intro-v1">
+    <script defer src="src/ui/brand-intro.js?v=20261209-logo-intro-v1"></script>
+
     <!-- MapLibre -->
     <link
         href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
@@ -108,6 +113,12 @@
 
 
 <body class="vwoma-brand" data-vwoma-theme="20261108-identity-v1">
+
+    <div id="vwomaIntro" class="vwoma-intro" hidden aria-hidden="true" data-no-i18n="true">
+        <div class="vwoma-intro-mark">
+            <img class="vwoma-intro-original" src="assets/brand/vwoma-logo.webp" width="868" height="224" alt="" decoding="async" fetchpriority="high">
+        </div>
+    </div>
 
 
     <!-- =====================================================

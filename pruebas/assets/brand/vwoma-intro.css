@@ -1,0 +1,104 @@
+/* VWOMA entrance. Decorative, local, and independent from measurement state. */
+.vwoma-intro[hidden] { display: none !important; }
+.vwoma-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483000;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 24px;
+    background: #fff;
+    isolation: isolate;
+    overflow: hidden;
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+}
+.vwoma-intro-mark {
+    position: relative;
+    width: min(82vw, 640px);
+    max-width: 100%;
+    aspect-ratio: 868 / 224;
+    perspective: 900px;
+}
+.vwoma-intro-original {
+    display: block;
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: auto;
+    margin: 0;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.vwoma-intro-motion {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    perspective: 900px;
+}
+.vwoma-intro-wave {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+}
+.vwoma-intro-letter {
+    position: absolute;
+    transform-origin: 50% 50%;
+    backface-visibility: visible;
+    -webkit-backface-visibility: visible;
+    will-change: transform, opacity;
+}
+.vwoma-intro.is-playing {
+    animation: vwoma-intro-exit 360ms cubic-bezier(.4, 0, .2, 1) 2300ms forwards;
+}
+.vwoma-intro.is-playing .vwoma-intro-wave {
+    animation: vwoma-sine-vibration 1900ms ease-in-out both;
+}
+.vwoma-intro.is-playing .vwoma-intro-letter {
+    animation: vwoma-letter-turn 1480ms cubic-bezier(.45, 0, .22, 1) var(--letter-delay, 100ms) both;
+}
+.vwoma-intro.is-playing .vwoma-intro-motion {
+    animation: vwoma-motion-settle 180ms linear 1940ms both;
+}
+.vwoma-intro.is-playing .vwoma-intro-original {
+    animation: vwoma-original-settle 180ms linear 1940ms both;
+}
+@keyframes vwoma-sine-vibration {
+    0% { opacity: 0; transform: scaleY(.12); }
+    9% { opacity: 1; transform: scaleY(1.16); }
+    22% { opacity: 1; transform: scaleY(-.88); }
+    36% { transform: scaleY(1.12); }
+    49% { transform: scaleY(-.55); }
+    62% { transform: scaleY(1.06); }
+    73% { transform: scaleY(.69); }
+    84% { transform: scaleY(1.035); }
+    94%, 100% { opacity: 1; transform: scaleY(1); }
+}
+@keyframes vwoma-letter-turn {
+    0% { opacity: 0; transform: translateY(7px) rotateX(0deg) scale(.97); }
+    12% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+    43%, 51% { opacity: 1; transform: rotateX(180deg); }
+    87%, 100% { opacity: 1; transform: rotateX(360deg); }
+}
+@keyframes vwoma-motion-settle {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes vwoma-original-settle {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+@keyframes vwoma-intro-exit {
+    from { opacity: 1; }
+    to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vwoma-intro { display: none !important; }
+    .vwoma-intro, .vwoma-intro * { animation: none !important; }
+}
