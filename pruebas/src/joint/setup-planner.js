@@ -361,20 +361,23 @@
       }else setMarkup($('jointSetupEditAssignments'),'edit','');
       const signature=plan.setups.map((setup,i)=>{
         const isSelected=i===index,applied=i===active;
-        const assignments=setup.assignments.map((entry,j)=>{
+        const assignments=setup.assignments.map(entry=>{
           const dev=devices.get(entry.deviceId),p=points.get(entry.pointId);
-          return '<li><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+
-            ' <small>('+p?.x+', '+p?.y+') m</small></li>';
+          return '<span class="joint-setup-assignment"><span><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+
+            '</span> <small>('+escape(p?.x??'?')+', '+escape(p?.y??'?')+') m</small></span>';
         }).join('');
         const absent=participants.filter(p=>!setup.assignments.some(a=>a.deviceId===p.id));
-        return '<article class="joint-setup-card'+(isSelected?' selected':'')+(applied?' active':'')+'">'+
-            '<button type="button" class="joint-setup-select" data-setup-select="'+i+
-            '" aria-pressed="'+isSelected+'"><strong>Setup '+(i+1)+'</strong><span>'+
-            (applied?'Activo':setup.completedRunId&&setup.completedRunId===setup.measuredRunId?'Completado':setup.measuredRunId?'Registrado':'Seleccionar')+'</span></button>'+
-            '<ul class="joint-setup-assignments">'+assignments+'</ul>'+
-            (absent.length?'<p class="joint-help">En reposo: '+absent.map(d=>escape(devices.get(d.id)?.code)).join(', ')+'</p>':'')+
-            (setup.measuredRunId?'<p class="joint-help">'+(setup.completedRunId===setup.measuredRunId?'Setup completado':'Ensayo registrado, pendiente de confirmar')+' · '+escape(setup.measuredRunId.slice(0,8))+'</p>':'')+
-          '</article>';
+        const state=applied?'Activo':setup.completedRunId&&setup.completedRunId===setup.measuredRunId?'Completado':setup.measuredRunId?'Registrado':'';
+        // One native button per setup: its entire surface selects it, not
+        // just the old nested header. Retain the delegated selection key.
+        return '<button type="button" class="joint-setup-card joint-setup-select'+(isSelected?' selected':'')+(applied?' active':'')+
+          '" data-setup-select="'+i+'" aria-pressed="'+isSelected+'">'+
+          '<span class="joint-setup-card-title"><strong>Setup '+(i+1)+'</strong>'+
+            (state?'<small class="joint-setup-card-state">'+state+'</small>':'')+'</span>'+
+          '<span class="joint-setup-assignments">'+assignments+
+            (absent.length?'<small class="joint-setup-card-detail">En reposo: '+absent.map(d=>escape(devices.get(d.id)?.code)).join(', ')+'</small>':'')+
+            (setup.measuredRunId?'<small class="joint-setup-card-detail">'+escape(setup.measuredRunId.slice(0,8))+'</small>':'')+
+          '</span><span class="joint-setup-selection-mark" aria-hidden="true"></span></button>';
       }).join('');
       setMarkup(list,'list',signature);
     }
