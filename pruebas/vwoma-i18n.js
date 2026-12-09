@@ -350,6 +350,32 @@
     'creación de respuesta': ['creating response','création de la réponse','creazione della risposta','Antwort wird erstellt','criação da resposta'],
     'ICE falló antes de mostrar el código': ['ICE failed before the code was displayed','ICE a échoué avant l’affichage du code','ICE non è riuscito prima di mostrare il codice','ICE ist fehlgeschlagen, bevor der Code angezeigt wurde','O ICE falhou antes de o código ser apresentado'],
     'fin de candidatos': ['end of candidates','fin des candidats','fine dei candidati','Ende der Kandidaten','fim dos candidatos']
+,
+    "No necesaria (solo maestro)": ["Not needed (host only)","Non nécessaire (maître seul)","Non necessario (solo master)","Nicht erforderlich (nur Hauptgerät)","Não necessário (só mestre)"],
+    "Paso 1 de 3 · Sitúa los apoyos (φ = 0). Desliza una fila a la izquierda para eliminar.": ["Step 1 of 3 · Place the supports (φ = 0). Swipe a row left to remove it.","Étape 1 sur 3 · Placez les appuis (φ = 0). Balayez une ligne vers la gauche pour la supprimer.","Passo 1 di 3 · Posiziona gli appoggi (φ = 0). Scorri una riga verso sinistra per eliminarla.","Schritt 1 von 3 · Lager platzieren (φ = 0). Eine Zeile nach links wischen, um sie zu entfernen.","Passo 1 de 3 · Posicione os apoios (φ = 0). Deslize uma linha para a esquerda para a eliminar."],
+    "Pulsa «Generar propuestas» para crear un setup por cada punto del plano.": ["Press “Generate suggestions” to create one setup for each plan point.","Appuyez sur « Générer des propositions » pour créer une configuration par point du plan.","Premi «Genera proposte» per creare un setup per ogni punto della pianta.","„Vorschläge erstellen“ drücken, um für jeden Planpunkt ein Setup zu erzeugen.","Prima «Gerar propostas» para criar um setup por cada ponto da planta."],
+    "Listo para analizar. Importa o selecciona un ensayo y calcula el FDD.": ["Ready to analyse. Import or select a test and calculate the FDD.","Prêt à analyser. Importez ou sélectionnez un essai et calculez le FDD.","Pronto per l’analisi. Importa o seleziona una prova e calcola l’FDD.","Bereit zur Analyse. Einen Versuch importieren oder auswählen und FDD berechnen.","Pronto para analisar. Importe ou selecione um ensaio e calcule o FDD."],
+    "Sin punto asignado": ["No point assigned","Aucun point affecté","Nessun punto assegnato","Kein Punkt zugewiesen","Nenhum ponto atribuído"],
+    "Ejes calibrados": ["Axes calibrated","Axes étalonnés","Assi calibrati","Achsen kalibriert","Eixos calibrados"],
+    "Ruta pendiente de comprobar": ["Route awaiting verification","Itinéraire à vérifier","Percorso da verificare","Route muss geprüft werden","Rota por verificar"],
+    "Sincronización física completada.": ["Physical synchronisation completed.","Synchronisation physique terminée.","Sincronizzazione fisica completata.","Physische Synchronisierung abgeschlossen.","Sincronização física concluída."],
+    "Toca un pico del espectro.": ["Tap a spectral peak.","Touchez un pic du spectre.","Tocca un picco dello spettro.","Einen Spektralpeak antippen.","Toque num pico do espectro."],
+    "Toca primero un punto del espectro.": ["Tap a point on the spectrum first.","Touchez d’abord un point du spectre.","Tocca prima un punto dello spettro.","Zuerst einen Punkt im Spektrum antippen.","Toque primeiro num ponto do espectro."],
+    "Toca otro pico del espectro para seleccionar un nuevo punto.": ["Tap another spectral peak to select a new point.","Touchez un autre pic du spectre pour sélectionner un nouveau point.","Tocca un altro picco dello spettro per selezionare un nuovo punto.","Einen weiteren Spektralpeak antippen, um einen neuen Punkt auszuwählen.","Toque noutro pico do espectro para selecionar um novo ponto."],
+    "Añadir interpolación": ["Add interpolation point","Ajouter un point d’interpolation","Aggiungi punto di interpolazione","Interpolationspunkt hinzufügen","Adicionar ponto de interpolação"],
+    "Punto asignado": ["Assigned point","Point attribué","Punto assegnato","Zugewiesener Punkt","Ponto atribuído"],
+    "Medición en curso": ["Measurement in progress","Mesure en cours","Misura in corso","Messung läuft","Medição em curso"],
+    "Todos los puntos": ["All points","Tous les points","Tutti i punti","Alle Punkte","Todos os pontos"],
+    "Vista completa: selecciona una categoría para añadir puntos.": ["Full view: select a category to add points.","Vue complète : sélectionnez une catégorie pour ajouter des points.","Vista completa: seleziona una categoria per aggiungere punti.","Gesamtansicht: Kategorie zum Hinzufügen von Punkten auswählen.","Vista completa: selecione uma categoria para adicionar pontos."],
+    "Ensayo registrado, pendiente de confirmar": ["Test recorded, awaiting confirmation.","Essai enregistré, en attente de confirmation.","Prova registrata, in attesa di conferma.","Versuch aufgezeichnet, Bestätigung ausstehend.","Ensaio registado, a aguardar confirmação."],
+    "No hay setups completos guardados en este navegador.": ["No complete setups are saved in this browser.","Aucune configuration complète n’est enregistrée dans ce navigateur.","Nessun setup completo è salvato in questo browser.","In diesem Browser sind keine vollständigen Setups gespeichert.","Não existem setups completos guardados neste navegador."],
+    "Los registros guardados no contienen muestras.": ["Saved records contain no samples.","Les enregistrements sauvegardés ne contiennent aucun échantillon.","Le registrazioni salvate non contengono campioni.","Gespeicherte Aufzeichnungen enthalten keine Messwerte.","Os registos guardados não contêm amostras."],
+    "Teléfono quieto en el origen": ["Phone still at the origin","Téléphone immobile à l’origine","Telefono fermo all’origine","Telefon ruhig am Ursprung","Telemóvel imóvel na origem"],
+    'Revisar sensor': ['Check sensor','Vérifier le capteur','Controlla il sensore','Sensor prüfen','Verificar sensor'],
+    'Maestro · Maestro': ['Host · Host','Maître · Maître','Master · Master','Master · Master','Mestre · Mestre'],
+    'Paso 2 de 3 · Edita las coordenadas y asigna los móviles. Desliza una fila a la izquierda para eliminar.': ['Step 2 of 3 · Edit coordinates and assign phones. Swipe a row left to delete it.','Étape 2 sur 3 · Modifiez les coordonnées et attribuez les téléphones. Balayez une ligne vers la gauche pour la supprimer.','Passaggio 2 di 3 · Modifica le coordinate e assegna i telefoni. Scorri una riga verso sinistra per eliminarla.','Schritt 2 von 3 · Bearbeiten Sie die Koordinaten und weisen Sie die Telefone zu. Wischen Sie eine Zeile nach links, um sie zu löschen.','Passo 2 de 3 · Edite as coordenadas e atribua os telemóveis. Deslize uma linha para a esquerda para a eliminar.'],
+    'Paso 3 de 3 · Añade puntos en posiciones sugeridas o sitúalos manualmente. Desliza una fila a la izquierda para eliminar.': ['Step 3 of 3 · Add points at suggested positions or place them manually. Swipe a row left to delete it.','Étape 3 sur 3 · Ajoutez des points aux positions suggérées ou placez-les manuellement. Balayez une ligne vers la gauche pour la supprimer.','Passaggio 3 di 3 · Aggiungi punti nelle posizioni suggerite o inseriscili manualmente. Scorri una riga verso sinistra per eliminarla.','Schritt 3 von 3 · Fügen Sie Punkte an vorgeschlagenen Positionen hinzu oder platzieren Sie sie manuell. Wischen Sie eine Zeile nach links, um sie zu löschen.','Passo 3 de 3 · Adicione pontos nas posições sugeridas ou coloque-os manualmente. Deslize uma linha para a esquerda para a eliminar.'],
+    'Vista conjunta de sensores, apoyos y puntos de interpolación. Desliza una fila a la izquierda para eliminar.': ['Combined view of sensors, supports, and interpolation points. Swipe a row left to delete it.','Vue combinée des capteurs, appuis et points d’interpolation. Balayez une ligne vers la gauche pour la supprimer.','Vista combinata di sensori, appoggi e punti di interpolazione. Scorri una riga verso sinistra per eliminarla.','Gesamtansicht von Sensoren, Lagern und Interpolationspunkten. Wischen Sie eine Zeile nach links, um sie zu löschen.','Vista conjunta de sensores, apoios e pontos de interpolação. Deslize uma linha para a esquerda para a eliminar.']
   };
   for (const [source, values] of Object.entries(runtimeTranslations)) {
     if (!translations[source]) {
@@ -624,6 +650,26 @@
         const translated = translations[prefix]?.[language];
         if (translated) return translated + phrase.slice(prefix.length);
       }
+    }
+    match = /^(Sensor activo|Sensor sin datos recientes) · (.+)$/.exec(phrase);
+    if (match) {
+      const label={
+        'Sensor activo':{en:'Sensor active',fr:'Capteur actif',it:'Sensore attivo',de:'Sensor aktiv',pt:'Sensor ativo'},
+        'Sensor sin datos recientes':{en:'Sensor without recent data',fr:'Capteur sans données récentes',it:'Sensore senza dati recenti',de:'Sensor ohne aktuelle Daten',pt:'Sensor sem dados recentes'}
+      };
+      return label[match[1]][language]+' · '+match[2];
+    }
+    match = /^(Ejes calibrados|Calibración de ejes pendiente) · (Página visible|Página oculta)$/.exec(phrase);
+    if (match) {
+      const left={
+        'Ejes calibrados':{en:'Axes calibrated',fr:'Axes étalonnés',it:'Assi calibrati',de:'Achsen kalibriert',pt:'Eixos calibrados'},
+        'Calibración de ejes pendiente':{en:'Axis calibration pending',fr:'Étalonnage des axes en attente',it:'Calibrazione degli assi in sospeso',de:'Achskalibrierung ausstehend',pt:'Calibração dos eixos pendente'}
+      };
+      const right={
+        'Página visible':{en:'Page visible',fr:'Page visible',it:'Pagina visibile',de:'Seite sichtbar',pt:'Página visível'},
+        'Página oculta':{en:'Page hidden',fr:'Page masquée',it:'Pagina nascosta',de:'Seite ausgeblendet',pt:'Página oculta'}
+      };
+      return left[match[1]][language]+' · '+right[match[2]][language];
     }
     return phrase;
   }
