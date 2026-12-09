@@ -3049,3 +3049,6 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
         padding-top: 4px;
     }
 }
+
+/* Aviso de OMA multipunto con un solo acelerómetro. */
+#jointSetupOmaWarning { color: #a83229; font-weight: 600; }

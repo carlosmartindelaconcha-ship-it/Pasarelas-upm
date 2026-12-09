@@ -222,9 +222,8 @@
       setMarkup(masterInput,'options',options);
       masterInput.value=s.setupMasterChoice||'';
       $('jointSetupMasterField').hidden=solo;
-      const hint=solo?
-        'Con un solo acelerómetro se genera un setup por punto. Traslada el móvil entre ensayos; las medidas no son simultáneas.':
-        'La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.';
+      const hint='La propuesta automática estima la cobertura espacial; puedes modificar las asignaciones antes de activar cada setup. No garantiza identificar todos los modos.';
+      $('jointSetupOmaWarning').hidden=!solo;
       if($('jointSetupAutoHint').textContent!==hint)
         $('jointSetupAutoHint').textContent=hint;
       $('jointSetupPhoneCount').textContent=String(1+participants.length);
@@ -238,7 +237,7 @@
       $('jointSetupModeAuto').disabled=!host||!!running()||!!s.transaction||!!s.run;
       $('jointSetupModeManual').disabled=!allowManual||solo||!host||!!running()||!!s.transaction||!!s.run;
       $('jointSetupAutoControls').hidden=manualMode;
-      $('jointSetupAutoHint').hidden=manualMode;
+      $('jointSetupAutoHint').hidden=solo||manualMode;
       $('jointSetupManualControls').hidden=!manualMode;
       $('jointSetupCreateManual').disabled=!allowManual||!host||!participants.length||available.length<2||
         !!running()||!!s.transaction||!!s.run;
@@ -267,9 +266,7 @@
         summary.textContent='Tu punto se actualizará automáticamente al activar cada setup.';
         setMarkup(list,'list','');setMarkup(preview,'preview','');return;
       }
-      if(solo)status.textContent=!available.length?'Añade puntos de medida en Plano.':
-        !ready?'':
-        'Un único acelerómetro: el maestro se desplazará de un punto a otro entre setups.';
+      if(solo)status.textContent=!available.length?'Añade puntos de medida en Plano.':'';
       else if(available.length<2)status.textContent='Añade al menos dos sensores en Plano.';
       else if(!ready)status.textContent='Puedes planificar ya los setups; para medir deberás completar la calibración y la sincronización.';
       else status.textContent='Móviles sincronizados. El maestro permanecerá fijo en todos los setups.';
