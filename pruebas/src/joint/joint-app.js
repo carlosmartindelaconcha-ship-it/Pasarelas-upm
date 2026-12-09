@@ -69,6 +69,7 @@
     }
     function workspace() {
         $('jointLanding').hidden=true; $('jointWorkspace').hidden=false;
+        $('jointExit').hidden=true;
         $('jointRole').textContent=s.role==='host'?'Maestro':'Participante';
         $('jointPair').hidden=s.role!=='host'; $('jointSessionLabel').textContent=s.session.slice(0,8);
         $('jointDeviceName').value=s.name;
@@ -736,6 +737,7 @@
         s.calibration={map:{},active:null,complete:false,guidePhase:'idle'};s.syncCalibration={phase:'idle',accepted:false,gesture:null,results:{},models:{},correctionMs:0};$('jointCalibration').hidden=true;$('jointCalibrationOverride').hidden=true;
         s.syncModel={offset:0,drift:0,reference:0,rtt:null,count:0,updated:0};s.id=uid();
         root.hidden=true;$('jointLanding').hidden=false;$('jointWorkspace').hidden=true;
+        $('jointExit').hidden=false;
         if(s.returnTo)s.returnTo.style.display='block';else $('mainMenu').style.display='block';
         history.replaceState(null,'',location.pathname+location.search);
     }
