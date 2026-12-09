@@ -39,22 +39,28 @@
                     const correction=final?current.correctionMs:entry.lag;
                     note.textContent=entry.error?'Corrección no disponible: '+entry.error:
                         (final?'Corrección final aplicada: ':'Corrección provisional del eje: ')+correction.toFixed(1)+' ms; signo '+(entry.polarity<0?'invertido':'conservado')+'. Señales filtradas y sin tendencia.';
-                    const wrap=document.createElement('div');wrap.className='joint-oma-plot';wrap.style.cssText='position:relative;width:100%;height:340px;box-sizing:border-box;padding:8px;border:1px solid #d7e5f0;border-radius:10px;background:#fbfdff;';
+                    const wrap=document.createElement('div');wrap.className='joint-sync-waveform-plot';
                     const canvas=document.createElement('canvas');canvas.setAttribute('aria-label','Comparación de sincronización del eje '+axis.toUpperCase());
-                    wrap.append(canvas);box.append(heading,note,wrap);root.append(box);
+                    wrap.append(canvas);box.className='joint-sync-waveform';box.append(heading,note,wrap);root.append(box);
                     const series=(rows,shift=0,sign=1)=>rows.map(row=>({x:(row[0]-entry.start-shift)/1000,y:row[1]*sign}));
                     const datasets=[
-                        {label:'Maestro',data:series(entry.master),borderColor:'#176bb0'},
-                        {label:'Participante',data:series(entry.participant),borderColor:'#dc6b43'},
+                        {label:'Maestro',data:series(entry.master),borderColor:'#c83038'},
+                        {label:'Participante',data:series(entry.participant),borderColor:'#176bb0'},
                     ];
                     if(!entry.error)datasets.push({label:'Participante corregido',data:series(entry.participant,correction,entry.polarity),borderColor:'#278060',borderDash:[6,3]});
                     datasets.forEach(d=>Object.assign(d,{pointRadius:0,borderWidth:2,parsing:false,showLine:true}));
+                    const points=datasets.flatMap(dataset=>dataset.data).filter(point=>finite(point.x)&&finite(point.y));
+                    const xMin=Math.min(...points.map(point=>point.x)),xMax=Math.max(...points.map(point=>point.x));
+                    const amplitude=Math.max(.05,...points.map(point=>Math.abs(point.y)));
+                    // El rango vertical se centra en cero y deja un 20 % de margen
+                    // respecto de la mayor amplitud mostrada.
+                    const yLimit=amplitude*1.2,limits={x:{min:xMin,max:xMax},y:{min:-yLimit,max:yLimit}};
                     const reset=document.createElement('button');reset.type='button';reset.className='joint-secondary';reset.textContent='Restablecer zoom';box.append(reset);
                     const chart=new Chart(canvas.getContext('2d'),{type:'line',data:{datasets},options:{
                         responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
                         interaction:{mode:'nearest',intersect:false},
-                        plugins:{legend:{position:'top'},zoom:{pan:{enabled:true,mode:'xy'},zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'}}},
-                        scales:{x:{type:'linear',title:{display:true,text:'Tiempo (s)'}},y:{title:{display:true,text:'Aceleración (m/s²)'}}}
+                        plugins:{legend:{position:'top'},zoom:{limits,pan:{enabled:true,mode:'xy'},zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'}}},
+                        scales:{x:{type:'linear',min:xMin,max:xMax,title:{display:true,text:'Tiempo (s)'}},y:{min:-yLimit,max:yLimit,title:{display:true,text:'Aceleración (m/s²)'}}}
                     }});
                     syncWaveCharts.push(chart);reset.onclick=()=>chart.resetZoom?.();
                 }
@@ -258,7 +264,9 @@
             control.classList.toggle('done',done);
         }
         const localRows=[],own=state.results?.[s.id];
-        if(own?.axes)localRows.push('<article class="joint-sync-card"><strong>'+escape(s.name)+' · '+(phase==='accepted'?'referencia':'maestro')+'</strong><p>'+axisResultMarkup(own.axes)+'</p><small>'+(own.accepted?'Corrección: '+own.correctionMs.toFixed(2)+' ms':'Sin corrección física local')+'</small></article>');
+        // El maestro es la referencia temporal: su desfase y correlación consigo
+        // mismo son siempre triviales, así que no se muestran como resultado.
+        if(!peers.length)localRows.push('<p class="joint-help">Sincronización no necesaria: se mide únicamente con el maestro.</p>');
         for(const p of peers){
             const result=state.results?.[p.id],model=state.models?.[p.id]||p.startModel;
             const clock=finite(model?.offset)?'Offset inicial: '+model.offset.toFixed(2)+' ms · RTT mín.: '+(finite(model.rtt)?model.rtt.toFixed(2):'—')+' ms':'Modelo de reloj pendiente';
