@@ -195,7 +195,12 @@
         const phase=state.phase,guide=state.guidePhase||'idle';
         button.hidden=s.role!=='host'||!['idle','failed'].includes(phase);
         button.disabled=s.role!=='host'||!axesReady;
-        const names={idle:'Pendiente',network:'Preparando relojes','gesture-ready':guide==='ready'?'Elige un eje':'Ejemplo',gesture:'Gesto en curso',processing:'Procesando',applying:'Ajustando signos',accepted:'Validada',failed:'Repetir prueba'};
+        const skipButton=$('jointSyncSkip'),skipHelp=$('jointSyncSkipHelp');
+        // Omitting PHYSICAL sync never bypasses sensor axis calibration.
+        const canSkip=s.role==='host'&&!['accepted','skipping','applying'].includes(phase);
+        if(skipButton){skipButton.hidden=!canSkip;skipButton.disabled=!axesReady||!localStatus().sensor;}
+        if(skipHelp)skipHelp.hidden=!canSkip;
+        const names={idle:'Pendiente',network:'Preparando relojes','gesture-ready':guide==='ready'?'Elige un eje':'Ejemplo',gesture:'Gesto en curso',processing:'Procesando',skipping:'Confirmando omisión',applying:'Ajustando signos',accepted:state.physicalSkipped?'Omitida':'Validada',failed:'Repetir prueba'};
         stableSyncText(badge,names[phase]||'Pendiente');badge.classList.toggle('done',phase==='accepted');
         burst.hidden=phase!=='network';
         if(phase==='network'){
@@ -255,7 +260,8 @@
                 'Mueve el conjunto en '+axis.toUpperCase()+' durante 30 segundos.'):
             phase==='processing'?'Analizando el movimiento de los móviles.':
             phase==='applying'?'Actualizando los signos de los participantes y esperando confirmación.':
-            phase==='accepted'?'Sincronización física completada.':
+            phase==='accepted'?(state.physicalSkipped?'Sincronización física omitida. No se aplica desfase físico (0 ms).':'Sincronización física completada.'):
+            phase==='skipping'?'Esperando confirmación de los participantes para omitir la sincronización física.':
             phase==='network'?'Midiendo y ajustando los relojes.':
             'Calibra primero los relojes.';
         stableSyncText(instruction,instructionText);
@@ -282,7 +288,10 @@
         }
         const hasAxes=Object.keys(state.results?.[s.id]?.axes||{}).length>0;
         summary.hidden=!hasAxes||!['gesture-ready','applying','accepted'].includes(phase);
-        if(phase==='accepted')stableSyncText($('jointSyncHelp'),'Sincronización validada. Puedes pasar a Medir.');
+        if(phase==='accepted')stableSyncText($('jointSyncHelp'),state.physicalSkipped?
+            'Sincronización física omitida. Desfase físico aplicado: 0 ms. Se conserva el ajuste de relojes de red disponible; no se ha verificado la coincidencia física de las señales.':
+            'Sincronización validada. Puedes pasar a Medir.');
+        else if(phase==='skipping')stableSyncText($('jointSyncHelp'),'Confirmando la omisión de la sincronización física con todos los participantes.');
         else if(phase==='applying')stableSyncText($('jointSyncHelp'),'Confirmando que todos los móviles han aplicado los signos del maestro.');
         else if(phase==='gesture-ready')stableSyncText($('jointSyncHelp'),ready?
             (s.role==='host'?'Elige un eje. Tras 3 s quieto, mueve el conjunto durante 30 s. Si falla, repite ese eje.':'Espera a que el maestro inicie cada gesto.'):
@@ -451,6 +460,7 @@
         try {
             await Promise.all(peers.map(p=>startSync(p,1000,1,'precal',id)));
             await pause(500);
+            if(s.syncCalibration.id!==id)return; // A skip may have superseded the clock/gesture workflow.
             for(const p of peers){
                 const rows=p.samples.filter(row=>row.runId===id&&row.phase==='precal');
                 if(rows.length<185)throw Error('Solo se completaron '+rows.length+' de 1.000 intercambios con '+p.name+'. Repite la calibración.');
@@ -461,10 +471,9 @@
                 send(p,{type:'CLOCK_MODEL',model});
             }
         }catch(error){
-            if(s.syncCalibration.id===id){
-                s.syncCalibration.phase='failed';
-                renderSyncCalibration();
-            }
+            if(s.syncCalibration.id!==id)return; // A skip superseded this attempt.
+            s.syncCalibration.phase='failed';
+            renderSyncCalibration();
             throw error;
         }
         if(s.syncCalibration.id!==id)return;
@@ -473,6 +482,53 @@
         tell('Relojes listos. Sigue las instrucciones y observa el ejemplo.');
         beginSyncGuide(s.syncCalibration);
     }
+    // Skip the physical acceleration comparison without inventing a delay or
+    // changing any sensor-axis signs. The existing network-clock model remains
+    // available, but its offset is not a measured physical sensor correction.
+    function skipSyncCalibration(){
+        requireHostEdit();
+        if(s.syncCalibration?.accepted||s.syncCalibration?.phase==='skipping')return;
+        if(s.syncCalibration?.phase==='applying')throw Error('Espera a que termine la confirmación de los signos.');
+        if(!localStatus().sensor||!s.calibration.complete)
+            throw Error('Activa y calibra los ejes del maestro antes de continuar.');
+        const peers=[...s.peers.values()].filter(p=>p.channel?.readyState==='open');
+        if(!peers.length)throw Error('Conecta al menos un participante.');
+        for(const p of peers)if(!p.status?.sensor||!p.status?.calibrated||!p.status?.visible)
+            throw Error(p.name+' debe tener el acelerómetro visible y los tres ejes calibrados.');
+        clearSyncWaveforms();
+        const state={
+            id:uid(),peerIds:peers.map(p=>p.id),phase:'skipping',accepted:false,
+            physicalSkipped:true,correctionMs:0,gesture:null,results:{},models:{},
+            pendingSkipAcks:peers.map(p=>p.id),
+            lastFeedback:'Confirmando la omisión con los participantes.'
+        };
+        s.syncCalibration=state;
+        tab('Sync');renderSyncCalibration();
+        for(const p of peers)send(p,{type:'SYNC_SKIP_PHYSICAL',id:state.id});
+        tell('Omitiendo sincronización física. El desfase físico aplicado será 0 ms.');
+        setTimeout(()=>{
+            if(s.syncCalibration!==state||state.phase!=='skipping'||!state.pendingSkipAcks.length)return;
+            state.phase='failed';
+            state.lastFeedback='No todos los participantes confirmaron la omisión. Vuelve a intentarlo.';
+            tell(state.lastFeedback,true);renderSyncCalibration();
+        },7000);
+    }
+    function confirmSyncSkipped(peerId,id){
+        const state=s.syncCalibration;
+        if(s.role!=='host'||state?.id!==id||state.phase!=='skipping'||
+           !state.pendingSkipAcks?.includes(peerId))return false;
+        state.pendingSkipAcks=state.pendingSkipAcks.filter(peer=>peer!==peerId);
+        const peer=s.peers.get(peerId);
+        if(peer)peer.syncCalibration={accepted:true,physicalSkipped:true,correctionMs:0};
+        if(!state.pendingSkipAcks.length){
+            state.phase='accepted';state.accepted=true;
+            state.lastFeedback='Sincronización física omitida. Desfase físico: 0 ms.';
+            tell('Sincronización física omitida en todos los móviles. Desfase físico aplicado: 0 ms.');
+            renderSyncCalibration();renderDevices();onSyncAccepted();
+        }else renderSyncCalibration();
+        return true;
+    }
+
     function startSyncGesture(axis) {
         requireHostEdit();const state=s.syncCalibration;
         if(state.phase!=='gesture-ready'||!['x','y','z'].includes(axis)||state.results?.[s.id]?.axes?.[axis])return;
@@ -603,7 +659,7 @@
         return true;
     }
 
-        return Object.freeze({renderSyncCalibration, axisResultMarkup, showCalibration, calibrationAxisName, renderCalibration, renderCalibrationCountdown, beginCalibrationGuide, receiveSyncGuide, startCalibration, chooseManualCalibration, setManualCalibration, finishCalibration, correctedVector, armSyncGesture, startSyncCalibration, startSyncGesture, finalizeSyncGesture, confirmSyncApplied});
+        return Object.freeze({renderSyncCalibration, axisResultMarkup, showCalibration, calibrationAxisName, renderCalibration, renderCalibrationCountdown, beginCalibrationGuide, receiveSyncGuide, startCalibration, chooseManualCalibration, setManualCalibration, finishCalibration, correctedVector, armSyncGesture, startSyncCalibration, skipSyncCalibration, confirmSyncSkipped, startSyncGesture, finalizeSyncGesture, confirmSyncApplied});
     }
     const api=Object.freeze({createController});
     if(typeof module==='object'&&module.exports) module.exports=api;

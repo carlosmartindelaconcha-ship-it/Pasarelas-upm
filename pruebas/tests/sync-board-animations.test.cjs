@@ -22,7 +22,7 @@ test('physical-sync UI has demonstration, ready, countdown and progress controls
  const html=read('index.html'),js=read('src/joint/ui-events.js');
  for(const id of ['jointSyncGuide','jointSyncGuideText','jointSyncGuideTime','jointSyncBack','jointSyncReplay','jointSyncContinue','jointSyncBegin','jointSyncProgress','jointSyncCountdown','jointSyncImage'])
   assert.match(html,new RegExp('id="'+id+'"'));
- assert.match(html,/src\/joint\/calibration-controller\.js\?v=20261210-sync-loop-i18n-v2/);
+ assert.match(html,/src\/joint\/calibration-controller\.js\?v=20261210-skip-sync-readonly-setups-v1/);
  assert.match(js,/beginSyncExample\('x'\)/);
  assert.match(js,/\$\('jointSyncBegin'\)\.onclick=guard/);
 });

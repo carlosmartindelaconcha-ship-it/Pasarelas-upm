@@ -656,6 +656,81 @@
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
   }
 
+
+  // Optional physical-sync bypass: network clocks remain available, never
+  // report an unmeasured physical sensor delay or automatic axis sign changes.
+  const optionalPhysicalSyncTranslations = {
+    'Omitir sincronización': ['Skip synchronization','Ignorer la synchronisation','Salta sincronizzazione','Synchronisierung überspringen','Ignorar sincronização'],
+    'No se aplicará corrección física de tiempo (0 ms). Se conservará el ajuste de relojes de red disponible.': [
+      'No physical timing correction will be applied (0 ms). The available network clock adjustment will be retained.',
+      'Aucune correction temporelle physique ne sera appliquée (0 ms). Le réglage des horloges réseau disponible sera conservé.',
+      'Non verrà applicata alcuna correzione temporale fisica (0 ms). Sarà mantenuta la regolazione degli orologi di rete disponibile.',
+      'Es wird keine physikalische Zeitkorrektur angewendet (0 ms). Die verfügbare Netzwerk-Uhrsynchronisierung bleibt erhalten.',
+      'Não será aplicada correção temporal física (0 ms). Será mantido o ajuste de relógios de rede disponível.'],
+    'Omitida': ['Skipped','Ignorée','Saltata','Übersprungen','Ignorada'],
+    'Confirmando omisión': ['Confirming skip','Confirmation de l’omission','Conferma del salto','Überspringen wird bestätigt','A confirmar omissão'],
+    'Confirmando la omisión de la sincronización física con todos los participantes.': [
+      'Confirming the physical synchronization skip with every participant.',
+      'Confirmation de l’omission de la synchronisation physique avec tous les participants.',
+      'Conferma del salto della sincronizzazione fisica con tutti i partecipanti.',
+      'Das Überspringen der physikalischen Synchronisierung wird mit allen Teilnehmern bestätigt.',
+      'A confirmar a omissão da sincronização física com todos os participantes.'],
+    'Sincronización física omitida. No se aplica desfase físico (0 ms).': [
+      'Physical synchronization skipped. No physical time offset is applied (0 ms).',
+      'Synchronisation physique ignorée. Aucun décalage temporel physique appliqué (0 ms).',
+      'Sincronizzazione fisica saltata. Nessuno sfasamento temporale fisico applicato (0 ms).',
+      'Physikalische Synchronisierung übersprungen. Es wird kein physikalischer Zeitversatz angewendet (0 ms).',
+      'Sincronização física ignorada. Não é aplicado desfasamento temporal físico (0 ms).'],
+    'Sincronización física omitida. Desfase físico aplicado: 0 ms. Se conserva el ajuste de relojes de red disponible; no se ha verificado la coincidencia física de las señales.': [
+      'Physical synchronization skipped. Applied physical offset: 0 ms. The available network clock adjustment is retained; physical signal alignment has not been verified.',
+      'Synchronisation physique ignorée. Décalage physique appliqué : 0 ms. Le réglage des horloges réseau est conservé ; l’alignement physique des signaux n’a pas été vérifié.',
+      'Sincronizzazione fisica saltata. Offset fisico applicato: 0 ms. La regolazione degli orologi di rete è conservata; l’allineamento fisico dei segnali non è stato verificato.',
+      'Physikalische Synchronisierung übersprungen. Angewendeter physikalischer Versatz: 0 ms. Die verfügbare Netzwerk-Uhrkorrektur bleibt erhalten; der physikalische Signalabgleich wurde nicht überprüft.',
+      'Sincronização física ignorada. Desfasamento físico aplicado: 0 ms. Mantém-se o ajuste de relógios de rede disponível; o alinhamento físico dos sinais não foi verificado.'],
+    'Esperando confirmación de los participantes para omitir la sincronización física.': [
+      'Waiting for participants to confirm the physical synchronization skip.',
+      'En attente de la confirmation des participants pour ignorer la synchronisation physique.',
+      'In attesa della conferma dei partecipanti per saltare la sincronizzazione fisica.',
+      'Warten auf die Bestätigung der Teilnehmer zum Überspringen der physikalischen Synchronisierung.',
+      'À espera da confirmação dos participantes para ignorar a sincronização física.'],
+    'Confirmando la omisión con los participantes.': [
+      'Confirming the skip with participants.','Confirmation de l’omission avec les participants.',
+      'Conferma del salto con i partecipanti.','Überspringen wird mit den Teilnehmern bestätigt.',
+      'A confirmar a omissão com os participantes.'],
+    'Omitiendo sincronización física. El desfase físico aplicado será 0 ms.': [
+      'Skipping physical synchronization. Applied physical offset will be 0 ms.',
+      'Synchronisation physique ignorée. Le décalage physique appliqué sera de 0 ms.',
+      'Sincronizzazione fisica saltata. L’offset fisico applicato sarà 0 ms.',
+      'Physikalische Synchronisierung wird übersprungen. Der angewendete physikalische Zeitversatz beträgt 0 ms.',
+      'A ignorar a sincronização física. O desfasamento físico aplicado será 0 ms.'],
+    'Sincronización física omitida. Desfase físico: 0 ms.': [
+      'Physical synchronization skipped. Physical offset: 0 ms.',
+      'Synchronisation physique ignorée. Décalage physique : 0 ms.',
+      'Sincronizzazione fisica saltata. Offset fisico: 0 ms.',
+      'Physikalische Synchronisierung übersprungen. Physikalischer Zeitversatz: 0 ms.',
+      'Sincronização física ignorada. Desfasamento físico: 0 ms.'],
+    'Sincronización física omitida en todos los móviles. Desfase físico aplicado: 0 ms.': [
+      'Physical synchronization skipped on all phones. Applied physical offset: 0 ms.',
+      'Synchronisation physique ignorée sur tous les téléphones. Décalage physique appliqué : 0 ms.',
+      'Sincronizzazione fisica saltata su tutti i telefoni. Offset fisico applicato: 0 ms.',
+      'Physikalische Synchronisierung auf allen Smartphones übersprungen. Angewendeter physikalischer Versatz: 0 ms.',
+      'Sincronização física ignorada em todos os telemóveis. Desfasamento físico aplicado: 0 ms.'],
+    'No todos los participantes confirmaron la omisión. Vuelve a intentarlo.': [
+      'Not all participants confirmed the skip. Try again.',
+      'Tous les participants n’ont pas confirmé l’omission. Réessayez.',
+      'Non tutti i partecipanti hanno confermato il salto. Riprova.',
+      'Nicht alle Teilnehmer haben das Überspringen bestätigt. Versuchen Sie es erneut.',
+      'Nem todos os participantes confirmaram a omissão. Tente novamente.'],
+    'Un participante no pudo omitir la sincronización física.': [
+      'A participant could not skip physical synchronization.',
+      'Un participant n’a pas pu ignorer la synchronisation physique.',
+      'Un partecipante non è riuscito a saltare la sincronizzazione fisica.',
+      'Ein Teilnehmer konnte die physikalische Synchronisierung nicht überspringen.',
+      'Um participante não conseguiu ignorar a sincronização física.']
+  };
+  for (const [source, values] of Object.entries(optionalPhysicalSyncTranslations))
+    translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();

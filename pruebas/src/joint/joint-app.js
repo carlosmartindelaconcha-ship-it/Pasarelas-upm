@@ -50,7 +50,12 @@
             document.body.classList.toggle('joint-measuring',measure&&(!!running()||!!s.transaction));
             // Every transition to Setups, including programmatic transitions,
             // renders the reference selector immediately.
-            if(name==='Setups'){renderSetups();renderMeasureGuide();}
+            if(name==='Setups'){
+                renderSetups();renderMeasureGuide();
+                // A participant explicitly requests the master's latest campaign
+                // whenever this view is opened, including automatic navigation.
+                if(s.role==='guest')requestSetupState();
+            }
             // La pestaña Medir ya es una pantalla fija que ocupa 100dvh.
             // NO mover el documento subyacente: Android puede devolver al
             // usuario arriba al cerrar el ensayo y volver a Resultados.
@@ -71,8 +76,12 @@
         if(firstOpen)window.scrollTo({top:0});
     }
     function workspace() {
+        // Joining a new session must not keep an older campaign revision:
+        // otherwise the observer rejects the new host's revision as stale.
+        if(s.role==='guest'){s.remoteSetups=null;s.remoteSetupsViewKey=null;}
         $('jointLanding').hidden=true; $('jointWorkspace').hidden=false;
         $('jointExit').hidden=true;
+        root.dataset.jointRole=s.role;
         $('jointRole').textContent=s.role==='host'?'Maestro':'Participante';
         $('jointPair').hidden=s.role!=='host'; $('jointSessionLabel').textContent=s.session.slice(0,8);
         $('jointDeviceName').value=s.name;
@@ -100,6 +109,11 @@
         if(s.role!=='host')return;
         s.setupStateRevision=(s.setupStateRevision||0)+1;
         broadcast({type:'SETUPS_STATE',state:hostSetupSnapshot()});
+    }
+    function requestSetupState(){
+        if(s.role!=='guest')return false;
+        const host=[...s.peers.values()].find(p=>p.channel?.readyState==='open');
+        return !!host&&send(host,{type:'SETUPS_REQUEST',lastRevision:s.remoteSetups?.revision??-1});
     }
     // Planificación espacial desacoplada de los gestos del plano, WebRTC,
     // las gráficas y la adquisición. La sincronización se conserva entre setups.
@@ -272,10 +286,24 @@
             return;
         }
         if(m.type==='STATUS'){p.status=m.status;p.name=String(m.status?.name||p.name).slice(0,40);return;}
+        if(m.type==='SETUPS_REQUEST'&&s.role==='host'){
+            // The participant is a read-only subscriber, never an editor.
+            send(p,{type:'SETUPS_STATE',state:hostSetupSnapshot()});
+            return;
+        }
+        if(m.type==='SETUPS_STATE_ACK'&&s.role==='host'){
+            if(Number.isSafeInteger(m.revision)&&m.revision===s.setupStateRevision)
+                p.setupStateAck=m.revision;
+            return;
+        }
         if(m.type==='SETUPS_STATE'&&s.role==='guest'){
             if(p.id!==[...s.peers.keys()][0])return;
-            if(setupObserver.receive(m.state)&&!$('jointPanelSetups').hidden)
-                renderSetups();
+            const updated=setupObserver.receive(m.state);
+            // ACK both a new valid snapshot and a duplicate resend. The host
+            // can retry until the participant confirms this precise revision.
+            if(s.remoteSetups&&m.state?.revision===s.remoteSetups.revision)
+                send(p,{type:'SETUPS_STATE_ACK',revision:s.remoteSetups.revision});
+            if(updated&&!$('jointPanelSetups').hidden)renderSetups();
             return;
         }
         if(m.type==='SYNC_REQUEST'&&s.role==='guest') {
@@ -303,6 +331,38 @@
             if(s.syncCalibration.id!==m.id)
                 s.syncCalibration={id:m.id,phase:'network',accepted:false,gesture:null,results:{},models:{},correctionMs:0};
             followHostSyncView(m.id);
+            return;
+        }
+        if(m.type==='SYNC_SKIP_PHYSICAL'&&s.role==='guest'){
+            if(typeof m.id!=='string'||!m.id||!localStatus().sensor||!s.calibration.complete){
+                send(p,{type:'SYNC_SKIP_REJECT',id:m.id,reason:'Sensor o calibración de ejes no disponibles.'});
+                return;
+            }
+            if(s.syncCalibration.id===m.id&&s.syncCalibration.accepted&&s.syncCalibration.physicalSkipped){
+                send(p,{type:'SYNC_SKIP_ACK',id:m.id});return;
+            }
+            // No physical lag and no automatic inversion of calibrated axes.
+            // Keep the separately estimated network clock model unchanged.
+            s.syncCalibration={
+                id:m.id,phase:'accepted',accepted:true,physicalSkipped:true,
+                correctionMs:0,gesture:null,results:{},models:{},peerIds:[]
+            };
+            followHostSyncView(m.id);
+            tell('Sincronización física omitida. No se aplica desfase físico (0 ms).');
+            renderSyncCalibration();renderDevices();
+            send(p,{type:'SYNC_SKIP_ACK',id:m.id});
+            return;
+        }
+        if(m.type==='SYNC_SKIP_ACK'&&s.role==='host'){
+            confirmSyncSkipped(p.id,m.id);return;
+        }
+        if(m.type==='SYNC_SKIP_REJECT'&&s.role==='host'){
+            if(s.syncCalibration.id===m.id&&s.syncCalibration.phase==='skipping'){
+                s.syncCalibration.phase='failed';s.syncCalibration.accepted=false;
+                s.syncCalibration.lastFeedback='Un participante no pudo omitir la sincronización física.';
+                tell(p.name+': '+String(m.reason||s.syncCalibration.lastFeedback),true);
+                renderSyncCalibration();
+            }
             return;
         }
         if(m.type==='SYNC_GUIDE_BEGIN'&&s.role==='guest'){
@@ -488,7 +548,7 @@
     const calibrationMath=globalThis.VWOMACalibrationMath.createMath({
         median, finite, sampleRate
     });
-    const {renderSyncCalibration, axisResultMarkup, showCalibration, calibrationAxisName, renderCalibration, renderCalibrationCountdown, beginCalibrationGuide, receiveSyncGuide, startCalibration, chooseManualCalibration, setManualCalibration, finishCalibration, correctedVector, armSyncGesture, startSyncCalibration, startSyncGesture, finalizeSyncGesture, confirmSyncApplied}=
+    const {renderSyncCalibration, axisResultMarkup, showCalibration, calibrationAxisName, renderCalibration, renderCalibrationCountdown, beginCalibrationGuide, receiveSyncGuide, startCalibration, chooseManualCalibration, setManualCalibration, finishCalibration, correctedVector, armSyncGesture, startSyncCalibration, skipSyncCalibration, confirmSyncSkipped, startSyncGesture, finalizeSyncGesture, confirmSyncApplied}=
         globalThis.VWOMACalibration.createController({
             s, $, escape, now, toMaster, finite, sampleRate, tell,
             renderDevices:(...args)=>renderDevices(...args),
@@ -776,7 +836,20 @@
             drawPreview();
             if(s.uiTick%4===0)drawLiveSpectrum();
         }
-        if(++s.uiTick%4===0){renderDevices();broadcast({type:'STATUS',status:localStatus()});if(running())persist();}
+        if(++s.uiTick%4===0){
+            renderDevices();broadcast({type:'STATUS',status:localStatus()});if(running())persist();
+            // The channel is reliable, but an update can be missed during
+            // reconnects. Retry until ACK, and let guests poll when viewing.
+            if(s.role==='host'&&s.setupPlan&&s.uiTick%16===0){
+                const revision=s.setupStateRevision||0;
+                const state=hostSetupSnapshot();
+                for(const p of s.peers.values())
+                    if(p.channel?.readyState==='open'&&p.setupStateAck!==revision)
+                        send(p,{type:'SETUPS_STATE',state});
+            }
+            if(s.role==='guest'&&!$('jointPanelSetups').hidden&&s.uiTick%24===0)
+                requestSetupState();
+        }
     }
     function resetSession() {
         if((running()||s.transaction)&&!confirm('¿Cancelar la medida y salir? Los bloques guardados seguirán disponibles en este navegador.'))return;
@@ -787,6 +860,7 @@
         stopJointSensor();stopDuringSync();
         document.body.classList.remove('recording-lock','joint-measure-fixed','joint-measuring','joint-workspace-active');
         document.documentElement.classList.remove('joint-workspace-active');
+        delete root.dataset.jointRole;
         releaseWake();
         for(const chart of s.compareCharts||[])chart.destroy();s.compareCharts=[];
         s.oma=null;s.role=null;s.session=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};s.run=null;s.results.clear();s.compareExport=null;s.pending=null;s.transaction=null;s.syncLog=[];s.recent=[];s.rateTimes=[];s.preview=[];s.planView=null;s.planPan=null;s.planPinch=null;s.planFilter='support';s.planPointers.clear();
@@ -878,7 +952,7 @@
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, publishSetupState, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
-        startSyncGesture, startRun, stopRun, exportSession, exportCsv,
+        startSyncGesture, skipSyncCalibration, startRun, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
     });

@@ -12,7 +12,7 @@
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
-        broadcast, publishSetupState=()=>{}, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
+        broadcast, publishSetupState=()=>{}, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration, skipSyncCalibration,
         startSyncGesture, startRun, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
@@ -231,6 +231,7 @@
     $('jointManualPlus').onclick=guard(()=>setManualCalibration(1));
     $('jointManualMinus').onclick=guard(()=>setManualCalibration(-1));
     $('jointSyncStart').onclick=guard(startSyncCalibration);
+    $('jointSyncSkip').onclick=guard(skipSyncCalibration);
     $('jointSyncGestureX').onclick=guard(()=>startSyncGesture('x'));
     $('jointSyncGestureY').onclick=guard(()=>startSyncGesture('y'));
     $('jointSyncGestureZ').onclick=guard(()=>startSyncGesture('z'));

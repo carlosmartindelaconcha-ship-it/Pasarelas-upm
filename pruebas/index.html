@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261210-guest-setup-view-v1">
+    <link rel="stylesheet" href="style.css?v=20261210-skip-sync-readonly-setups-v1">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -931,7 +931,7 @@
     <div class="joint-factor joint-factor-z"><span>Eje Z</span><strong id="jointFactorZ">Pendiente</strong></div>
   </div>
 </section>
-                    <section id="jointPhysicalSync" class="joint-physical-sync" aria-labelledby="jointPhysicalSyncTitle" hidden><h4 id="jointPhysicalSyncTitle">Sincronización de móviles</h4><p>Fija los móviles en paralelo sobre una tablilla rígida, separados 5–10 cm para evitar NFC. Se correlacionan los ejes correspondientes y se corrigen automáticamente los ejes invertidos, tomando al maestro como referencia.</p><button id="jointSyncStart" type="button" data-vwoma-icon="sync" class="vwoma-action">Preparar sincronización</button><div id="jointSyncBurst" class="joint-sync-burst" hidden><strong>Ajustando relojes</strong><progress id="jointSyncBurstProgress" max="200" value="0"></progress><span id="jointSyncBurstCount">0 / 200 comprobaciones</span></div><p id="jointSyncHelp" class="joint-help">Primero se ajustan los relojes de los móviles. Después verás el ejemplo y podrás realizar los gestos X, Y y Z. Mantén ambas pantallas visibles.</p>
+                    <section id="jointPhysicalSync" class="joint-physical-sync" aria-labelledby="jointPhysicalSyncTitle" hidden><h4 id="jointPhysicalSyncTitle">Sincronización de móviles</h4><p>Fija los móviles en paralelo sobre una tablilla rígida, separados 5–10 cm para evitar NFC. Se correlacionan los ejes correspondientes y se corrigen automáticamente los ejes invertidos, tomando al maestro como referencia.</p><button id="jointSyncStart" type="button" data-vwoma-icon="sync" class="vwoma-action">Preparar sincronización</button><button id="jointSyncSkip" type="button" class="joint-secondary" data-vwoma-icon="skip-forward" hidden>Omitir sincronización</button><p id="jointSyncSkipHelp" class="joint-help" hidden>No se aplicará corrección física de tiempo (0 ms). Se conservará el ajuste de relojes de red disponible.</p><div id="jointSyncBurst" class="joint-sync-burst" hidden><strong>Ajustando relojes</strong><progress id="jointSyncBurstProgress" max="200" value="0"></progress><span id="jointSyncBurstCount">0 / 200 comprobaciones</span></div><p id="jointSyncHelp" class="joint-help">Primero se ajustan los relojes de los móviles. Después verás el ejemplo y podrás realizar los gestos X, Y y Z. Mantén ambas pantallas visibles.</p>
 <figure id="jointSyncAnimation" class="joint-calibration-animation joint-sync-animation">
   <div class="joint-sync-visual">
     <img id="jointSyncImage" src="assets/joint/telefono-sincronizacion-eje-X-tabla-madera-reposo.svg?v=20261114-physical-sync-board-v1" alt="Dos móviles sobre una tabla de madera">
@@ -1246,7 +1246,7 @@
     <script defer src="src/joint/persistence.js?v=20261121-campaign-idb-v1"></script>
     <script defer src="src/joint/acquisition.js?v=20261125-sync-setup-v2"></script>
     <script defer src="src/joint/calibration-math.js?v=20261115-sync-signed-axes-v1"></script>
-    <script defer src="src/joint/calibration-controller.js?v=20261210-sync-remote-nav-v1"></script>
+    <script defer src="src/joint/calibration-controller.js?v=20261210-skip-sync-readonly-setups-v1"></script>
     <script defer src="src/joint/exports.js?v=20261125-sync-setup-v2"></script>
     <script defer src="src/joint/record-transfer.js?v=20261113-transfer-diagnostics-v3"></script>
     <script defer src="src/joint/results-view.js?v=20261125-sync-setup-v2"></script>
@@ -1256,10 +1256,10 @@
     <script defer src="src/joint/tab-navigation.js?v=20261117-efdd-v1"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261210-guest-setup-view-v1"></script>
-    <script defer src="src/joint/ui-events.js?v=20261210-guest-setup-view-v1"></script>
+    <script defer src="src/joint/ui-events.js?v=20261210-skip-sync-readonly-setups-v1"></script>
     <script defer src="src/joint/measure-guide.js?v=20261209-separate-setup-tracking-v1"></script>
-    <script defer src="src/joint/joint-app.js?v=20261210-guest-setup-view-v1"></script>
-    <script defer src="vwoma-i18n.js?v=20261210-guest-setup-view-v1"></script>
+    <script defer src="src/joint/joint-app.js?v=20261210-skip-sync-readonly-setups-v1"></script>
+    <script defer src="vwoma-i18n.js?v=20261210-skip-sync-readonly-setups-v1"></script>
 
 
 

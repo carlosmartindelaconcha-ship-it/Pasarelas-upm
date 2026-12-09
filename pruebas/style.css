@@ -3295,3 +3295,16 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
   #jointPanelSetups > .joint-guest-setup-view {padding:13px;}
   .joint-guest-setup-list {grid-template-columns:minmax(0,1fr);}
 }
+
+/* Participants have a strictly read-only setup view. Author display
+   rules may override the browser's native [hidden] rule, so enforce both
+   role-specific visibility and explicit hidden flags. */
+#jointPanelSetups [hidden] {display:none!important;}
+#jointApp[data-joint-role="guest"] #jointPanelSetups > #jointSetupConfiguration,
+#jointApp[data-joint-role="guest"] #jointPanelSetups > #jointSetupCampaign,
+#jointApp[data-joint-role="guest"] #jointPanelSetups > #jointSetupTracking {display:none!important;}
+#jointApp[data-joint-role="host"] #jointPanelSetups > #jointGuestSetupView {display:none!important;}
+#jointPhysicalSync #jointSyncSkip[hidden],
+#jointPhysicalSync #jointSyncSkipHelp[hidden] {display:none!important;}
+#jointPhysicalSync #jointSyncSkip {margin:9px 0 0;max-width:100%;min-height:39px;}
+#jointPhysicalSync #jointSyncSkipHelp {margin:7px 0 14px;line-height:1.45;font-size:.79rem;}
