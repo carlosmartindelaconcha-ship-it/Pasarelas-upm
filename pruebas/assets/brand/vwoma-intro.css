@@ -120,10 +120,10 @@
     animation: vwoma-original-settle 180ms linear 1940ms both;
 }
 .vwoma-intro.is-playing .vwoma-intro-caption {
-    animation: vwoma-identity-reveal 950ms ease-in-out 2120ms both;
+    animation: vwoma-identity-reveal 600ms ease-in-out 2120ms both;
 }
 .vwoma-intro.is-playing .vwoma-intro-institution {
-    animation: vwoma-identity-reveal 1000ms ease-in-out 2300ms both;
+    animation: vwoma-identity-reveal 650ms ease-in-out 2300ms both;
 }
 @keyframes vwoma-sine-vibration {
     0% { transform: scaleY(.12); }
