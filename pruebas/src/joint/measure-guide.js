@@ -120,7 +120,7 @@
                 '<li class="joint-guide-device"><span class="joint-guide-dot '+(d.master?'master':'slave')+'"></span>'+
                 '<strong>'+escape(d.code)+' · '+escape(d.name)+'</strong>'+
                 '<span>'+escape(d.pointId)+'</span>'+
-                '<small class="'+(d.ready?'ready':'pending')+'">'+(d.ready?'Listo':d.online?'Revisar sensor':'Desconectado')+'</small></li>'
+                '<small class="'+(d.ready?'ready':'pending')+'">'+(d.ready?'Listo':d.online?'Revisar activación y calibración del sensor':'Desconectado')+'</small></li>'
             ).join('');
             html('jointMeasureGuideDevices', rows ||
                 '<li class="joint-guide-empty">Todavía no hay móviles asignados a puntos.</li>');
