@@ -13,7 +13,7 @@
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
-        startSyncGesture, startSync, startRun, stopRun, exportSession, exportCsv,
+        startSyncGesture, startRun, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
     }) {
@@ -234,7 +234,6 @@
     $('jointSyncGestureX').onclick=guard(()=>startSyncGesture('x'));
     $('jointSyncGestureY').onclick=guard(()=>startSyncGesture('y'));
     $('jointSyncGestureZ').onclick=guard(()=>startSyncGesture('z'));
-    $('jointSync').onclick=guard(async()=>{for(const p of s.peers.values())startSync(p);tell('Comprobando el enlace con 24 intercambios. Esto no cambia la calibración física ya validada.');});
     // Tras la sincronización: el maestro elige el punto fijo, revisa
     // todas las configuraciones y activa solo una para cada ensayo.
     $('jointSetupMaster').onchange=()=>{

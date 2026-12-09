@@ -183,7 +183,6 @@
         for(const b of document.querySelectorAll('#jointTabs [data-joint-tab]'))
             b.disabled=measuring&&b.dataset.jointTab!=='Measure';
         document.body.classList.toggle('joint-measuring',$('jointPanelMeasure').hidden===false&&measuring);
-        $('jointSync').hidden=s.role!=='host';
         $('jointSoloHint').hidden=s.role!=='host'||hasParticipants;
         $('jointDuration').disabled=s.role!=='host'||!!running()||!!s.transaction;
         $('jointSetupDuration').disabled=$('jointDuration').disabled;
@@ -821,7 +820,7 @@
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
-        startSyncGesture, startSync, startRun, stopRun, exportSession, exportCsv,
+        startSyncGesture, startRun, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
     });
