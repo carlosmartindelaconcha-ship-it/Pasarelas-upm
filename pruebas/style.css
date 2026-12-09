@@ -2209,6 +2209,44 @@ main h4 { color: var(--vwoma-navy); }
 .live-value small,
 footer { color: var(--vwoma-muted); }
 
+/* Identidad institucional. Símbolos de BuildingquakePresentation
+   (MiguelUrenaPliego, b70511502afa65078dbdd31af6681bdb26812ee8).
+   Los tamaños de máscara compensan el margen transparente del original. */
+.vwoma-footer-identity {
+    display: grid;
+    grid-template-columns: auto minmax(0, max-content) auto;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(9px, 2.4vw, 18px);
+    margin-inline: auto;
+}
+.vwoma-footer-identity p {
+    margin: 0;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+.vwoma-footer-emblem {
+    display: block;
+    width: clamp(42px, 9vw, 56px);
+    height: clamp(42px, 9vw, 56px);
+    background-color: currentColor;
+    -webkit-mask: var(--footer-emblem) center / var(--footer-emblem-size) no-repeat;
+    mask: var(--footer-emblem) center / var(--footer-emblem-size) no-repeat;
+    mask-mode: alpha;
+}
+.vwoma-footer-upm {
+    --footer-emblem: url('assets/brand/upm-symbol.png');
+    --footer-emblem-size: auto 140%;
+}
+.vwoma-footer-caminos {
+    --footer-emblem: url('assets/brand/caminos-symbol.png');
+    --footer-emblem-size: 145% auto;
+}
+@media (max-width: 420px) {
+    .vwoma-footer-identity p { font-size: .88rem; }
+}
+
+
 /* Fondos antiguos gris neutro -> azul hielo del logotipo */
 .photo-instructions,
 .sensor-panel div,
