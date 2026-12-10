@@ -26,7 +26,7 @@
         index:i+1,
         assignments:setup.assignments.map(a=>({deviceId:a.deviceId,pointId:a.pointId})),
         recorded:!!setup.measuredRunId,
-        completed:!!setup.completedRunId
+        completed:!!(setup.completedRunId&&setup.completedRunId===setup.measuredRunId)
       })),
       devices,
       geometry:{

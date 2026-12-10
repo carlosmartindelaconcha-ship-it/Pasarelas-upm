@@ -10,6 +10,9 @@
   const EPS=1e-9;
   const symbols=typeof module==='object'&&module.exports?require('./setup-symbols.js'):root.VWOMASetupSymbols;
   const sensor=p=>(p.kind||'sensor')==='sensor';
+  // A repetition can retain the previously confirmed run until a new
+  // measurement is confirmed. Only the currently registered run counts.
+  const confirmed=setup=>!!(setup?.completedRunId&&setup.completedRunId===setup.measuredRunId);
   const norm=(v,max)=>Math.max(0,Math.min(1,v/Math.max(EPS,max)));
   const unique=values=>new Set(values).size===values.length;
   const byId=(a,b)=>String(a.id).localeCompare(String(b.id));
@@ -322,9 +325,16 @@
         '<p class="joint-help">El modo manual requiere varios acelerómetros. Con uno solo utiliza Propuestas automáticas y edita cada setup.</p>');
       // The participant still needs their assignment / waiting instructions.
       $('jointSetupCampaign').hidden=host&&!plan?.setups?.length;
-      applyButton.disabled=!host||!ready||!fresh||!selected||!!running()||!!s.transaction||!!s.run;
+      const previouslyMeasured=!!(selected?.measuredRunId||selected?.completedRunId);
+      applyButton.disabled=!host||!ready||!fresh||!selected||previouslyMeasured||
+        !!running()||!!s.transaction||!!s.run;
+      applyButton.title=previouslyMeasured?
+        'Este setup ya se ha medido. Para repetirlo, utiliza «Repetir este setup».':
+        'Activar el setup seleccionado';
+      const repeatArmed=s.setupRepeatArmedIndex===index;
       measureButton.disabled=!host||!ready||!fresh||active===null||
-        active!==index||!!running()||!!s.transaction;
+        active!==index||!!running()||!!s.transaction||
+        (previouslyMeasured&&!repeatArmed);
       if(!host){
         status.hidden=false;
         status.textContent='El maestro organiza los setups. Este móvil permanecerá en espera hasta que le asigne un punto.';
@@ -353,7 +363,7 @@
       }
       summary.textContent=plan.setups.length+' setups '+(plan.mode==='manual'?'manuales':'propuestos')+
         (plan.singleSensor?' · un acelerómetro móvil · ':' · maestro fijo en '+plan.masterPointId+' · ')+
-        (plan.setups.filter(x=>x.completedRunId).length)+' completados. '+
+        (plan.setups.filter(confirmed).length)+' completados. '+
         (!ready?'Termina la sincronización antes de activar uno.':'Selecciona uno para editarlo o medir.');
       const devices=new Map(connected().map((d,i)=>[d.id,{...d,code:i===0?'M':'S'+i}]));
       const points=new Map(s.plan.points.map(p=>[p.id,p]));
@@ -390,7 +400,7 @@
       // Keep the native picker mounted: status messages must not close it
       // or recreate the control during selection.
       const setupOptions=plan.setups.map((setup,i)=>{
-        const state=i===active?'Activo':setup.completedRunId&&setup.completedRunId===setup.measuredRunId?'Completado':setup.measuredRunId?'Registrado':'';
+        const state=confirmed(setup)?'Completado':setup.measuredRunId?'Registrado':i===active?'Activo':'';
         const pointId=plan.singleSensor?setup.assignments[0]?.pointId:null;
         return '<option value="'+i+'">'+escape('Setup '+(i+1)+(pointId?' · '+pointId:'')+(state?' · '+state:''))+'</option>';
       }).join('');
@@ -398,7 +408,7 @@
       if(picker.value!==String(index))picker.value=String(index);
       picker.disabled=!!running()||!!s.transaction;
       list.hidden=!selected;
-      list.classList?.toggle('is-completed',Boolean(selected?.completedRunId));
+      list.classList?.toggle('is-completed',confirmed(selected));
       const assignments=(selected?.assignments||[]).map(entry=>{
         const dev=devices.get(entry.deviceId),p=points.get(entry.pointId);
         return '<span class="joint-setup-assignment"><span><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+
@@ -512,13 +522,20 @@
       if(!Number.isInteger(index)||index<0||index>=s.setupPlan.setups.length)throw Error('Setup desconocido.');
       s.setupPlan.selectedIndex=index;renderSetups();onSetupChanged();
     }
-    function applySetup(index=s.setupPlan?.selectedIndex){
+    function activateSetup(index,repeat=false){
       requireHostEdit();
-      if(s.run)throw Error('Antes de cambiar de setup, descarga los resultados y pulsa «Preparar otro ensayo».');
+      // Activation is blocked for recorded setups; repeating a measurement
+      // is a separate, explicit action by the host.
+      if(s.transaction||running()||(s.run&&(!repeat||!s.run.finished)))
+        throw Error('Antes de cambiar de setup, descarga los resultados y pulsa «Preparar otro ensayo».');
       if(!syncReady()||!currentValid()||(!s.setupPlan?.singleSensor&&s.setupPlan?.masterPointId!==s.setupMasterChoice))
         throw Error('Los setups están desactualizados; vuelve a generarlos.');
       const setup=s.setupPlan?.setups?.[index];
       if(!setup)throw Error('Selecciona un setup válido.');
+      if(!repeat&&(setup.measuredRunId||setup.completedRunId))
+        throw Error('Este setup ya se ha medido. Para repetirlo, utiliza «Repetir este setup».');
+      if(repeat&&!setup.measuredRunId&&!setup.completedRunId)
+        throw Error('Este setup aún no se ha medido. Actívalo normalmente.');
       const pointIds=new Set(s.plan.points.filter(sensor).map(p=>p.id));
       if(!setup.assignments.every(a=>pointIds.has(a.pointId)))throw Error('Los sensores han cambiado.');
       const ids=new Set(setup.assignments.map(a=>a.deviceId));
@@ -529,15 +546,19 @@
         const point=s.plan.points.find(p=>p.id===entry.pointId);
         point.device=entry.deviceId;
       }
+      s.setupRepeatArmedIndex=repeat?index:null;
       s.setupPlan.activeIndex=index;s.setupPlan.selectedIndex=index;
       savePlan();renderDevices();renderSetups();
-      tell(s.setupPlan.singleSensor?
-        'Setup '+(index+1)+' activado. Coloca el acelerómetro M en '+
-          setup.assignments.find(a=>a.deviceId===s.id).pointId+' antes de medir.':
-        'Setup '+(index+1)+' activado. Mantén M en '+s.setupPlan.masterPointId+
-          ' y coloca los participantes en sus puntos antes de medir.');
+      tell(repeat?'Repetición preparada. Puedes abrir el instrumento para medir de nuevo.':
+        s.setupPlan.singleSensor?
+          'Setup '+(index+1)+' activado. Coloca el acelerómetro M en '+
+            setup.assignments.find(a=>a.deviceId===s.id).pointId+' antes de medir.':
+          'Setup '+(index+1)+' activado. Mantén M en '+s.setupPlan.masterPointId+
+            ' y coloca los participantes en sus puntos antes de medir.');
       onSetupChanged();
     }
+    function applySetup(index=s.setupPlan?.selectedIndex){return activateSetup(index,false);}
+    function repeatSetup(index=s.setupPlan?.selectedIndex){return activateSetup(index,true);}
     function markMeasured(){
       const plan=s.setupPlan;
       if(!plan||!s.run?.finished||s.run.state!=='finished'||plan.activeIndex===null)return;
@@ -546,6 +567,7 @@
       if(setup&&measuredByMaster&&
           s.run.plan.points.some(p=>p.device===s.id&&p.id===measuredByMaster)){
         setup.measuredRunId=s.run.id;
+        s.setupRepeatArmedIndex=null; // explicit repeat permission is single-use
         if(!Array.isArray(plan.history))plan.history=[];
         if(!plan.history.some(h=>h.runId===s.run.id))plan.history.push({
           index:setup.index,runId:s.run.id,finishedAt:new Date().toISOString(),completed:false
@@ -566,17 +588,18 @@
       const expected=[...new Set(run.plan.points.filter(p=>sensor(p)&&p.device).map(p=>p.device))];
       const missing=expected.filter(id=>!s.results.has(id));
       if(missing.length)throw Error('Faltan '+missing.length+' registros de móviles. Comprueba la transferencia en Resultados.');
+      if(setup.completedRunId===run.id)throw Error('Este ensayo ya ha sido confirmado.');
       setup.completedRunId=run.id;
       const attempt=plan.history?.find(h=>h.runId===run.id);
       if(attempt)attempt.completed=true;
-      const next=plan.setups.findIndex(x=>!x.completedRunId);
+      const next=plan.setups.findIndex(x=>!confirmed(x));
       if(next>=0)plan.selectedIndex=next;
       renderSetups();
       tell('Setup '+setup.index+' completado. Puedes preparar el siguiente ensayo.');
       onSetupChanged();
     }
     return Object.freeze({
-      renderSetups,generateSetups,createManualSetup,setSetupMode,editSelectedSetup,selectSetup,applySetup,markMeasured,confirmMeasured,
+      renderSetups,generateSetups,createManualSetup,setSetupMode,editSelectedSetup,selectSetup,applySetup,repeatSetup,markMeasured,confirmMeasured,
       syncReady,currentValid,currentSignature
     });
   }

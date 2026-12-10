@@ -40,12 +40,14 @@
         const waiting = [...byDevice.values()].filter(p => !assignedIds.has(p.id))
             .map(p => p.name || 'Participante');
         const run = s.run;
-        const recorded = Boolean(host && setup?.measuredRunId && run?.finished &&
+        const recorded = Boolean(host && setup?.measuredRunId);
+        const completed = Boolean(host && setup?.completedRunId &&
+            setup.completedRunId === setup.measuredRunId);
+        const currentRecorded = Boolean(recorded && run?.finished &&
             run.state === 'finished' && setup.measuredRunId === run.id);
-        const completed = Boolean(recorded && setup.completedRunId === run.id);
-        const expected = run?.finished && run.state === 'finished' ?
+        const expected = currentRecorded ?
             [...new Set(run.plan.points.filter(p => isSensor(p) && p.device).map(p => p.device))] : [];
-        const missing = host ? expected.filter(id => !s.results.has(id)) : [];
+        const missing = host && currentRecorded ? expected.filter(id => !s.results.has(id)) : [];
         let state = 'Sin planificación', description = 'Genera un plan en Setups y activa la distribución antes del ensayo.';
         if (!host) {
             state = devices.some(d => d.deviceId === s.id) ? 'Punto asignado' : 'En espera';
@@ -55,17 +57,22 @@
         } else if (setupPlan && !valid && !run) {
             state = 'Plan desactualizado';
             description = 'El plano o los dispositivos han cambiado. Regenera los setups antes de medir.';
+        } else if (setup && !run && s.setupRepeatArmedIndex === index) {
+            state = 'Repetición preparada';
+            description = 'Repetición solicitada. Puedes abrir el instrumento para medir de nuevo.';
+        } else if (setup && completed) {
+            state = 'Completado';
+            description = 'Registro confirmado. Este setup no se puede activar de nuevo; para repetirlo utiliza la acción específica.';
+        } else if (setup && recorded) {
+            state = 'Registro finalizado';
+            description = currentRecorded ?
+                (missing.length ?
+                    'Faltan ' + missing.length + ' registro(s) de móvil por recibir antes de confirmar.' :
+                    'Comprueba los resultados y marca el setup como completado.') :
+                'Este setup tiene una medición registrada. Para repetirla utiliza «Repetir este setup».';
         } else if (setup && (activeIndex === null || index !== activeIndex)) {
             state = 'Pendiente de activar';
             description = '';
-        } else if (setup && completed) {
-            state = 'Completado';
-            description = 'Registro confirmado. Puedes preparar el siguiente setup o repetir este.';
-        } else if (setup && recorded) {
-            state = 'Registro finalizado';
-            description = missing.length ?
-                'Faltan ' + missing.length + ' registro(s) de móvil por recibir antes de confirmar.' :
-                'Comprueba los resultados y marca el setup como completado.';
         } else if (setup && run?.state === 'cancelled') {
             state = 'Ensayo cancelado';
             description = 'Los datos parciales se conservan. Puedes preparar una repetición.';
@@ -77,10 +84,11 @@
             description = 'Verifica las posiciones, activa todos los sensores e inicia la medida.';
         }
         const total = setupPlan?.setups?.length || 0;
-        const completeCount = setupPlan?.setups?.filter(x => x.completedRunId).length || 0;
+        const completeCount = setupPlan?.setups?.filter(x => x.completedRunId &&
+            x.completedRunId === x.measuredRunId).length || 0;
         const history = setupPlan?.history || [];
         return {host, source, points, setupPlan, setup, index, activeIndex, assignments,
-            devices, waiting, masterDeviceId, recorded, completed, missing,
+            devices, waiting, masterDeviceId, recorded, completed, currentRecorded, missing,
             state, description, total, completeCount, history, run};
     }
     const symbols = typeof module === 'object' && module.exports ?
@@ -136,7 +144,8 @@
                 'Sin campaña de setups';
             text('jointMeasureGuideCounter',counters);
             const progress = model.setupPlan?.setups?.map((setup,i)=>{
-                const status = setup.completedRunId ? 'complete' : setup.measuredRunId ? 'recorded' : 'pending';
+                const status = setup.completedRunId && setup.completedRunId === setup.measuredRunId ?
+                    'complete' : setup.measuredRunId ? 'recorded' : 'pending';
                 return '<span class="joint-guide-step '+status+'" title="Setup '+(i+1)+
                     ': '+(status==='complete'?'completado':status==='recorded'?'registrado':'pendiente')+'"> '+
                     (i+1)+(status==='complete'?' ✓':'')+'</span>';
@@ -153,14 +162,19 @@
             const completed = Boolean(model.completed);
             const complete = $('jointMeasureComplete'), next = $('jointMeasureNext'),
                 repeat = $('jointMeasureRepeat'), setups = $('jointMeasureGoSetups');
-            complete.hidden = !finished || !model.recorded || completed;
+            complete.hidden = !finished || !model.currentRecorded || completed;
             complete.disabled = model.missing.length > 0;
             complete.title = model.missing.length ?
                 'Espera a recibir los registros de todos los móviles.' : 'Confirmar la campaña de este setup';
-            next.hidden = !finished || !model.recorded || !completed;
-            next.textContent = model.setupPlan?.setups?.some(setup => !setup.completedRunId) ?
+            next.hidden = !finished || !model.currentRecorded || !completed;
+            next.textContent = model.setupPlan?.setups?.some(setup =>
+                !setup.completedRunId || setup.completedRunId !== setup.measuredRunId) ?
                 'Preparar siguiente setup' : 'Preparar otro ensayo';
-            repeat.hidden = !finished || !model.setup;
+            // The explicit repeat action must remain available when an old
+            // confirmed setup is selected after preparing the next test.
+            repeat.hidden = !model.host || !model.setup?.measuredRunId ||
+                !!s.transaction || !!s.run?.finishing ||
+                (!!model.run && (!finished || !model.currentRecorded));
             setups.hidden = !model.host;
             const actions = $('jointMeasureGuideActions');
             if (actions) actions.hidden = complete.hidden && next.hidden && repeat.hidden;

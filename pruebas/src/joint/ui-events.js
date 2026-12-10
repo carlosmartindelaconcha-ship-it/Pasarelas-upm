@@ -6,7 +6,7 @@
     'use strict';
     function bindEvents({
         s, $, guard, open, openStandaloneTest, resetSession,
-        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, confirmMeasured, renderMeasureGuide,
+        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured, renderMeasureGuide,
         createJointSession, openPair, pairingAction,
         invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
@@ -304,6 +304,9 @@
     $('jointSetupToMeasure').onclick=guard(()=>{
         if(s.setupPlan?.activeIndex!==s.setupPlan?.selectedIndex)
             throw Error('Activa el setup seleccionado antes de medir.');
+        const index=s.setupPlan?.activeIndex,setup=s.setupPlan?.setups?.[index];
+        if(setup&&(setup.measuredRunId||setup.completedRunId)&&s.setupRepeatArmedIndex!==index)
+            throw Error('Este setup ya se ha medido. Para repetirlo, utiliza «Repetir este setup».');
         tab('Measure');
     });
     $('jointInstrumentBack').onclick=guard(()=>{
@@ -331,8 +334,20 @@
     function prepareAnotherRun(mode='next') {
         if(running()||s.transaction||s.transfer||s.run?.finishing)
             throw Error('El registro todavía se está cerrando. Espera a que termine la transferencia.');
-        if(s.run&&!confirm('Descarga antes los resultados. ¿Preparar un nuevo ensayo? El registro local seguirá guardado en este navegador.'))return;
-        const previousIndex=s.setupPlan?.activeIndex;
+        if(s.run&&!confirm(mode==='repeat'?
+            '¿Repetir este setup? El nuevo ensayo necesitará otra confirmación. El registro anterior seguirá guardado en este navegador.':
+            'Descarga antes los resultados. ¿Preparar un nuevo ensayo? El registro local seguirá guardado en este navegador.'))return;
+        if(mode==='repeat'&&!s.run&&!confirm(
+            '¿Preparar una repetición de este setup? El ensayo anterior seguirá guardado y la nueva medición necesitará confirmación.'))return;
+        const previousIndex=s.run?.finished?s.setupPlan?.activeIndex:s.setupPlan?.selectedIndex;
+        if(mode==='repeat'){
+            if(!Number.isInteger(previousIndex)||!s.setupPlan?.setups[previousIndex])
+                throw Error('Selecciona un setup válido para repetir.');
+            // Validate and restore the original assignments while the previous
+            // finished run is still retained, so an invalid repeat does not
+            // discard its data or leave the active plan pointing elsewhere.
+            repeatSetup(previousIndex);
+        }else s.setupRepeatArmedIndex=null;
         s.run=null;s.results.clear();
         $('jointProgress').value=0;
         $('jointMeasureState').textContent='Preparando dispositivos';
@@ -340,9 +355,9 @@
         $('jointDurationLabel').textContent='Duración';
         if(s.role==='host'&&s.setupPlan){
             if(mode==='repeat'&&Number.isInteger(previousIndex)){
-                // Conserva las mismas asignaciones para una repetición.
-                s.setupPlan.activeIndex=previousIndex;
-                s.setupPlan.selectedIndex=previousIndex;
+                // Repeat activation already restored assignments and armed a
+                // single deliberate measurement; never re-activate via
+                // "Activar setup seleccionado".
                 renderPlan();renderDevices();renderSetups();
                 tab('Setups');
             }else{

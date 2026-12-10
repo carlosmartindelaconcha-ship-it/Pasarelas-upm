@@ -52,6 +52,10 @@
         const planned=!!s.setupPlan;
         if(planned&&(!setupValid()||s.setupPlan.activeIndex===null))
             throw Error('Activa un setup válido antes de comenzar la medida.');
+        const activeSetup=planned?s.setupPlan.setups[s.setupPlan.activeIndex]:null;
+        if(activeSetup&&(activeSetup.measuredRunId||activeSetup.completedRunId)&&
+            s.setupRepeatArmedIndex!==s.setupPlan.activeIndex)
+            throw Error('Este setup ya se ha medido. Para repetirlo, utiliza «Repetir este setup».');
         // Un setup puede dejar participantes en espera; no requerir ni
         // transmitir PREPARE/START_AT a móviles sin sensor asignado.
         const peers=planned?connected.filter(p=>!!pointFor(p.id)):connected;

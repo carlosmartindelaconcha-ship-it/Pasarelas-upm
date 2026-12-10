@@ -731,6 +731,67 @@
   for (const [source, values] of Object.entries(optionalPhysicalSyncTranslations))
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
 
+
+  // Setup lifecycle: standard activation cannot restart a recorded setup.
+  const setupReactivationTranslations = {
+    'Este setup ya se ha medido. Para repetirlo, utiliza «Repetir este setup».': [
+      'This setup has already been measured. To repeat it, use “Repeat this setup”.',
+      'Ce setup a déjà été mesuré. Pour le recommencer, utilisez « Répéter ce setup ».',
+      'Questo setup è già stato misurato. Per ripeterlo, usa «Ripeti questo setup».',
+      'Dieses Setup wurde bereits gemessen. Zum Wiederholen verwenden Sie „Dieses Setup wiederholen“.',
+      'Este setup já foi medido. Para o repetir, utilize «Repetir este setup».'],
+    'Este setup aún no se ha medido. Actívalo normalmente.': [
+      'This setup has not been measured yet. Activate it normally.',
+      'Ce setup n’a pas encore été mesuré. Activez-le normalement.',
+      'Questo setup non è ancora stato misurato. Attivalo normalmente.',
+      'Dieses Setup wurde noch nicht gemessen. Aktivieren Sie es wie gewohnt.',
+      'Este setup ainda não foi medido. Ative-o normalmente.'],
+    'Repetición preparada': [
+      'Repeat prepared','Répétition prête','Ripetizione pronta','Wiederholung vorbereitet','Repetição preparada'],
+    'Repetición preparada. Puedes abrir el instrumento para medir de nuevo.': [
+      'Repeat prepared. You can open the instrument to measure again.',
+      'Répétition prête. Vous pouvez ouvrir l’instrument pour mesurer à nouveau.',
+      'Ripetizione pronta. Puoi aprire lo strumento per misurare di nuovo.',
+      'Wiederholung vorbereitet. Sie können das Messinstrument öffnen, um erneut zu messen.',
+      'Repetição preparada. Pode abrir o instrumento para medir novamente.'],
+    'Repetición solicitada. Puedes abrir el instrumento para medir de nuevo.': [
+      'Repeat requested. You can open the instrument to measure again.',
+      'Répétition demandée. Vous pouvez ouvrir l’instrument pour mesurer à nouveau.',
+      'Ripetizione richiesta. Puoi aprire lo strumento per misurare di nuovo.',
+      'Wiederholung angefordert. Sie können das Messinstrument für eine erneute Messung öffnen.',
+      'Repetição solicitada. Pode abrir o instrumento para medir novamente.'],
+    'Registro confirmado. Este setup no se puede activar de nuevo; para repetirlo utiliza la acción específica.': [
+      'Recording confirmed. This setup cannot be reactivated; use the dedicated Repeat action.',
+      'Enregistrement confirmé. Ce setup ne peut pas être réactivé ; utilisez l’action Répéter.',
+      'Registrazione confermata. Questo setup non può essere riattivato; usa l’azione dedicata Ripeti.',
+      'Aufzeichnung bestätigt. Dieses Setup kann nicht erneut aktiviert werden; verwenden Sie die Funktion Wiederholen.',
+      'Registo confirmado. Este setup não pode ser reativado; utilize a ação específica Repetir.'],
+    'Este setup tiene una medición registrada. Para repetirla utiliza «Repetir este setup».': [
+      'This setup has a recorded measurement. To repeat it, use “Repeat this setup”.',
+      'Ce setup possède une mesure enregistrée. Pour la recommencer, utilisez « Répéter ce setup ».',
+      'Questo setup ha una misura registrata. Per ripeterla, usa «Ripeti questo setup».',
+      'Dieses Setup hat eine gespeicherte Messung. Zum Wiederholen verwenden Sie „Dieses Setup wiederholen“.',
+      'Este setup tem uma medição registada. Para a repetir, utilize «Repetir este setup».'],
+    'Este ensayo ya ha sido confirmado.': [
+      'This test has already been confirmed.','Cet essai a déjà été confirmé.',
+      'Questa prova è già stata confermata.','Dieser Versuch wurde bereits bestätigt.',
+      'Este ensaio já foi confirmado.'],
+    '¿Repetir este setup? El nuevo ensayo necesitará otra confirmación. El registro anterior seguirá guardado en este navegador.': [
+      'Repeat this setup? The new test will require another confirmation. The previous recording will remain saved in this browser.',
+      'Répéter ce setup ? Le nouvel essai devra être confirmé de nouveau. L’enregistrement précédent restera sauvegardé dans ce navigateur.',
+      'Ripetere questo setup? La nuova prova richiederà una nuova conferma. La registrazione precedente resterà salvata in questo browser.',
+      'Dieses Setup wiederholen? Die neue Messung muss erneut bestätigt werden. Die vorherige Aufzeichnung bleibt in diesem Browser gespeichert.',
+      'Repetir este setup? O novo ensaio precisará de outra confirmação. O registo anterior continuará guardado neste navegador.'],
+    '¿Preparar una repetición de este setup? El ensayo anterior seguirá guardado y la nueva medición necesitará confirmación.': [
+      'Prepare a repeat of this setup? The previous test will remain saved and the new measurement will require confirmation.',
+      'Préparer une répétition de ce setup ? L’essai précédent restera sauvegardé et la nouvelle mesure devra être confirmée.',
+      'Preparare una ripetizione di questo setup? La prova precedente resterà salvata e la nuova misura richiederà conferma.',
+      'Eine Wiederholung dieses Setups vorbereiten? Der vorherige Versuch bleibt gespeichert und die neue Messung muss bestätigt werden.',
+      'Preparar uma repetição deste setup? O ensaio anterior continuará guardado e a nova medição precisará de confirmação.']
+  };
+  for (const [source, values] of Object.entries(setupReactivationTranslations))
+    translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();
