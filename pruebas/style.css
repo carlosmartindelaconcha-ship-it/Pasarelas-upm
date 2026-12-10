@@ -2099,6 +2099,13 @@ body.joint-measure-fixed .joint-measure-chart-heading {
     color:#284f6f;
     line-height:1.25;
 }
+/* La leyenda nativa del gráfico temporal comparte la fila del título. */
+body.joint-measure-fixed #jointPanelMeasure > .joint-measurement-chart:first-of-type .joint-measure-chart-heading {
+    position:relative;
+    z-index:1;
+    margin-bottom:-20px;
+    pointer-events:none;
+}
 body.joint-measure-fixed #jointPanelMeasure .joint-measure-canvas {
     position:relative;
     flex:1 1 0;
