@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261210-oma-no-nesting-v3">
+    <link rel="stylesheet" href="style.css?v=20261210-json-upload-unified-v4">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -1119,7 +1119,17 @@
                         <h3 id="jointSetupFileTitle">Seleccionar archivo</h3>
                         <div class="joint-actions joint-setup-data-controls">
                             <label>Setup <select id="jointSetupDataPicker" disabled><option value="">Sin medidas</option></select></label>
-                            <label class="joint-file">Abrir JSON<input id="jointImportSession" type="file" accept="application/json,.json"></label>
+                            <div class="joint-json-upload">
+                                <label class="joint-json-upload-caption" for="jointImportSession">Abrir JSON</label>
+                                <div class="joint-json-upload-row">
+                                    <input id="jointImportSession" class="joint-json-upload-input" data-vwoma-json-upload type="file" accept=".json,application/json" aria-describedby="jointImportSessionName">
+                                    <label class="joint-json-upload-trigger" for="jointImportSession">Seleccionar archivo</label>
+                                    <span id="jointImportSessionName" class="joint-json-upload-name" role="status" aria-live="polite">
+                                        <span class="joint-json-upload-empty">Ningún archivo seleccionado</span>
+                                        <span class="joint-json-upload-selected" data-no-i18n="true" hidden></span>
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                         <div id="jointResultsList" aria-live="polite"></div>
                     </section>
@@ -1156,8 +1166,17 @@
                     <section class="joint-oma-section">
                         <h4>1. Seleccionar datos</h4>
                         <div class="joint-actions">
-                            <label class="joint-file joint-oma-file">Importar ensayos JSON
-                                <input id="jointOmaFiles" type="file" accept=".json,application/json" multiple></label>
+                            <div class="joint-json-upload">
+                                <label class="joint-json-upload-caption" for="jointOmaFiles">Abrir JSON</label>
+                                <div class="joint-json-upload-row">
+                                    <input id="jointOmaFiles" class="joint-json-upload-input" data-vwoma-json-upload type="file" accept=".json,application/json" multiple aria-describedby="jointOmaFilesName">
+                                    <label class="joint-json-upload-trigger" for="jointOmaFiles">Seleccionar archivo</label>
+                                    <span id="jointOmaFilesName" class="joint-json-upload-name" role="status" aria-live="polite">
+                                        <span class="joint-json-upload-empty">Ningún archivo seleccionado</span>
+                                        <span class="joint-json-upload-selected" data-no-i18n="true" hidden></span>
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                         <p id="jointOmaFilesList" class="joint-help" hidden aria-live="polite"></p>
                         <div id="jointOmaDemoInfo" class="joint-oma-demo-info" hidden></div>
@@ -1252,6 +1271,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <script defer src="src/ui/chart-tooltips.js?v=20261114-persistent-point-v1"></script>
+    <script defer src="src/ui/json-file-picker.js?v=20261210-joint-json-v1"></script>
     <script defer src="src/ui/test-names.js?v=20261113-local-name-v1"></script>
     <script defer src="src/signal/preprocessing.js?v=20261109-modular-preprocessing-v1"></script>
     <script defer src="src/signal/spectra.js?v=20261109-modular-spectra-v1"></script>
@@ -1281,7 +1301,7 @@
     <script defer src="src/joint/ui-events.js?v=20261210-setup-data-v1"></script>
     <script defer src="src/joint/measure-guide.js?v=20261210-guest-cards-device-i18n-pcodes-v5"></script>
     <script defer src="src/joint/joint-app.js?v=20261210-stay-on-setups-v1"></script>
-    <script defer src="vwoma-i18n.js?v=20261210-oma-steps-v2"></script>
+    <script defer src="vwoma-i18n.js?v=20261210-json-upload-translated-v3"></script>
 
 
 
