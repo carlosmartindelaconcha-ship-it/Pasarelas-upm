@@ -59,11 +59,14 @@ function scenario(){
 }
 test('FDD simultáneo identifica frecuencias y forma modal (incluido signo relativo)',()=>{
   const x=scenario();
-  const fdd=EFDD.compute([x.make([x.a,x.b,x.c])],{axis:'z',nfft:4096,maxHz:9});
+  const fdd=EFDD.compute([x.make([x.a,x.b,x.c])],{axis:'z',windows:5,overlapPct:50,windowType:'hann',maxHz:9});
   assert.equal(fdd.kind,'simultaneous');
   assert.equal(fdd.rank,3);
   assert.equal(fdd.segments[0],5);
-  assert.ok(fdd.df>0);
+  assert.equal(fdd.nfft,1600); // 4800 samples, five 50%-overlapping windows
+  assert.equal(fdd.zeroPadding,false);
+  assert.equal(fdd.windowType,'hann');
+  assert.ok(Math.abs(fdd.df-fdd.fs/fdd.nfft)<1e-12);
   const first=EFDD.estimate(fdd,2.38,0,{macThreshold:.8});
   assert.ok(Math.abs(first.frequencyHz-2.38)<.1);
   assert.ok(first.shape.realness>.9);
@@ -76,6 +79,57 @@ test('FDD simultáneo identifica frecuencias y forma modal (incluido signo relat
   const second=EFDD.estimate(fdd,5.31,0,{macThreshold:.8});
   assert.ok(Math.abs(second.frequencyHz-5.31)<.15);
   assert.ok(second.bandHz[1]>second.bandHz[0]);
+});
+test('Welch permite Hann y rectangular, con solapamiento real y sin zero-padding',()=>{
+  const x=scenario(),input=x.make([x.a,x.b]);
+  const rectangular=EFDD.compute([input],{
+    axis:'z',maxHz:9,windows:5,overlapPct:50,windowType:'rectangular'
+  });
+  const hann=EFDD.compute([input],{
+    axis:'z',maxHz:9,windows:5,overlapPct:50,windowType:'hann'
+  });
+  assert.equal(rectangular.nfft,1600);
+  assert.equal(rectangular.zeroPadding,false);
+  assert.equal(rectangular.windowType,'rectangular');
+  assert.equal(rectangular.windows,5);
+  assert.equal(rectangular.segments[0],5);
+  assert.ok(Math.abs(rectangular.effectiveOverlapPct-50)<.1);
+  assert.ok(Math.abs(rectangular.df-rectangular.fs/1600)<1e-10);
+  assert.ok(Math.abs(rectangular.windowSeconds[0]-1600/rectangular.fs)<1e-10);
+  assert.equal(hann.nfft,rectangular.nfft);
+  assert.equal(hann.windowType,'hann');
+  // The chosen taper must change the actual spectrum, not just its label.
+  const k=Math.round(2.38/rectangular.df);
+  assert.ok(Math.abs(rectangular.data[k].values[0]-hann.data[k].values[0])>1e-3);
+});
+test('Welch sin solapamiento obtiene segmentos exactos y rechaza opciones inválidas',()=>{
+  const x=scenario(),input=x.make([x.a]);
+  const result=EFDD.compute([input],{
+    axis:'z',maxHz:12,windows:5,overlapPct:0,windowType:'rectangular'
+  });
+  assert.equal(result.nfft,960);
+  assert.equal(result.segments[0],5);
+  assert.equal(result.effectiveOverlapPct,0);
+  assert.ok(Math.abs(result.df-result.fs/result.nfft)<1e-12);
+  for(const options of [
+    {windows:0},{windows:31},{windows:3.5},{overlapPct:-1},
+    {overlapPct:96},{windowType:'unknown'}
+  ])assert.throws(()=>EFDD.compute([input],options));
+});
+test('FFT sin relleno conserva la potencia de una senoide en un periodo exacto',()=>{
+  const fs=60,N=600,f=6,point={id:'P1',name:'P1',x:1,y:0};
+  const data={plan:{length:5,width:2,points:[point]},
+    windowMasterMs:{start:0,end:(N-1)*1000/fs},
+    records:[{device:{id:'A',point},
+      samples:Array.from({length:N},(_,i)=>({masterTimeMs:i*1000/fs,z:Math.sin(2*Math.PI*f*i/fs)}))}]};
+  const result=EFDD.compute([data],{axis:'z',maxHz:15,windows:1,overlapPct:0,windowType:'rectangular'});
+  assert.equal(result.nfft,N);
+  assert.equal(result.segments[0],1);
+  assert.equal(result.zeroPadding,false);
+  assert.ok(Math.abs(result.df-fs/N)<1e-10);
+  assert.ok(Math.abs(result.data[60].values[0]-N/(2*fs))<1e-6);
+  assert.ok(result.data[58].values[0]<1e-10);
+  assert.ok(result.data[62].values[0]<1e-10);
 });
 test('EFDD con referencia fija une varios setups mediante relaciones espectrales',()=>{
   const x=scenario();
@@ -168,7 +222,8 @@ test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz
   const app=fs.readFileSync(path.join(root,'src/joint/joint-app.js'),'utf8');
   const ui=fs.readFileSync(path.join(root,'src/joint/ui-events.js'),'utf8');
   for(const id of ['jointTabOMA','jointPanelOMA','jointOmaTitle','jointOmaFiles',
-    'jointOmaAxis','jointOmaMaximum','jointOmaFFT','jointOmaAnalyze',
+    'jointOmaAxis','jointOmaMaximum','jointOmaWindows','jointOmaOverlap',
+    'jointOmaWindowType','jointOmaResolution','jointOmaResolutionValue','jointOmaAnalyze',
     'jointOmaSingular','jointOmaChoosePeak','jointOmaModeDetail',
     'jointOmaDecay','jointOmaShape','jointOmaExportJSON','jointOmaExportCSV'])
     assert.match(html,new RegExp('id="'+id+'"'));
