@@ -941,11 +941,12 @@
                 }}
         });
         const axisLegend=$('jointAxisLegend');
-        if(axisLegend&&!axisLegend.dataset.bound){
-            axisLegend.dataset.bound='true';
-            axisLegend.addEventListener('click',event=>{
-                const button=event.target.closest('[data-axis-index]');
-                if(button)toggleJointAxisButton(button);
+        if(axisLegend){
+            axisLegend.querySelectorAll('[data-axis-index]').forEach(button=>{
+                button.onclick=event=>{
+                    event.preventDefault();
+                    toggleJointAxisButton(button);
+                };
             });
         }
         syncJointAxisLegend();
