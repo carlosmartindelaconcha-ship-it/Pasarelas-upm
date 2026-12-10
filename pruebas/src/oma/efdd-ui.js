@@ -57,15 +57,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
         sim.modes.map(m=>m.name+' '+m.frequencyHz+' Hz').join(' · ')+
         '. Toca cada pico del FDD para recuperar su forma y compararla con la teórica.';
     }
-    if(st.files.length){
-      $('jointOmaFilesList').textContent=st.files.map((f,i)=>
-        (i+1)+'. '+f.name).join(' · ');
-      text('jointOmaSource',st.files.length+' ensayo(s) cargados. Pulsa Analizar FDD para calcular los valores singulares.');
-    }else{
-      $('jointOmaFilesList').textContent='No hay archivos cargados.';
-      text('jointOmaSource',canUseCurrent()?
-        'Puedes analizar el ensayo que acabas de terminar, o importar varios setups.':
-        'Importa uno o varios JSON de ensayo, o carga la campaña individual guardada en este navegador.');
+    const filesList=$('jointOmaFilesList');
+    if(filesList){
+      filesList.hidden=!st.files.length;
+      filesList.textContent=st.files.map((file,i)=>(i+1)+'. '+file.name).join(' · ');
     }
   }
   function normalize(data,name){
@@ -616,7 +611,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
       if(!st.charts.singular)renderAnalysis();
       else{for(const chart of Object.values(st.charts))chart?.resize?.();}
     }else{
-      text('jointOmaStatus','Listo para analizar. Importa o selecciona un ensayo y calcula el FDD.');
+      text('jointOmaStatus','');
       $('jointOmaModeDetail').hidden=true;
     }
   }
@@ -628,17 +623,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     $('jointOmaFiles').onchange=localGuard(async e=>{
       await importFiles(e.target.files);e.target.value='';
     });
-    $('jointOmaCurrent').onclick=localGuard(chooseCurrent);
-    $('jointOmaLoadCampaign').onclick=localGuard(loadCampaign);
-    $('jointOmaDemo').onclick=localGuard(loadDemo);
     $('jointOmaAnalyze').onclick=localGuard(analyze);
     $('jointOmaChoosePeak').onclick=localGuard(choosePeak);
     $('jointOmaReset').onclick=localGuard(resetZoom);
     $('jointOmaExportJSON').onclick=localGuard(exportJSON);
     $('jointOmaExportCSV').onclick=localGuard(exportCSV);
-    $('jointOmaClear').onclick=localGuard(()=>{
-      state().files=[];state().source='';invalidate();renderOMA();
-    });
   }
   return Object.freeze({renderOMA,bindEvents,importFiles,chooseCurrent,loadCampaign,loadDemo,
     analyze,addPeak,exportJSON,exportCSV,normalize,renderModes});
