@@ -126,8 +126,28 @@ test('OMA muestra tres tarjetas independientes sin contenedor blanco exterior',(
   assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*>\s*#jointPanelOMA\s*\{/);
   assert.match(style,/background:\s*transparent\s*!important/);
   assert.match(style,/#jointApp\.joint-oma-active\s+\.joint-oma-file\s*,/);
-  assert.match(html,/style\.css\?v=20261210-oma-no-nesting-v3/);
+  assert.match(html,/style\.css\?v=20261210-json-upload-unified-v4/);
   assert.match(html,/tab-navigation\.js\?v=20261210-oma-explicit-state-v2/);
+});
+
+test('Set Up Data y OMA comparten el mismo selector JSON y etiquetas traducibles',()=>{
+  const root=path.resolve(__dirname,'..'),read=p=>fs.readFileSync(path.join(root,p),'utf8');
+  const html=read('index.html'),style=read('style.css');
+  const localisations=read('vwoma-i18n.js');
+  const picker=read('src/ui/json-file-picker.js');
+  for(const id of ['jointImportSession','jointOmaFiles']){
+    assert.match(html,new RegExp('id="'+id+'" class="joint-json-upload-input" data-vwoma-json-upload'));
+    assert.match(html,new RegExp('for="'+id+'">Abrir JSON'));
+    assert.match(html,new RegExp('for="'+id+'">Seleccionar archivo'));
+    assert.match(html,new RegExp('id="'+id+'Name" class="joint-json-upload-name"'));
+  }
+  assert.equal((html.match(/class="joint-json-upload-empty">Ningún archivo seleccionado/g)||[]).length,2);
+  assert.match(localisations,/'Ningún archivo seleccionado': \['No file selected'/);
+  assert.match(style,/#jointApp \.joint-json-upload-trigger \{/);
+  assert.match(style,/#jointApp input\.joint-json-upload-input\[type="file"\]/);
+  assert.match(picker,/input\[data-vwoma-json-upload\]/);
+  assert.match(picker,/input\.addEventListener\('change',update\)/);
+  assert.match(html,/src\/ui\/json-file-picker\.js\?v=/);
 });
 
 test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz simplificada',()=>{
