@@ -250,6 +250,7 @@
     'Seleccionar punto': ['Select point','Sélectionner le point','Seleziona punto','Punkt auswählen','Selecionar ponto'],
     "Setup": ["Setup","Setup","Setup","Setup","Setup"],
     "Datos del setup": ["Set Up Data", "Données du setup", "Dati del setup", "Setup-Daten", "Dados do setup"],
+    "Seleccionar archivo": ["Select File", "Sélectionner un fichier", "Seleziona file", "Datei auswählen", "Selecionar ficheiro"],
     "Datos medidos": ["Measured Data", "Données mesurées", "Dati misurati", "Messdaten", "Dados medidos"],
     "Datos de sincronización": ["Synchronization Data", "Données de synchronisation", "Dati di sincronizzazione", "Synchronisierungsdaten", "Dados de sincronização"],
     "Sin medidas": ["No measurements", "Aucune mesure", "Nessuna misura", "Keine Messungen", "Sem medições"],
