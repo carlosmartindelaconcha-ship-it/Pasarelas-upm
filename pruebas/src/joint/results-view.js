@@ -238,29 +238,37 @@
         const mean=sum/count;
         return points.map(point=>({...point,y:finite(point.y)?point.y-mean:point.y}));
     }
-    // Display only: 0.5 Hz, second-order Butterworth high-pass applied
-    // forward and backward for zero phase. It never writes to saved samples
-    // or to either raw or processed exports.
+    // DISPLAY ONLY. Fourth-order 0.5 Hz Butterworth high-pass, implemented
+    // as two stable second-order sections (SOS), then run forward and backward
+    // filtfilt-style for zero phase. Does not modify stored/exported samples.
     function highPassForPlot(points,periodMs,cutoffHz=0.5) {
-        if(points.length<4||!finite(periodMs)||periodMs<=0)return points;
-        const fs=1000/periodMs,omega=2*Math.PI*cutoffHz/fs;
-        if(!(omega>0&&omega<Math.PI))return points;
-        const cosine=Math.cos(omega),alpha=Math.sin(omega)/Math.SQRT2,a0=1+alpha;
-        const b0=(1+cosine)/(2*a0),b1=-(1+cosine)/a0,b2=b0;
-        const a1=-2*cosine/a0,a2=(1-alpha)/a0;
-        const filter=values=>{
-            // Steady-state initial conditions give exactly zero for DC input.
-            let state1=-b0*values[0],state2=b2*values[0];
-            const filtered=new Array(values.length);
-            for(let i=0;i<values.length;i++){
-                const x=values[i],y=b0*x+state1;
-                state1=b1*x-a1*y+state2;
-                state2=b2*x-a2*y;
-                filtered[i]=y;
+        if(points.length<16||!finite(periodMs)||periodMs<=0)return points;
+        const fs=1000/periodMs,warp=Math.tan(Math.PI*cutoffHz/fs);
+        if(!(warp>0&&cutoffHz<fs/2))return points;
+        // The two Q values give the poles of a fourth-order Butterworth
+        // prototype. Order 4 is for ONE pass (two passes square its response).
+        const sections=[1/Math.sqrt(2+Math.SQRT2),1/Math.sqrt(2-Math.SQRT2)].map(q=>{
+            const norm=1/(1+warp/q+warp*warp);
+            return {b0:norm,b1:-2*norm,b2:norm,
+                a1:2*(warp*warp-1)*norm,a2:(1-warp/q+warp*warp)*norm};
+        });
+        const pass=values=>{
+            let result=values;
+            for(const {b0,b1,b2,a1,a2} of sections){
+                // High-pass steady-state initial conditions avoid a DC transient.
+                let state1=-b0*result[0],state2=b2*result[0];
+                const next=new Array(result.length);
+                for(let i=0;i<result.length;i++){
+                    const x=result[i],y=b0*x+state1;
+                    state1=b1*x-a1*y+state2;
+                    state2=b2*x-a2*y;
+                    next[i]=y;
+                }
+                result=next;
             }
-            return filtered;
+            return result;
         };
-        // Clone display points: imported files and export objects stay intact.
+        // Clone display points. No mutation of records, imports or exports.
         const filtered=points.map(point=>({...point}));
         let segmentStart=0;
         while(segmentStart<points.length){
@@ -271,16 +279,16 @@
             while(segmentEnd<points.length&&finite(points[segmentEnd].y)&&
                   points[segmentEnd].x>points[segmentEnd-1].x&&
                   points[segmentEnd].x-points[segmentEnd-1].x<=5*periodMs/1000)segmentEnd++;
-            if(segmentEnd-segmentStart>=4){
+            if(segmentEnd-segmentStart>=16){
                 const values=points.slice(segmentStart,segmentEnd).map(point=>point.y),n=values.length;
-                // Odd reflection reduces the artificial transient at both ends.
+                // Odd reflection reduces end transients of forward/backward IIR.
                 const pad=Math.min(n-1,Math.max(12,Math.ceil(2.5*fs/cutoffHz)));
                 const extended=new Array(n+2*pad);
                 for(let j=0;j<pad;j++)extended[j]=2*values[0]-values[pad-j];
                 for(let j=0;j<n;j++)extended[pad+j]=values[j];
                 for(let j=0;j<pad;j++)extended[pad+n+j]=2*values[n-1]-values[n-2-j];
-                const forward=filter(extended);
-                const backward=filter(forward.reverse()).reverse();
+                const forward=pass(extended);
+                const backward=pass(forward.reverse()).reverse();
                 for(let j=0;j<n;j++)filtered[segmentStart+j].y=backward[pad+j];
             }
             segmentStart=segmentEnd;
