@@ -866,7 +866,7 @@
             markMeasured();
             const planned=s.role==='host'&&!!s.setupPlan;
             if(s.role==='host'&&s.run.state==='finished')showCurrentSetupData();
-            tab(s.role==='guest'?'Setups':'Results');
+            tab(s.role==='guest'||planned?'Setups':'Results');
             renderPlan();renderDevices();renderSetups();renderMeasureGuide();
             if(planned){
                 tell('Ensayo terminado. Guardando automáticamente cuando lleguen los registros de todos los móviles.');
