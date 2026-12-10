@@ -115,13 +115,44 @@ function mac(a,b){
   }
   return aa*bb>1e-28?clamp((real*real+imag*imag)/(aa*bb),0,1):0;
 }
+/* Complex radix-2 FFT local to OMA. The global spectra.js FFT swaps only
+ * real values during bit reversal (sufficient for real inputs, not complex
+ * convolution). Bluestein needs BOTH components permuted consistently.
+ * Keep the shared FFT untouched to avoid changing other VWOMA charts. */
+function fftComplex(real,imag){
+  const n=real.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;
+    for(;j&bit;bit>>=1)j^=bit;
+    j^=bit;
+    if(i<j){
+      const r=real[i],im=imag[i];
+      real[i]=real[j];imag[i]=imag[j];
+      real[j]=r;imag[j]=im;
+    }
+  }
+  for(let len=2;len<=n;len<<=1){
+    const ang=-PI2/len,baseRe=Math.cos(ang),baseIm=Math.sin(ang);
+    for(let start=0;start<n;start+=len){
+      let wr=1,wi=0;
+      for(let j=0;j<len/2;j++){
+        const a=start+j,b=a+len/2;
+        const tr=real[b]*wr-imag[b]*wi,ti=real[b]*wi+imag[b]*wr;
+        real[b]=real[a]-tr;imag[b]=imag[a]-ti;
+        real[a]+=tr;imag[a]+=ti;
+        const next=wr*baseRe-wi*baseIm;
+        wi=wr*baseIm+wi*baseRe;wr=next;
+      }
+    }
+  }
+}
 /* Arbitrary-even-length DFT. Radix-2 remains the fast path; for lengths
  * that are not powers of two use Bluestein's chirp-z algorithm. Padding in
  * Bluestein is confined to its internal convolution, never to the measured
  * signal: the DFT has exactly n input samples and n frequency bins.
  * Reuse the precomputed chirp and FFT kernel across every Welch segment. */
 function makeExactFFT(n){
-  if((n&(n-1))===0)return (real,imag)=>S.fft(real,imag);
+  if((n&(n-1))===0)return (real,imag)=>fftComplex(real,imag);
   const m=S.nextPowerOfTwo(2*n-1);
   const chirpRe=new Float64Array(n),chirpIm=new Float64Array(n);
   const kernelRe=new Float64Array(m),kernelIm=new Float64Array(m);
@@ -131,7 +162,7 @@ function makeExactFFT(n){
     kernelRe[j]=c;kernelIm[j]=si;
     if(j){kernelRe[m-j]=c;kernelIm[m-j]=si}
   }
-  S.fft(kernelRe,kernelIm);
+  fftComplex(kernelRe,kernelIm);
   const workRe=new Float64Array(m),workIm=new Float64Array(m);
   return (real,imag)=>{
     workRe.fill(0);workIm.fill(0);
@@ -139,14 +170,14 @@ function makeExactFFT(n){
       const c=chirpRe[j],si=chirpIm[j],x=real[j],y=imag[j];
       workRe[j]=x*c+y*si;workIm[j]=y*c-x*si;
     }
-    S.fft(workRe,workIm);
+    fftComplex(workRe,workIm);
     for(let j=0;j<m;j++){
       const x=workRe[j],y=workIm[j],c=kernelRe[j],si=kernelIm[j];
       workRe[j]=x*c-y*si;workIm[j]=x*si+y*c;
     }
     // Inverse convolution via conjugation, the forward radix-2 FFT and 1/m.
     for(let j=0;j<m;j++)workIm[j]=-workIm[j];
-    S.fft(workRe,workIm);
+    fftComplex(workRe,workIm);
     for(let j=0;j<n;j++){
       const x=workRe[j]/m,y=-workIm[j]/m,c=chirpRe[j],si=chirpIm[j];
       real[j]=x*c+y*si;imag[j]=y*c-x*si;
