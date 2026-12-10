@@ -3,8 +3,8 @@
  */
 (function registerTabNavigation(root) {
   'use strict';
-  const NAMES=Object.freeze(['Plan','Devices','Sync','Setups','Measure','Results','Compare','OMA']);
-  function createNavigation({$,window,raf,renderComparison,onMeasureVisible=()=>{},isRecording=()=>false,isAllowed=()=>true,onChange=()=>{}}) {
+  const NAMES=Object.freeze(['Plan','Devices','Sync','Setups','Measure','Results','OMA']);
+  function createNavigation({$,window,raf,onMeasureVisible=()=>{},isRecording=()=>false,isAllowed=()=>true,onChange=()=>{}}) {
     let current=null;
     const shell=$('jointNavShell'),sentinel=$('jointNavSentinel');
     // IntersectionObserver solo activa el fondo que forma parte de la barra
@@ -67,7 +67,6 @@
       }
       onChange(name,previous);
       scheduleSticky();
-      if(name==='Compare')renderComparison();
       if(name==='Measure') {
         // Resize only after the panel is visible (important for Chrome Android).
         const resize=()=>{ try { onMeasureVisible?.(); }catch(_){} };

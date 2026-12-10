@@ -37,7 +37,7 @@ test('el maestro muestra porcentaje mientras llegan bloques desde el participant
   const x=setup();
   x.s.peers.set('guest',{id:'guest',name:'Android',incoming:{size:1000,length:430,next:3}});
   x.api.renderResults(false);
-  assert.match(x.byId('jointResultsList').innerHTML,/Recibiendo registro: 43%/);
+  assert.match(x.byId('jointResultsList').innerHTML,/Recibiendo registro<\/span> · 43%/);
   assert.doesNotMatch(x.byId('jointResultsList').innerHTML,/Registro pendiente de recibir/);
 });
 
@@ -46,7 +46,7 @@ test('el resultado muestra el número de muestras tras recibir íntegramente el 
   x.s.peers.set('guest',{id:'guest',name:'Android',incoming:null});
   x.s.results.set('guest',{samples:new Array(130).fill(null),incidents:[]});
   x.api.renderResults(false);
-  assert.match(x.byId('jointResultsList').innerHTML,/130 muestras/);
+  assert.match(x.byId('jointResultsList').innerHTML,/130 <span>Muestras<\/span>/);
   assert.doesNotMatch(x.byId('jointResultsList').innerHTML,/Recibiendo registro/);
 });
 
@@ -55,7 +55,7 @@ test('fallo de envío se conserva como aviso visible y permite pulsar Enviar dat
   x.s.transferError='Sin confirmación del bloque.';
   x.api.renderResults(false);
   assert.match(x.byId('jointResultsList').innerHTML,/Sin confirmación del bloque/);
-  assert.match(x.byId('jointResultsList').innerHTML,/volver a pulsar «Enviar datos»/);
+  assert.match(x.byId('jointResultsList').innerHTML,/Vuelve a pulsar «Reenviar mi registro»/);
   assert.equal(x.byId('jointSendData').disabled,false);
   assert.equal(x.byId('jointSendData').hidden,false);
 });
@@ -160,8 +160,7 @@ test('Comparar muestra solo las tres curvas XYZ del maestro cuando no hay partic
   assert.equal(charts.length,3);
   assert.equal(s.compareCharts.length,3);
   assert.deepEqual(charts.map(c=>c.data.datasets.length),[1,1,1]);
-  assert.match(element('jointCompareTitle').textContent,/Señales de Maestro/);
-  assert.match(element('jointCompareStatus').textContent,/Un solo acelerómetro/);
+  assert.match(element('jointCompareStatus').innerHTML,/Un solo acelerómetro/);
   assert.ok(charts.every(c=>c.data.datasets[0].label.includes('Maestro')));
   assert.ok(charts.every(c=>c.data.datasets[0].data.length>0));
   assert.equal(s.results.size,1);
@@ -170,7 +169,7 @@ test('Comparar muestra solo las tres curvas XYZ del maestro cuando no hay partic
   s.run=null;
   controller.renderComparison();
   assert.equal(charts.length,6);
-  assert.match(element('jointCompareStatus').textContent,/Un solo acelerómetro/);
+  assert.match(element('jointCompareStatus').innerHTML,/Un solo acelerómetro/);
 });
 
 
@@ -231,6 +230,6 @@ test('Comparar aplica detrend de orden 0 por eje y por móvil, en bruto y rejill
       }
     }
     assert.equal(JSON.stringify(records),originals,'las muestras originales no se alteran');
-    assert.match(el('jointCompareStatus').textContent,/detrend de orden 0 por móvil/);
+    assert.match(el('jointCompareStatus').innerHTML,/detrend de orden 0 por móvil/);
   }
 });

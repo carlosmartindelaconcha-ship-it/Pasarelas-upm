@@ -6,22 +6,21 @@
     'use strict';
     function bindEvents({
         s, $, guard, open, openStandaloneTest, resetSession,
-        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured, retrySetupArchive=async()=>{}, renderMeasureGuide,
+        tab, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured, retrySetupArchive=async()=>{}, renderMeasureGuide,
         createJointSession, openPair, pairingAction,
         invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, publishSetupState=()=>{}, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration, skipSyncCalibration,
-        startSyncGesture, confirmSetupReady, stopRun, exportSession, exportCsv,
-        exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
+        startSyncGesture, confirmSetupReady, stopRun, sendRecord, recover,
         requestWake, incident, running
     }) {
     // UI bindings. All generated text is escaped before entering markup.
     $('openJointButton').addEventListener('click',guard(open));
     $('standaloneTestButton').addEventListener('click',guard(openStandaloneTest));
     $('jointExit').addEventListener('click',resetSession);
-    document.querySelectorAll('[data-joint-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.jointTab,{fromUser:true});if(b.dataset.jointTab==='Results')renderResults();if(b.dataset.jointTab==='OMA')renderOMA();if(b.dataset.jointTab==='Sync')renderSyncCalibration();});
+    document.querySelectorAll('[data-joint-tab]').forEach(b=>b.onclick=()=>{tab(b.dataset.jointTab,{fromUser:true});if(b.dataset.jointTab==='OMA')renderOMA();if(b.dataset.jointTab==='Sync')renderSyncCalibration();});
     bindOmaEvents(guard);
     $('jointCreate').onclick=guard(createJointSession);
     $('jointJoin').onclick=()=>openPair();$('jointPair').onclick=guard(()=>pairingAction(invite));
@@ -314,21 +313,8 @@
         tab('Setups');renderSetups();renderMeasureGuide();
     });
     $('jointStart').onclick=guard(confirmSetupReady);$('jointStop').onclick=()=>stopRun();
-    $('jointDownload').onclick=guard(exportSession);$('jointCsv').onclick=guard(exportCsv);$('jointDownloadProcessed').onclick=guard(exportProcessedJson);$('jointCsvProcessed').onclick=guard(exportProcessedCsv);$('jointSendData').onclick=guard(sendRecord);$('jointRecover').onclick=guard(recover);
-    $('jointCompareView').onchange=renderComparison;
-    $('jointCompareResetZoom').onclick=()=>s.compareCharts?.forEach(chart=>chart.resetZoom?.('none'));
-    document.querySelectorAll('[data-joint-compare-reset]').forEach(button=>{
-        button.onclick=()=>{
-            const axis=button.dataset.jointCompareReset;
-            const canvas=$('jointCompareCanvas'+axis);
-            s.compareCharts?.find(chart=>chart.canvas===canvas)?.resetZoom?.('none');
-        };
-    });
-    $('jointImportSession').onchange=guard(async e=>{
-        const file=e.target.files[0];if(!file)return;
-        if(file.size>100000000)throw Error('El ensayo JSON es demasiado grande para abrirlo en el navegador.');
-        s.compareExport=validComparisonExport(JSON.parse(await file.text()));e.target.value='';renderComparison();tell('Ensayo conjunto cargado para comparación.');
-    });
+    $('jointSendData').onclick=guard(sendRecord);
+    $('jointRecover').onclick=guard(recover);
     // Medir y Resultados comparten la misma transición de ensayo. Se guardan
     // los datos locales y el historial; nunca se borran las confirmaciones.
     function prepareAnotherRun(mode='next') {

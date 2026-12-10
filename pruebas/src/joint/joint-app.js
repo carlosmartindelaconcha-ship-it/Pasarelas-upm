@@ -41,10 +41,9 @@
         globalThis.VWOMAScrollNavigation?.revealTarget?.($(id),position);
     const {tab}=globalThis.VWOMATabNavigation.createNavigation({
         $,window,raf:typeof requestAnimationFrame==='function'?requestAnimationFrame:null,
-        renderComparison:()=>renderComparison(),
         onMeasureVisible:()=>{s.jointCharts.time?.resize();s.jointCharts.spectrum?.resize();renderMeasureGuide();},
         isRecording:()=>!!running()||!!s.transaction||document.body?.classList?.contains('recording-lock')||false,
-        isAllowed:name=>s.role!=='guest'||!['Results','Compare','OMA'].includes(name),
+        isAllowed:name=>s.role!=='guest'||!['Results','OMA'].includes(name),
         onChange:(name,previous)=>{
             const measure=name==='Measure';
             document.body.classList.toggle('joint-measure-fixed',measure);
@@ -67,6 +66,7 @@
                 // whenever this view is opened, including automatic navigation.
                 if(s.role==='guest')requestSetupState();
             }
+            if(name==='Results')renderResults();
             // La pestaña Medir ya es una pantalla fija que ocupa 100dvh.
             // NO mover el documento subyacente: Android puede devolver al
             // usuario arriba al cerrar el ensayo y volver a Resultados.
@@ -96,7 +96,7 @@
         // The participant only needs Plan / Devices / Sync / Setups.
         // Set the DOM role and [hidden] independently of the CSS safeguard.
         const guest=s.role==='guest';
-        for(const name of ['Results','Compare','OMA']){
+        for(const name of ['Results','OMA']){
             const button=$('jointTab'+name);
             button.hidden=guest;
             button.disabled=guest;
@@ -385,7 +385,7 @@
         $('jointStop').hidden=!measuring;
         $('jointInstrumentBack').disabled=measuring||!!ready?.local;
         for(const b of document.querySelectorAll('#jointTabs [data-joint-tab]'))
-            b.disabled=(s.role==='guest'&&['Results','Compare','OMA'].includes(b.dataset.jointTab))||
+            b.disabled=(s.role==='guest'&&['Results','OMA'].includes(b.dataset.jointTab))||
                 ((measuring||!!ready?.local)&&b.dataset.jointTab!=='Measure');
         document.body.classList.toggle('joint-measuring',$('jointPanelMeasure').hidden===false&&measuring);
         $('jointSoloHint').hidden=s.role!=='host'||hasParticipants;
@@ -865,11 +865,9 @@
             if(s.role==='guest')s.setupMeasure=null;
             markMeasured();
             const planned=s.role==='host'&&!!s.setupPlan;
-            // Guests always return to their read-only campaign. Only the
-            // host can review Results / Compare / OMA after acquisition.
-            tab(s.role==='guest'||planned?'Setups':'Results');
+            if(s.role==='host'&&s.run.state==='finished')showCurrentSetupData();
+            tab(s.role==='guest'?'Setups':'Results');
             renderPlan();renderDevices();renderSetups();renderMeasureGuide();
-            if(s.role==='host')renderResults();
             if(planned){
                 tell('Ensayo terminado. Guardando automáticamente cuando lleguen los registros de todos los móviles.');
                 void tryAutoArchive();
@@ -898,7 +896,7 @@
     }
     function localRecord() {return s.run?{...runMeta(s.run),samples:s.run.samples}:null;}
     /* Binary file download, validated exports and common-grid interpolation. */
-    const {download,exportSession,buildSessionExport,processedCommonExport,exportProcessedJson,exportProcessedCsv,exportCsv,comparisonExport,validComparisonExport,samplePeriodMs,structuralValue,resampleAxis,detrendPoints} =
+    const {download,buildSessionExport,comparisonExport,validComparisonExport,samplePeriodMs,structuralValue,resampleAxis} =
         globalThis.VWOMAExports.createExports({
             s,finite,median,MAX_PEERS,toMaster,validModel,fitSetupClock,correctedVector,localRecord,
             document,Blob:typeof Blob==='undefined'?null:Blob,
@@ -913,13 +911,13 @@
     });
 
     /* UI rendering of results, clock diagnostics, and cross-device charts. */
-    const {renderResults,clearSyncCharts,jointTemporalOptions,histogramBins,histogramMarkup,timelineMarkup,makeHistogramChart,makeTimelineChart,modelSummaryMarkup,renderSyncResults,renderComparison} =
+    const {renderResults,bindSetupData,showCurrentSetupData,loadSetupData,resetSetupData} =
         globalThis.VWOMAResultsView.createResultsView({
             s,$,escape,Chart:typeof Chart==='undefined'?undefined:Chart,
             median,finite,running,syncMetric,selectedForModel,
             enableLegendToggling:(...args)=>enableLegendToggling(...args),
             comparisonExport,samplePeriodMs,structuralValue,
-            resampleAxis,detrendPoints,
+            resampleAxis,
             clampTemporalXAxis,keepTemporalYAxisCentered,formatYAxisTick
         });
 
@@ -1097,7 +1095,7 @@
         document.documentElement.classList.remove('joint-workspace-active');
         delete root.dataset.jointRole;
         releaseWake();
-        for(const chart of s.compareCharts||[])chart.destroy();s.compareCharts=[];
+        resetSetupData();
         s.oma=null;s.role=null;s.session=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.autoSetupArchive=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};s.run=null;s.results.clear();s.compareExport=null;s.pending=null;s.transaction=null;s.syncLog=[];s.recent=[];s.rateTimes=[];s.preview=[];s.planView=null;s.planPan=null;s.planPinch=null;s.planFilter='support';s.planPointers.clear();
         s.calibration={map:{},active:null,complete:false,guidePhase:'idle'};s.syncCalibration={phase:'idle',accepted:false,gesture:null,results:{},models:{},correctionMs:0};$('jointCalibration').hidden=true;$('jointCalibrationOverride').hidden=true;
         s.setupMeasure=null;s.setupReadiness=null;
@@ -1141,7 +1139,7 @@
         onStateChange:()=>{
             if(!$('jointPanelSetups').hidden)renderMeasureGuide();
         },
-        advance:()=>{
+        advance:snapshot=>{
             // All required records have been durably archived. Ready the next
             // setup without starting or activating anything automatically.
             s.run=null;s.results.clear();s.setupRepeatArmedIndex=null;
@@ -1153,48 +1151,41 @@
             $('jointRunTime').textContent='00:00.0';
             $('jointDurationLabel').textContent='Duración';
             savePlan();renderPlan();renderDevices();renderSetups();renderMeasureGuide();
-            tab('Setups');publishSetupState();
+            loadSetupData(snapshot);
+            renderResults();
+            publishSetupState();
         }
     });
     tryAutoArchive=force=>autoArchive.archive(force);
     async function confirmAndArchiveSetup(){return tryAutoArchive(true);}
-    async function importSyncSetup(file){
+    bindSetupData(guard(async event=>{
+        const file=event.target.files?.[0];
         if(!file)return;
-        if(file.size>150000000)throw Error('El JSON supera 150 MB.');
-        let data;try{data=JSON.parse(await file.text());}catch(_){throw Error('El archivo no contiene JSON válido.');}
-        if(data?.schema==='vwoma-oma-campaign-v1')throw Error('Selecciona el JSON de un único setup, no el archivo de campaña completa.');
-        if(!data?.networkClockLog||typeof data.networkClockLog!=='object'||!data.windowMasterMs)throw Error('El archivo no contiene los intercambios de sincronización de un setup.');
-        const runId=data.runId||data.records?.[0]?.id,calibration=data.synchronizationCalibration||data.records?.find(r=>r.synchronizationCalibration)?.synchronizationCalibration;
-        const start=Number(data.windowMasterMs.start),end=Number(data.windowMasterMs.end);
-        if(!Number.isFinite(start)||!Number.isFinite(end)||end<=start)throw Error('La ventana temporal del setup no es válida.');
-        const groups=Object.entries(data.networkClockLog).map(([id,rows],index)=>{
-            if(!Array.isArray(rows))return null;
-            const record=data.records?.find(r=>r.device?.id===id);
-            const model=data.syncModels?.[id]||record?.initialClock||record?.exportClock||null;
-            const prior=rows.filter(row=>row?.phase==='precal'&&(!calibration?.id||row.runId===calibration.id));
-            const during=rows.filter(row=>row?.phase==='during'&&(!runId||row.runId===runId));
-            return {key:'import'+index,name:record?.device?.name||id,preRows:prior,duringRows:during,model};
-        }).filter(Boolean);
-        if(!groups.some(group=>group.preRows.length||group.duringRows.length))throw Error('No hay intercambios de sincronización recuperables en este archivo.');
-        s.syncView.focus={};
-        s.importedSyncView={run:{start,end,plan:data.plan||{}},groups};
-        renderSyncResults(s.importedSyncView.run,groups);
-        $('jointSyncImportStatus').textContent='Resultados cargados: '+file.name;
-    }
-    $('jointSyncImport').addEventListener('change',guard(async event=>{
-        try{await importSyncSetup(event.target.files?.[0]);}finally{event.target.value='';}
+        const session=s.session;
+        try{
+            if(file.size>150000000)throw Error('El JSON supera 150 MB.');
+            let data;
+            try{data=JSON.parse(await file.text());}catch(_){throw Error('El archivo no contiene JSON válido.');}
+            if(s.session!==session||s.role!=='host')return;
+            if(data?.schema==='vwoma-oma-campaign-v1')
+                throw Error('Selecciona el JSON de un único setup, no el archivo de campaña completa.');
+            data=validComparisonExport(data);
+            if(!Array.isArray(data.plan.points)||data.windowMasterMs.end<=data.windowMasterMs.start)
+                throw Error('El archivo no es un ensayo conjunto válido.');
+            loadSetupData(data,file.name);
+            renderResults();
+        }finally{event.target.value='';}
     }));
     globalThis.VWOMAUIEvents.bindEvents({
         s, $, guard, open, openStandaloneTest, resetSession,
-        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured:confirmAndArchiveSetup, retrySetupArchive:force=>tryAutoArchive(true), renderMeasureGuide,
+        tab, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured:confirmAndArchiveSetup, retrySetupArchive:force=>tryAutoArchive(true), renderMeasureGuide,
         createJointSession, openPair, pairingAction,
         invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, publishSetupState, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
-        startSyncGesture, skipSyncCalibration, confirmSetupReady, stopRun, exportSession, exportCsv,
-        exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
+        startSyncGesture, skipSyncCalibration, confirmSetupReady, stopRun, sendRecord, recover,
         requestWake, incident, running
     });
     setInterval(tick,250);

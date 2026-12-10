@@ -84,7 +84,7 @@ test('master completion card turns green only after the actual run is confirmed'
  assert.equal(classes.has('is-completed'),false);
 });
 
-test('guest navigation denies Results, Compare and OMA even when requested programmatically',()=>{
+test('guest navigation denies Set Up Data and OMA even when requested programmatically',()=>{
  const nodes=new Map();
  const $=id=>{
   if(!nodes.has(id))nodes.set(id,{
@@ -96,26 +96,26 @@ test('guest navigation denies Results, Compare and OMA even when requested progr
  };
  const view={getComputedStyle:()=>({top:'0px'}),addEventListener(){}};
  const navigation=createNavigation({
-  $,window:view,raf:fn=>fn(),renderComparison:()=>{},
-  isAllowed:name=>!['Results','Compare','OMA'].includes(name)
+  $,window:view,raf:fn=>fn(),
+  isAllowed:name=>!['Results','OMA'].includes(name)
  });
  assert.equal(navigation.tab('Measure'),true);
  assert.equal(navigation.tab('Setups'),true);
- for(const name of ['Results','Compare','OMA']){
+ for(const name of ['Results','OMA']){
   assert.equal(navigation.tab(name),false,name);
   assert.equal(navigation.current(),'Setups');
  }
  const app=read('src/joint/joint-app.js'),css=read('style.css');
- assert.match(app,/tab\(s\.role==='guest'\|\|planned\?'Setups':'Results'\)/);
- assert.match(app,/isAllowed:name=>s\.role!=='guest'\|\|!\['Results','Compare','OMA'\]\.includes\(name\)/);
- assert.match(css,/#jointApp\[data-joint-role="guest"\] :is\(#jointTabResults,#jointTabCompare,#jointTabOMA\)/);
+ assert.match(app,/tab\(s\.role==='guest'\?'Setups':'Results'\)/);
+ assert.match(app,/isAllowed:name=>s\.role!=='guest'\|\|!\['Results','OMA'\]\.includes\(name\)/);
+ assert.match(css,/#jointApp\[data-joint-role="guest"\] :is\(#jointTabResults,#jointTabOMA\)/);
  assert.match(app,/button\.hidden=guest;/);
 });
 
 test('host only renders analytics after acquisition; guests return to setups',()=>{
  const app=read('src/joint/joint-app.js');
  const finish=app.slice(app.indexOf('        finished:()=>{'),app.indexOf('\n        }\n    };',app.indexOf('        finished:()=>{')));
- assert.match(finish,/if\(s\.role==='host'\)renderResults\(\)/);
- assert.match(finish,/tab\(s\.role==='guest'\|\|planned\?'Setups':'Results'\)/);
+ assert.match(finish,/if\(s\.role==='host'&&s\.run\.state==='finished'\)showCurrentSetupData\(\)/);
+ assert.match(finish,/tab\(s\.role==='guest'\?'Setups':'Results'\)/);
  assert.doesNotMatch(finish,/tab\(planned\?'Setups':'Results'\)/);
 });

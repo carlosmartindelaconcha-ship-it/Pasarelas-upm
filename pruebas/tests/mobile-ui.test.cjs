@@ -10,16 +10,17 @@ test('una pestaña no se vuelve a montar si ya está activa; y se preserva la ca
   const $=id=>{
     if(!nodes.has(id))nodes.set(id,{
       hidden:id!=='jointPanelPlan',tabIndex:0,scrollLeft:0,clientWidth:320,offsetWidth:60,
+      classList:{toggle(){}},
       setAttribute(key,value){this[key]=value;},
       getBoundingClientRect(){return {left:10,top:200};},
       scrollTo(value){this.lastScroll=value;}
     });
     return nodes.get(id);
   };
-  let compareCount=0,resizeCount=0,scrollCount=0;
+  let dataCount=0,resizeCount=0,scrollCount=0;
   let locked=false;
   const win={scrollY:400,scrollTo(value){scrollCount++;this.lastScroll=value}};
-  const view=createNavigation({$,window:win,raf:fn=>fn(),renderComparison:()=>compareCount++,
+  const view=createNavigation({$,window:win,raf:fn=>fn(),onChange:name=>{if(name==='Results')dataCount++;},
     onMeasureVisible:()=>resizeCount++,isRecording:()=>locked});
   assert.equal(view.tab('Plan'),true);
   assert.equal(scrollCount,0);
@@ -27,17 +28,17 @@ test('una pestaña no se vuelve a montar si ya está activa; y se preserva la ca
   assert.equal(resizeCount,1);
   assert.equal(view.tab('Measure'),false);
   assert.equal(resizeCount,1);
-  assert.equal(win.lastScroll.top,594);
+  assert.equal(win.lastScroll,undefined);
   assert.equal($('jointPanelMeasure').hidden,false);
   assert.equal($('jointPanelPlan').hidden,true);
   assert.equal($('jointTabMeasure')['aria-selected'],'true');
-  assert.equal(view.tab('Compare'),true);
-  assert.equal(compareCount,1);
-  assert.equal(view.tab('Compare'),false);
-  assert.equal(compareCount,1);
+  assert.equal(view.tab('Results'),true);
+  assert.equal(dataCount,1);
+  assert.equal(view.tab('Results'),false);
+  assert.equal(dataCount,1);
   locked=true;
   view.tab('Results');
-  assert.equal(scrollCount,2);
+  assert.equal(scrollCount,0);
 });
 
 

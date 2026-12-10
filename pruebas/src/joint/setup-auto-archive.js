@@ -63,7 +63,7 @@
           // Releasing the previous run must never start acquisition or activate
           // the next setup. The host chooses when to activate and start it.
           try {
-            advance();
+            advance(snapshot);
           } catch(error) {
             // The archive is already committed and must never be reported as
             // unconfirmed if subsequent UI/navigation work happens to fail.

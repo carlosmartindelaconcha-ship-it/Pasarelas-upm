@@ -2162,6 +2162,24 @@ body.joint-measure-fixed #jointStart:not(:disabled) {opacity:1;}
 #jointPairStatus { color: #466985; font-size: .87rem; overflow-wrap: anywhere; }
 .joint-diagnostics { border: 1px solid #d3dfE9; background: #f5f8fb; }
 .joint-diagnostics pre { box-sizing: border-box; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #102b43; color: #eef7ff; border-radius: 6px; font: .75rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+#jointPanelResults .joint-setup-data-card {
+    margin: 16px 0;
+    padding: clamp(10px, 3vw, 18px);
+    min-width: 0;
+    border: 1px solid #d8e3ec;
+    border-radius: 10px;
+    background: #fff;
+}
+#jointPanelResults .joint-setup-data-card h3 { margin: 0 0 10px; }
+#jointPanelResults .joint-setup-data-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 12px;
+}
+#jointPanelResults .joint-setup-data-controls > label { min-width: 0; max-width: 100%; }
+#jointSyncDeviceLabel[hidden], #jointPanelResults .joint-axis-compare[hidden] { display: none !important; }
+#jointRttHistograms .joint-rtt-figure + .joint-rtt-figure { margin-top: 12px; }
 #jointResultsList { margin: 16px 0; }
 .joint-sync-results { margin: 20px 0; padding: 16px; border: 1px solid #d8e3ec; border-radius: 9px; background: #fbfdff; }
 .joint-sync-results h4, .joint-rtt-group h5 { margin: 0 0 8px; color: #244c70; }
@@ -3419,8 +3437,8 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 }
 /* Browsing and analysis are restricted to the session creator. Enforce both
    the role attribute and the hidden flag against existing tab display rules. */
-#jointApp[data-joint-role="guest"] :is(#jointTabResults,#jointTabCompare,#jointTabOMA),
-#jointTabs :is(#jointTabResults,#jointTabCompare,#jointTabOMA)[hidden] {
+#jointApp[data-joint-role="guest"] :is(#jointTabResults,#jointTabOMA),
+#jointTabs :is(#jointTabResults,#jointTabOMA)[hidden] {
   display:none!important;
 }
 

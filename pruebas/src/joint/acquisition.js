@@ -129,7 +129,7 @@
         await persistBeforeClosing(run);run.finished=true;run.finishing=false;
         if(s.run!==run)return;
         const record=localRecord();s.results.set(s.id,record);ui.finished();
-        tell(cancelled?'Ensayo cancelado. Los datos disponibles se conservan.':'Registro local terminado. Ya puedes descargar los datos.');
+        tell(cancelled?'Ensayo cancelado. Los datos disponibles se conservan.':'Registro local terminado.');
         if(s.role==='guest'&&!cancelled)sendRecord().catch(e=>{incident('transfer',e.message);tell('Registro local conservado. '+e.message,true);});
     }
 
