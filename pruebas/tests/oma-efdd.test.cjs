@@ -157,8 +157,8 @@ test('Set Up Data y OMA comparten el mismo selector JSON y etiquetas traducibles
   assert.match(picker,/input\.addEventListener\('change',update\)/);
   assert.doesNotMatch(picker,/\.textContent\s*=\s*label/);
   assert.doesNotMatch(picker,/\.textContent\s*=\s*emptyLabels/);
-  assert.match(style,/#jointApp \\.joint-json-upload-empty > span\\[lang\\]/);
-  assert.match(html,/json-file-picker\\.js\\?v=20261210-css-language-v3/);
+  assert.match(style,/#jointApp \.joint-json-upload-empty > span\[lang\]/);
+  assert.match(html,/json-file-picker\.js\?v=20261210-css-language-v3/);
   assert.match(html,/src\/ui\/json-file-picker\.js\?v=/);
 });
 
