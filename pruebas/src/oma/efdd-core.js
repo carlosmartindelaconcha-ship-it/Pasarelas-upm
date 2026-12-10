@@ -1,5 +1,5 @@
 /* VWOMA - FDD / EFDD numerical engine.
- * Five Hann-Welch segments, 50% overlap, CPSD Hermitian eigendecomposition,
+ * Configurable rectangular/Hann Welch segments with exact-length FFT (no zero-padding),
  * manually selected peaks, MAC-filtered spectral bell, IFFT and decay fit.
  * Different setups are never declared simultaneous.
  */
@@ -115,23 +115,81 @@ function mac(a,b){
   }
   return aa*bb>1e-28?clamp((real*real+imag*imag)/(aa*bb),0,1):0;
 }
-function crossSpectra(run,fs,nfft,fmax){
-  const n=run.channels.length,N=run.channels[0].values.length;
+/* Arbitrary-even-length DFT. Radix-2 remains the fast path; for lengths
+ * that are not powers of two use Bluestein's chirp-z algorithm. Padding in
+ * Bluestein is confined to its internal convolution, never to the measured
+ * signal: the DFT has exactly n input samples and n frequency bins.
+ * Reuse the precomputed chirp and FFT kernel across every Welch segment. */
+function makeExactFFT(n){
+  if((n&(n-1))===0)return (real,imag)=>S.fft(real,imag);
+  const m=S.nextPowerOfTwo(2*n-1);
+  const chirpRe=new Float64Array(n),chirpIm=new Float64Array(n);
+  const kernelRe=new Float64Array(m),kernelIm=new Float64Array(m);
+  for(let j=0;j<n;j++){
+    const angle=Math.PI*((j*j)%(2*n))/n,c=Math.cos(angle),si=Math.sin(angle);
+    chirpRe[j]=c;chirpIm[j]=si;
+    kernelRe[j]=c;kernelIm[j]=si;
+    if(j){kernelRe[m-j]=c;kernelIm[m-j]=si}
+  }
+  S.fft(kernelRe,kernelIm);
+  const workRe=new Float64Array(m),workIm=new Float64Array(m);
+  return (real,imag)=>{
+    workRe.fill(0);workIm.fill(0);
+    for(let j=0;j<n;j++){
+      const c=chirpRe[j],si=chirpIm[j],x=real[j],y=imag[j];
+      workRe[j]=x*c+y*si;workIm[j]=y*c-x*si;
+    }
+    S.fft(workRe,workIm);
+    for(let j=0;j<m;j++){
+      const x=workRe[j],y=workIm[j],c=kernelRe[j],si=kernelIm[j];
+      workRe[j]=x*c-y*si;workIm[j]=x*si+y*c;
+    }
+    // Inverse convolution via conjugation, the forward radix-2 FFT and 1/m.
+    for(let j=0;j<m;j++)workIm[j]=-workIm[j];
+    S.fft(workRe,workIm);
+    for(let j=0;j<n;j++){
+      const x=workRe[j]/m,y=-workIm[j]/m,c=chirpRe[j],si=chirpIm[j];
+      real[j]=x*c+y*si;imag[j]=y*c-x*si;
+    }
+  };
+}
+function welchLayout(runs,windows,overlapPct){
+  const shortest=Math.min(...runs.map(run=>run.channels[0].values.length));
+  const fraction=overlapPct/100;
+  const divisor=1+(windows-1)*(1-fraction);
+  let length=2*Math.floor(shortest/divisor/2);
+  const stride=()=>windows===1?0:Math.max(1,Math.round(length*(1-fraction)));
+  let hop=stride();
+  while(length>=64&&length+(windows-1)*hop>shortest){
+    length-=2;hop=stride();
+  }
+  if(length<64)throw Error('Demasiadas ventanas para la duración del ensayo: se requieren al menos 64 muestras por ventana.');
+  if(length>16384)throw Error('La ventana supera 16384 muestras. Aumenta el número de ventanas o reduce el solapamiento para calcular sin zero-padding.');
+  return {length,hop,windows,overlapPct,effectiveOverlapPct:windows===1?0:100*(1-hop/length)};
+}
+function crossSpectra(run,fs,nfft,fmax,layout,windowType,transform){
+  const n=run.channels.length,N=run.channels[0].values.length,length=layout.length;
   if(n>16)throw Error('Máximo dieciséis acelerómetros simultáneos.');
-  const length=Math.min(Math.floor(N/3),8192),hop=Math.floor(length/2);
-  if(length<64)throw Error('Ensayo demasiado corto para Welch.');
-  const bins=Math.min(Math.floor(fmax*nfft/fs),nfft/2)+1,window=new Float64Array(length);
-  let wp=0;for(let j=0;j<length;j++){const v=.5-.5*Math.cos(PI2*j/(length-1));window[j]=v;wp+=v*v}
+  const bins=Math.min(Math.floor(fmax*nfft/fs),nfft/2)+1;
+  let window=null,wp=length;
+  if(windowType==='hann'){
+    window=new Float64Array(length);wp=0;
+    for(let j=0;j<length;j++){
+      const v=.5-.5*Math.cos(PI2*j/(length-1));
+      window[j]=v;wp+=v*v;
+    }
+  }
   const re=Array.from({length:bins},()=>new Float64Array(n*n)),im=Array.from({length:bins},()=>new Float64Array(n*n));
-  let segments=0;
-  // Exactly five windows, 50% overlap when possible, distributed across long records.
-  const maxStart=N-length;
-  const starts=Array.from({length:5},(_,i)=>Math.round(i*maxStart/4));
-  for(const start of [...new Set(starts)]){
+  const covered=length+(layout.windows-1)*layout.hop;
+  if(covered>N)throw Error('Las ventanas seleccionadas exceden la duración del ensayo.');
+  const first=Math.floor((N-covered)/2);
+  for(let w=0;w<layout.windows;w++){
+    const start=first+w*layout.hop;
     const transformed=run.channels.map(ch=>{
-      const rr=new Array(nfft).fill(0),ii=new Array(nfft).fill(0);
-      for(let i=0;i<length;i++)rr[i]=window[i]*ch.values[start+i];
-      S.fft(rr,ii);return {rr,ii};
+      const rr=Float64Array.from(ch.values.subarray(start,start+length));
+      const ii=new Float64Array(nfft);
+      if(window)for(let i=0;i<length;i++)rr[i]*=window[i];
+      transform(rr,ii);return {rr,ii};
     });
     for(let k=0;k<bins;k++){
       for(let i=0;i<n;i++){
@@ -143,17 +201,17 @@ function crossSpectra(run,fs,nfft,fmax){
         }
       }
     }
-    segments++;
   }
   for(let k=0;k<bins;k++){
-    const factor=(k===0||k===nfft/2?1:2)/(segments*fs*wp);
+    const factor=(k===0||k===nfft/2?1:2)/(layout.windows*fs*wp);
     for(let i=0;i<n;i++)for(let j=i;j<n;j++){
       const a=i*n+j,b=j*n+i;
       re[k][a]*=factor;im[k][a]*=factor;
       re[k][b]=re[k][a];im[k][b]=i===j?0:-im[k][a];
     }
   }
-  return {n,re,im,bins,segments,windowSeconds:length/fs,channels:run.channels.map(c=>c.point),setup:run.setup};
+  return {n,re,im,bins,segments:layout.windows,windowSeconds:length/fs,
+    channels:run.channels.map(c=>c.point),setup:run.setup};
 }
 function compute(inputs,opts={}){
   if(!Array.isArray(inputs)||inputs.length<1||inputs.length>64)throw Error('Selecciona entre 1 y 64 ensayos.');
@@ -175,11 +233,19 @@ function compute(inputs,opts={}){
     }
   }
   if(points.size>64)throw Error('Máximo 64 puntos.');
-  const requested=[1024,2048,4096,8192,16384].includes(Number(opts.nfft))?Number(opts.nfft):4096;
-  const maxLength=Math.max(...runs.map(r=>Math.min(Math.floor(r.channels[0].values.length/3),8192)));
-  const nfft=S.nextPowerOfTwo(Math.max(requested,maxLength));
-  if(nfft>16384)throw Error('FFT superior a 16384 puntos.');
-  const all=runs.map(r=>crossSpectra(r,fs,nfft,fmax)),bins=all[0].bins;
+  const windows=opts.windows==null?5:Number(opts.windows);
+  const overlapPct=opts.overlapPct==null?50:Number(opts.overlapPct);
+  const windowType=opts.windowType==null?'hann':String(opts.windowType).toLowerCase();
+  if(!Number.isInteger(windows)||windows<1||windows>30)
+    throw Error('El número de ventanas debe estar entre 1 y 30.');
+  if(!finite(overlapPct)||overlapPct<0||overlapPct>95)
+    throw Error('El solapamiento debe estar entre 0 y 95 %.');
+  if(!['rectangular','hann'].includes(windowType))
+    throw Error('El tipo de ventana debe ser rectangular o Hann.');
+  // All setups must use the SAME real segment length and frequency grid.
+  const layout=welchLayout(runs,windows,overlapPct);
+  const nfft=layout.length,transform=makeExactFFT(nfft);
+  const all=runs.map(r=>crossSpectra(r,fs,nfft,fmax,layout,windowType,transform)),bins=all[0].bins;
   const channels=[...points.values()].sort((a,b)=>a.x-b.x||a.y-b.y||a.id.localeCompare(b.id));
   const df=fs/nfft,freq=Array.from({length:bins},(_,k)=>k*df);
   const ref=inputs.length>1?inputs[0].setup?.masterPointId:null;
@@ -227,7 +293,8 @@ function compute(inputs,opts={}){
   return {kind,axis,fs,fmax,nfft,df,frequency:freq,channels:shown,rank,data:entries,warnings,
     planLength:Number(geometry.length),planWidth:Number(geometry.width),
     segments:all.map(s=>s.segments),windowSeconds:all.map(s=>s.windowSeconds),sourceCount:inputs.length,
-    reference:commonRef?ref:null};
+    windowType,windows,overlapPct,effectiveOverlapPct:layout.effectiveOverlapPct,
+    zeroPadding:false,reference:commonRef?ref:null};
 }
 function closestPeak(result,hz,branch=0){
   const k0=clamp(Math.round(hz/result.df),1,result.data.length-2),radius=Math.max(2,Math.round(.25/result.df));
@@ -269,7 +336,7 @@ function spectralBell(result,k0,branch,opts={}){
   }
   const ks=[...indices.keys()].sort((a,b)=>a-b),a=new Array(result.nfft).fill(0),b=new Array(result.nfft).fill(0);
   for(const [k,c] of indices){a[k]=c.power;if(k>0&&k<result.nfft/2)a[result.nfft-k]=c.power}
-  S.fft(a,b); // symmetric real spectrum: forward FFT = real IFFT up to scale
+  makeExactFFT(result.nfft)(a,b); // symmetric real spectrum: forward DFT = real IDFT up to scale
   return {peak,vector,low:ks[0],high:ks.at(-1),correlation:a.map(v=>v/result.nfft),indices,
     macThreshold:threshold,levelThreshold:minLevel};
 }
