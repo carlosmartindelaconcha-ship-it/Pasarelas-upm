@@ -3421,6 +3421,80 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelOMA:
     }
 }
 
+/* OMA: explicit active-tab layout. Do not rely on a nested white workspace.
+   Keep the navigation attached to the introduction, while every following
+   section is a sibling card on the page background. */
+body.vwoma-brand #jointApp.joint-oma-active {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace {
+    display: block;
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible;
+}
+body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA {
+    display: block;
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    padding: 0 0 2rem !important;
+    margin: 0;
+}
+body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointNavShell {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-bottom: 0;
+    border-radius: 17px 17px 0 0;
+}
+body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section {
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-radius: 17px;
+    box-shadow: 0 7px 26px rgba(20,47,81,.045);
+    margin: 12px 0 0;
+    padding: 18px calc(var(--oma-card-inset, 14px) - 1px);
+}
+body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section:first-child {
+    border-top: 0;
+    border-radius: 0 0 17px 17px;
+    margin-top: 0;
+    padding-top: 14px;
+}
+body.vwoma-brand #jointApp.joint-oma-active .joint-oma-file,
+body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+body.vwoma-brand #jointApp.joint-oma-active .joint-oma-file {
+    padding: 0;
+}
+body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
+    padding: 0;
+}
+@media (max-width: 600px) {
+    body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section {
+        padding: 15px calc(var(--oma-card-inset, 14px) - 1px);
+    }
+    body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section:first-child {
+        padding-top: 12px;
+        padding-bottom: var(--oma-card-bottom, 18px);
+    }
+}
+
 /* Preview of the fixed reference before generating any setup.
    Keep the same symbols, support triangles and colors as the campaign. */
 .joint-setup-preview.joint-setup-reference { margin: 14px 0 10px; padding: 5px 3px 5px; }
