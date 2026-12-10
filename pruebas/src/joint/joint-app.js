@@ -887,17 +887,27 @@
             storedRuns,storedChunks,storedCampaignSetups,escape,tell
         });
 
-    // Mantiene la leyenda NATIVA de Chart.js (recuadros y tachado al ocultar).
-    // Un solo clic en X/Y/Z debe cambiar ambas graficas a la vez.
-    function toggleJointAxis(event, legendItem, legend) {
-        const axis=legendItem.datasetIndex;
+    function syncJointAxisLegend() {
+        const chart=s.jointCharts.time||s.jointCharts.spectrum;
+        if(!chart)return;
+        document.querySelectorAll('#jointAxisLegend [data-axis-index]').forEach(button=>{
+            const axis=Number(button.dataset.axisIndex);
+            const visible=chart.isDatasetVisible(axis);
+            button.setAttribute('aria-pressed',String(visible));
+        });
+    }
+    function toggleJointAxisButton(button) {
+        const axis=Number(button.dataset.axisIndex);
         if(!Number.isInteger(axis)||axis<0||axis>2)return;
-        const visible=!legend.chart.isDatasetVisible(axis);
-        for(const chart of [s.jointCharts.time,s.jointCharts.spectrum]){
-            if(!chart)continue;
-            chart.setDatasetVisibility(axis,visible);
-            chart.update('none');
+        const chart=s.jointCharts.time||s.jointCharts.spectrum;
+        if(!chart)return;
+        const visible=!chart.isDatasetVisible(axis);
+        for(const item of [s.jointCharts.time,s.jointCharts.spectrum]){
+            if(!item)continue;
+            item.setDatasetVisibility(axis,visible);
+            item.update('none');
         }
+        syncJointAxisLegend();
     }
     function ensureJointCharts() {
         if(typeof Chart==='undefined')return false;
@@ -907,7 +917,7 @@
             animation:false,
             events:['click'],
             parsing:false,
-            plugins:{legend:{position:'top',onClick:toggleJointAxis,labels:{boxWidth:28,font:{size:12}}}},
+            plugins:{legend:{display:false}},
             scales:{x:{type:'linear',grid:{color:'rgba(0,0,0,.08)'}},y:{grid:{color:'rgba(0,0,0,.08)'}}}
         };
         const datasets=()=>[
@@ -930,6 +940,15 @@
                     y:{...common.scales.y,min:0,title:{display:true,text:'Amplitud'}}
                 }}
         });
+        const axisLegend=$('jointAxisLegend');
+        if(axisLegend&&!axisLegend.dataset.bound){
+            axisLegend.dataset.bound='true';
+            axisLegend.addEventListener('click',event=>{
+                const button=event.target.closest('[data-axis-index]');
+                if(button)toggleJointAxisButton(button);
+            });
+        }
+        syncJointAxisLegend();
         return true;
     }
     function drawPreview() {
