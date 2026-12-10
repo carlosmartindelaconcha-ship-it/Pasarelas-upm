@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261210-json-upload-unified-v4">
+    <link rel="stylesheet" href="style.css?v=20261210-json-css-language-v5">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -1125,7 +1125,14 @@
                                     <input id="jointImportSession" class="joint-json-upload-input" data-vwoma-json-upload type="file" accept=".json,application/json" aria-describedby="jointImportSessionName">
                                     <label class="joint-json-upload-trigger" for="jointImportSession">Seleccionar archivo</label>
                                     <span id="jointImportSessionName" class="joint-json-upload-name" role="status" aria-live="polite">
-                                        <span class="joint-json-upload-empty" data-no-i18n="true">Ningún archivo seleccionado</span>
+                                        <span class="joint-json-upload-empty" data-no-i18n="true">
+                                            <span lang="es">Ningún archivo seleccionado</span>
+                                            <span lang="en">No file selected</span>
+                                            <span lang="fr">Aucun fichier sélectionné</span>
+                                            <span lang="it">Nessun file selezionato</span>
+                                            <span lang="de">Keine Datei ausgewählt</span>
+                                            <span lang="pt">Nenhum ficheiro selecionado</span>
+                                        </span>
                                         <span class="joint-json-upload-selected" data-no-i18n="true" hidden></span>
                                     </span>
                                 </div>
@@ -1172,7 +1179,14 @@
                                     <input id="jointOmaFiles" class="joint-json-upload-input" data-vwoma-json-upload type="file" accept=".json,application/json" multiple aria-describedby="jointOmaFilesName">
                                     <label class="joint-json-upload-trigger" for="jointOmaFiles">Seleccionar archivo</label>
                                     <span id="jointOmaFilesName" class="joint-json-upload-name" role="status" aria-live="polite">
-                                        <span class="joint-json-upload-empty" data-no-i18n="true">Ningún archivo seleccionado</span>
+                                        <span class="joint-json-upload-empty" data-no-i18n="true">
+                                            <span lang="es">Ningún archivo seleccionado</span>
+                                            <span lang="en">No file selected</span>
+                                            <span lang="fr">Aucun fichier sélectionné</span>
+                                            <span lang="it">Nessun file selezionato</span>
+                                            <span lang="de">Keine Datei ausgewählt</span>
+                                            <span lang="pt">Nenhum ficheiro selecionado</span>
+                                        </span>
                                         <span class="joint-json-upload-selected" data-no-i18n="true" hidden></span>
                                     </span>
                                 </div>
@@ -1271,7 +1285,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <script defer src="src/ui/chart-tooltips.js?v=20261114-persistent-point-v1"></script>
-    <script defer src="src/ui/json-file-picker.js?v=20261210-language-sync-v2"></script>
+    <script defer src="src/ui/json-file-picker.js?v=20261210-css-language-v3"></script>
     <script defer src="src/ui/test-names.js?v=20261113-local-name-v1"></script>
     <script defer src="src/signal/preprocessing.js?v=20261109-modular-preprocessing-v1"></script>
     <script defer src="src/signal/spectra.js?v=20261109-modular-spectra-v1"></script>
