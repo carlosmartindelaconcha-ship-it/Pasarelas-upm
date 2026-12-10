@@ -124,6 +124,8 @@ test('host changes send snapshots through the existing WebRTC channel',()=>{
  assert.match(planner,/onSetupChanged\(\)/);
  assert.match(html,/id="jointGuestSetupView"/);
  assert.match(html,/src\/joint\/setup-observer\.js\?/);
+ assert.match(html,/src\/joint\/setup-observer\.js\?v=20261210-measure-follow-v2/);
+ assert.match(html,/src\/joint\/joint-app\.js\?v=20261210-measure-follow-v2/);
 });
 
 test('participant is notified only when the host activates a new setup',()=>{
