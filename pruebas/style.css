@@ -3725,6 +3725,90 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
   #jointPanelSetups .joint-guide-device small {grid-column:2 / 4;}
 }
 
+/* Same accessible JSON importer in Set Up Data and OMA.
+   The native input is still focusable and opens the platform's file picker,
+   but Safari's non-localisable button/empty-state text is hidden visually. */
+#jointApp .joint-json-upload {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+#jointApp .joint-json-upload-caption {
+    display: block;
+    margin: 0 0 6px;
+    color: #395570;
+    font-weight: 600;
+    font-size: 12px;
+}
+#jointApp .joint-json-upload-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px 10px;
+    min-height: 42px;
+    box-sizing: border-box;
+}
+#jointApp input.joint-json-upload-input[type="file"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    opacity: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+#jointApp .joint-json-upload-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    padding: 9px 13px;
+    min-height: 42px;
+    min-width: 0;
+    margin: 0;
+    border: 1px solid #bfd5e8;
+    border-radius: 8px;
+    background: #e0effa;
+    color: #204d76;
+    cursor: pointer;
+    font-size: .84rem;
+    font-weight: 650;
+    line-height: 1.25;
+    user-select: none;
+    -webkit-user-select: none;
+}
+#jointApp .joint-json-upload-trigger:hover {
+    background: #cfe4f4;
+}
+#jointApp .joint-json-upload-row:focus-within .joint-json-upload-trigger {
+    outline: 3px solid #f4a938;
+    outline-offset: 3px;
+}
+#jointApp .joint-json-upload-name {
+    display: inline-flex;
+    flex: 1 1 130px;
+    min-width: 0;
+    max-width: 100%;
+    color: #587186;
+    font-weight: 400;
+    font-size: .82rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+#jointApp .joint-json-upload-selected {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+    #jointApp .joint-json-upload-row { gap: 7px; }
+    #jointApp .joint-json-upload-trigger { font-size: .8rem; }
+    #jointApp .joint-json-upload-name { flex-basis: 110px; font-size: .78rem; }
+}
+
 /* Completion and next-setup preparation are now automatic after archival.
    A retry is only shown by the controller if an archive actually failed. */
 #jointPanelSetups #jointMeasureNext {display:none!important;}
