@@ -143,7 +143,7 @@
     }
     function timelineMarkup(group,metric) {
         const label=metric==='rtt'?'RTT':'Residuo de offset';
-        return `<figure class="joint-rtt-figure joint-sync-timeline"><figcaption><strong>${label}</strong> · <span>Durante el ensayo</span><br><span>Amplía con rueda o pellizco. Arrastra para desplazarte y pulsa la leyenda para ocultar series.</span></figcaption><div class="joint-sync-canvas joint-sync-timeline-canvas"><canvas id="syncTimeline-${escape(group.key)}-${metric}" aria-label="Serie temporal de sincronización"></canvas></div><button type="button" class="joint-secondary" data-sync-chart-reset="${escape(group.key)}:${metric}">Restablecer zoom</button></figure>`;
+        return `<figure class="joint-rtt-figure joint-sync-timeline"><figcaption><strong>${label}</strong> · <span>Durante el ensayo</span></figcaption><div class="joint-sync-canvas joint-sync-timeline-canvas"><canvas id="syncTimeline-${escape(group.key)}-${metric}" aria-label="Serie temporal de sincronización"></canvas></div><button type="button" class="joint-secondary" data-sync-chart-reset="${escape(group.key)}:${metric}">Restablecer zoom</button></figure>`;
     }
     function makeHistogramChart(canvas,values,key,redraw=()=>renderSyncResults(s.run)) {
         const focus=s.syncView.focus[key],data=(focus?values.filter(value=>value>=focus.low&&value<=focus.high):values).filter(finite);if(!canvas||!data.length)return;
