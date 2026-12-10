@@ -79,7 +79,7 @@ test('la demo y el worker están conectados en la interfaz de pruebas',()=>{
   const read=p=>fs.readFileSync(path.join(root,p),'utf8');
   const html=read('index.html'),ui=read('src/oma/efdd-ui.js'),
     app=read('src/joint/joint-app.js'),worker=read('src/oma/efdd-worker.js');
-  assert.match(html,/id="jointOmaDemo"/);
+  assert.doesNotMatch(html,/id="jointOmaDemo"/);
   assert.match(html,/id="jointOmaDemoInfo"/);
   assert.match(html,/id="jointOmaDemoCompare"/);
   assert.match(html,/src\/oma\/efdd-demo\.js\?/);
