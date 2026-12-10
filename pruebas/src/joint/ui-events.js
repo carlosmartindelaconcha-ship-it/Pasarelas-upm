@@ -380,12 +380,12 @@
     $('jointMeasureRepeat').onclick=guard(()=>prepareAnotherRun('repeat'));
     const blockMeasurementTouch=event=>{
         if(!running())return;
-        // Mantener operativos el botón de parada y los controles compactos de ejes.
+        // Permitir detener el ensayo mientras se bloquean las demás pulsaciones.
         if(event.type==='touchmove'){
             event.preventDefault();
             return;
         }
-        if(event.target?.closest?.('#jointStop, #jointAxisLegend button'))return;
+        if(event.target?.closest?.('#jointStop'))return;
         event.preventDefault();
     };
     document.addEventListener('touchstart',blockMeasurementTouch,{capture:true,passive:false});
