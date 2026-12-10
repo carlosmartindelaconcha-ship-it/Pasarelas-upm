@@ -3271,8 +3271,8 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 .joint-guest-setup-notice > p {margin:5px 0 0;line-height:1.45;font-size:.84rem;}
 /* The active measurement point is the principal visual cue for participants. */
 .joint-guest-setup-current {
-  margin:12px 0 0;padding:16px 18px;display:flex;flex-direction:column;
-  align-items:flex-start;gap:8px;min-height:86px;
+  margin:6px 0 0;padding:8px 12px;display:flex;flex-direction:column;
+  align-items:flex-start;gap:3px;min-height:0;
   border:1px solid #c8dff2;border-radius:12px;background:#f0f7ff;
 }
 .joint-guest-setup-current strong {
@@ -3290,7 +3290,7 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 .joint-guest-setup-card > p > span {color:#678094;}
 .joint-guest-setup-card-assignments {display:flex;flex-wrap:wrap;gap:5px 9px;font-size:.73rem;color:#526c82;}
 .joint-guest-setup-card-assignments span {white-space:nowrap;}
-.joint-guest-setup-detail {margin-top:14px;padding:12px;border:1px solid #dce5ed;border-radius:12px;background:#fff;}
+.joint-guest-setup-detail {margin-top:8px;padding:12px;border:1px solid #dce5ed;border-radius:12px;background:#fff;}
 .joint-guest-setup-detail[hidden] {display:none!important;}
 .joint-guest-setup-detail-head {display:flex;justify-content:space-between;gap:8px;align-items:center;}
 .joint-guest-setup-detail-head h4 {margin:0;}

@@ -110,7 +110,18 @@
     });
     // The host is the sole source of truth for the participant's read-only
     // setup view. It only transmits plan/assignment/status metadata.
-    const setupObserver=globalThis.VWOMASetupObserver.createController({s,$,escape});
+    const setupObserver=globalThis.VWOMASetupObserver.createController({
+        s,$,escape,
+        onActivated:()=>{
+            // A new host activation should lead the participant directly to
+            // the selected setup card, without disturbing live acquisition.
+            if(running()||s.transaction||document.body?.classList?.contains('recording-lock'))return;
+            if($('jointWorkspace').hidden)return;
+            tab('Setups');
+            if(!$('jointPanelSetups').hidden)
+                revealActionTarget('jointGuestSetupSelection','start');
+        }
+    });
     function hostSetupSnapshot(){
         return globalThis.VWOMASetupObserver.snapshot(
             s,s.setupStateRevision||0,!s.setupPlan||currentValid());

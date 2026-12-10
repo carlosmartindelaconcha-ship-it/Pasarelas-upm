@@ -78,14 +78,19 @@
     }
     return true;
   }
-  function createController({s,$,escape}) {
+  function createController({s,$,escape,onActivated=()=>{}}) {
     function receive(state){
       if(s.role!=='guest'||!validSnapshot(state))return false;
       const current=s.remoteSetups;
       if(current&&state.revision<=current.revision)return false;
+      // Only a new activation (not a selection, recording status or repeated
+      // snapshot) moves the participant toward the selected setup.
+      const activated=state.valid&&Number.isInteger(state.activeIndex)&&
+        (!current||current.activeIndex!==state.activeIndex);
       // The WebRTC payload is a fresh, validated JSON object.
       s.remoteSetups=state;
       render();
+      if(activated)onActivated(state.activeIndex);
       return true;
     }
     function render() {

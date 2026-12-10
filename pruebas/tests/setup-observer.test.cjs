@@ -125,3 +125,42 @@ test('host changes send snapshots through the existing WebRTC channel',()=>{
  assert.match(html,/id="jointGuestSetupView"/);
  assert.match(html,/src\/joint\/setup-observer\.js\?/);
 });
+
+test('participant is notified only when the host activates a new setup',()=>{
+ const f=fixture(),activated=[];
+ const observer=Observer.createController({s:f.guest,$:f.$,escape,onActivated:index=>activated.push(index)});
+ assert.equal(observer.receive(Observer.snapshot(f.host,1,true)),true);
+ assert.deepEqual(activated,[],'selecting a setup does not scroll');
+ f.host.setupPlan.selectedIndex=1;
+ observer.receive(Observer.snapshot(f.host,2,true));
+ assert.deepEqual(activated,[],'selection is not activation');
+ f.host.setupPlan.activeIndex=1;
+ observer.receive(Observer.snapshot(f.host,3,true));
+ assert.deepEqual(activated,[1]);
+ f.host.setupPlan.setups[1].measuredRunId='run-1';
+ observer.receive(Observer.snapshot(f.host,4,true));
+ assert.deepEqual(activated,[1],'status updates must not scroll again');
+ assert.equal(observer.receive(Observer.snapshot(f.host,4,true)),false);
+ assert.deepEqual(activated,[1],'duplicate revisions must not scroll');
+ f.host.setupPlan.activeIndex=null;
+ observer.receive(Observer.snapshot(f.host,5,true));
+ assert.deepEqual(activated,[1]);
+ f.host.setupPlan.activeIndex=0;
+ f.host.setupPlan.selectedIndex=0;
+ observer.receive(Observer.snapshot(f.host,6,true));
+ assert.deepEqual(activated,[1,0],'next activation scrolls exactly once');
+});
+
+test('activated setups reveal the guest selection card; skip button uses no icon',()=>{
+ const app=fs.readFileSync(path.join(__dirname,'..','src','joint','joint-app.js'),'utf8');
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
+ assert.match(app,/onActivated:\(\)=>\{[\s\S]*?tab\('Setups'\);[\s\S]*?revealActionTarget\('jointGuestSetupSelection','start'\)/);
+ assert.match(app,/if\(running\(\)\|\|s\.transaction\|\|document\.body\?\.classList\?\.contains\('recording-lock'\)\)return/);
+ assert.match(html,/id="jointGuestSetupSelection" class="joint-guest-setup-panel joint-guest-setup-selection"/);
+ const skip=html.match(/<button id="jointSyncSkip"[^>]*>/)?.[0];
+ assert.ok(skip);
+ assert.doesNotMatch(skip,/data-vwoma-icon/);
+ assert.match(css,/margin:6px 0 0;padding:8px 12px/);
+ assert.match(css,/\.joint-guest-setup-current strong \{[^}]*font-size:clamp\(2rem,7vw,2\.8rem\)/s);
+});
