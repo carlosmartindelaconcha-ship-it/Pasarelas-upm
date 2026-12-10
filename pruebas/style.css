@@ -2099,7 +2099,7 @@ body.joint-measure-fixed .joint-measure-chart-heading {
     color:#284f6f;
     line-height:1.25;
 }
-body.joint-measure-fixed body.joint-measure-fixed .joint-measure-canvas {
+body.joint-measure-fixed #jointPanelMeasure .joint-measure-canvas {
     position:relative;
     flex:1 1 auto;
     width:100%;
