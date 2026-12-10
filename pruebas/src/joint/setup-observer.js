@@ -122,6 +122,7 @@
       setText('jointGuestSetupStatus',status);
       setText('jointGuestSetupMyPoint',myActive?.pointId||'—');
       const devices=new Map(remote.devices.map(d=>[d.id,d]));
+      const pointById=new Map(remote.geometry.points.map(point=>[point.id,point]));
       const states=remote.setups.map((setup,i)=>{
         if(setup.completed)return 'Completado';
         if(setup.recorded)return 'Registrado';
@@ -164,7 +165,10 @@
         const d=devices.get(a.deviceId);
         return '<div class="joint-guest-setup-device">'+
           '<strong>'+escape(d?.code||'?')+' · '+escape(d?.name||'Participante')+'</strong>'+
-          '<span>'+escape(a.pointId)+'</span></div>';
+          '<span class="joint-setup-assignment-point">'+
+            symbols.assignmentPointIcon({point:pointById.get(a.pointId),
+              status:a.deviceId===remote.masterId?'master':'slave'})+
+            '<span>'+escape(a.pointId)+'</span></span></div>';
       }).join('') || '<p>Sin móviles asignados.</p>');
     }
     return Object.freeze({receive,render});

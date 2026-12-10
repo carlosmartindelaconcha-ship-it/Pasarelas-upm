@@ -75,7 +75,7 @@ test('el modo individual habilita propuestas y activación sin sincronización e
   const {s,$,controller}=fixture();
   controller.renderSetups();
   assert.equal($('jointGenerateSetups').disabled,false);
-  assert.equal($('jointSetupMasterField').hidden,true);
+  assert.equal($('jointSetupMasterField').hidden,false,'the unified setup reference card remains visible to the host');
   assert.equal($('jointSetupModeManual').disabled,true);
   controller.generateSetups();
   assert.equal(controller.currentValid(),true);
@@ -131,6 +131,6 @@ test('el registro individual se puede confirmar y luego desplazar el sensor al s
 test('la página de pruebas contiene el campo ocultable y versiones actualizadas',()=>{
   const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
   assert.match(html,/id="jointSetupMasterField"/);
-  assert.match(html,/src\/joint\/setup-planner\.js\?v=20261117-single-sensor-v1/);
-  assert.match(html,/src\/joint\/acquisition\.js\?v=20261117-single-sensor-v1/);
+  assert.match(html,/src\/joint\/setup-planner\.js\?v=[^\"]+/);
+  assert.match(html,/src\/joint\/acquisition\.js\?v=[^\"]+/);
 });

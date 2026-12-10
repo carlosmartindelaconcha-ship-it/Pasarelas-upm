@@ -57,17 +57,21 @@ test('medir exige recepción de ambos registros antes de habilitar completado',(
     };
     const guide=createController({s,$,escape:esc,currentValid:()=>true});
     guide.renderMeasureGuide();
-    assert.equal($('jointMeasureComplete').hidden,false);
-    assert.equal($('jointMeasureComplete').disabled,true);
-    assert.equal($('jointMeasureNext').hidden,true);
+    assert.equal($('jointMeasureComplete').hidden,true,'no ordinary manual confirmation step');
+    assert.equal($('jointMeasureNext').hidden,true,'no manual prepare-next step');
+    s.autoSetupArchive={runId:s.run.id,mode:'error',error:'Saving interrupted'};
+    guide.renderMeasureGuide();
+    assert.equal($('jointMeasureComplete').hidden,false,'retry only after archival failure');
+    assert.equal($('jointMeasureComplete').disabled,true,'cannot retry without all recordings');
     s.results.set('guest',{});
     guide.renderMeasureGuide();
     assert.equal($('jointMeasureComplete').disabled,false);
+    assert.equal($('jointMeasureComplete').textContent,'Reintentar guardado');
     s.setupPlan.setups[0].completedRunId=s.run.id;
     s.setupPlan.history=[{index:1,runId:s.run.id,completed:true,finishedAt:'2026-11-14T12:00:00.000Z'}];
     guide.renderMeasureGuide();
     assert.equal($('jointMeasureComplete').hidden,true);
-    assert.equal($('jointMeasureNext').hidden,false);
+    assert.equal($('jointMeasureNext').hidden,true);
     assert.match($('jointMeasureGuideHistory').innerHTML,/Completado/);
 });
 

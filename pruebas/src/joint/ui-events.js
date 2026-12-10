@@ -6,7 +6,7 @@
     'use strict';
     function bindEvents({
         s, $, guard, open, openStandaloneTest, resetSession,
-        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured, renderMeasureGuide,
+        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured, retrySetupArchive=async()=>{}, renderMeasureGuide,
         createJointSession, openPair, pairingAction,
         invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,
@@ -372,10 +372,11 @@
     $('jointNewRun').onclick=guard(()=>prepareAnotherRun('next'));
     $('jointMeasureGoSetups').onclick=guard(()=>{tab('Setups');renderSetups();});
     $('jointMeasureComplete').onclick=guard(async()=>{
-        await confirmMeasured();
+        await retrySetupArchive();
         renderMeasureGuide();
     });
-    $('jointMeasureNext').onclick=guard(()=>prepareAnotherRun('next'));
+    // Retained as a hidden node for old DOM bindings, never a user step.
+    $('jointMeasureNext').hidden=true;
     $('jointMeasureRepeat').onclick=guard(()=>prepareAnotherRun('repeat'));
     const blockMeasurementTouch=event=>{
         if(!running())return;

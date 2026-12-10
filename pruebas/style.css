@@ -3369,3 +3369,26 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 #jointTabs :is(#jointTabResults,#jointTabCompare,#jointTabOMA)[hidden] {
   display:none!important;
 }
+
+/* One identical point symbol in the host and guest assignment cards. */
+#jointPanelSetups .joint-setup-assignment-point {
+  display:inline-flex;align-items:center;justify-content:flex-end;
+  gap:6px;white-space:nowrap;line-height:1.2;min-width:0;
+}
+#jointPanelSetups .joint-setup-assignment-icon {
+  display:block;width:29px;height:29px;min-width:29px;min-height:29px;
+  flex:0 0 29px;overflow:visible;
+}
+#jointPanelSetups .joint-setup-assignment-point > span {
+  color:#244e6f;font-weight:750;
+}
+#jointPanelSetups .joint-guest-setup-device {align-items:center;}
+#jointPanelSetups .joint-guide-device {align-items:center;}
+@media (max-width:430px) {
+  #jointPanelSetups .joint-guide-device {grid-template-columns:11px minmax(0,1fr) auto;}
+  #jointPanelSetups .joint-guide-device small {grid-column:2 / 4;}
+}
+
+/* Completion and next-setup preparation are now automatic after archival.
+   A retry is only shown by the controller if an archive actually failed. */
+#jointPanelSetups #jointMeasureNext {display:none!important;}

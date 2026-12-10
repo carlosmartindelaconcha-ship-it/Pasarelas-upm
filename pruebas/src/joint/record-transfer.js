@@ -5,7 +5,8 @@
 (function registerRecordTransfer(root) {
     'use strict';
     function createTransfer({s,MAX_SAMPLES,finite,send,renderResults,localRecord,uid,tell,
-                             crypto,TextEncoder,Uint8Array,setTimeout,clearTimeout}) {
+                             crypto,TextEncoder,Uint8Array,setTimeout,clearTimeout,
+                             onRecordReceived=()=>{}}) {
     async function hashText(text) {
         const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));return [...new Uint8Array(hash)].map(v=>v.toString(16).padStart(2,'0')).join('');
     }
@@ -121,7 +122,9 @@
                 p.completedTransfer={id:t.id,count:t.count};p.incoming=null;
                 send(p,{type:'TRANSFER_ACK',transferId:t.id,index:t.count});
                 s.transferError=null;
-                renderResults();return;
+                renderResults();
+                onRecordReceived(record);
+                return;
             }catch(error){
                 rejectTransfer(p,m,error,t.count);
                 return;

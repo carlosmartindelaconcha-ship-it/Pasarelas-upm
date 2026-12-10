@@ -624,6 +624,9 @@
         s.sensor=false;s.sensorEnabled=false;s.sensorSource='';
     }
     /* Browser presentation stays here; acquisition only invokes these hooks. */
+    // Assigned after the export and storage services have been initialized.
+    // The acquisition finish callback always fires before/after record transfers.
+    let tryAutoArchive=()=>Promise.resolve(false);
     const acquisitionUi={
         enterRecording:()=>{
             $('jointDurationLabel').textContent='Inicio en';
@@ -658,7 +661,10 @@
             tab(s.role==='guest'||planned?'Setups':'Results');
             renderPlan();renderDevices();renderSetups();renderMeasureGuide();
             if(s.role==='host')renderResults();
-            if(planned)tell('Ensayo terminado. Comprueba que se reciban todos los registros; después confirma el setup.');
+            if(planned){
+                tell('Ensayo terminado. Guardando automáticamente cuando lleguen los registros de todos los móviles.');
+                void tryAutoArchive();
+            }
         }
     };
     const {appendSample,startDuringSync,stopDuringSync,requestWake,releaseWake,
@@ -693,7 +699,8 @@
     const {sendRecord,handleTransferMessage} = globalThis.VWOMARecordTransfer.createTransfer({
         s,MAX_SAMPLES,finite,send:(...args)=>send(...args),
         renderResults:(...args)=>renderResults(...args),
-        localRecord,uid,tell,crypto,TextEncoder,Uint8Array,setTimeout,clearTimeout
+        localRecord,uid,tell,crypto,TextEncoder,Uint8Array,setTimeout,clearTimeout,
+        onRecordReceived:()=>{void tryAutoArchive();}
     });
 
     /* UI rendering of results, clock diagnostics, and cross-device charts. */
@@ -881,7 +888,7 @@
         delete root.dataset.jointRole;
         releaseWake();
         for(const chart of s.compareCharts||[])chart.destroy();s.compareCharts=[];
-        s.oma=null;s.role=null;s.session=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};s.run=null;s.results.clear();s.compareExport=null;s.pending=null;s.transaction=null;s.syncLog=[];s.recent=[];s.rateTimes=[];s.preview=[];s.planView=null;s.planPan=null;s.planPinch=null;s.planFilter='support';s.planPointers.clear();
+        s.oma=null;s.role=null;s.session=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.autoSetupArchive=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};s.run=null;s.results.clear();s.compareExport=null;s.pending=null;s.transaction=null;s.syncLog=[];s.recent=[];s.rateTimes=[];s.preview=[];s.planView=null;s.planPan=null;s.planPinch=null;s.planFilter='support';s.planPointers.clear();
         s.calibration={map:{},active:null,complete:false,guidePhase:'idle'};s.syncCalibration={phase:'idle',accepted:false,gesture:null,results:{},models:{},correctionMs:0};$('jointCalibration').hidden=true;$('jointCalibrationOverride').hidden=true;
         s.syncModel={offset:0,drift:0,reference:0,rtt:null,count:0,updated:0};s.id=uid();
         root.hidden=true;$('jointLanding').hidden=false;$('jointWorkspace').hidden=true;
@@ -898,7 +905,7 @@
     }
     function createJointSession() {
         open();s.id=uid();s.role='host';s.name='Maestro';s.session=uid();
-        s.oma=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};
+        s.oma=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.autoSetupArchive=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};
         try{const stored=localStorage.getItem('upm-joint-plan-vwoma-preview-v1');if(stored)s.plan=checkPlan(JSON.parse(stored));}catch(e){tell('No se pudo recuperar el plano anterior.',true);}
         if(!s.plan.points.length)s.plan.points=[
             {id:'P1',name:'P1',x:s.plan.length/2,y:s.plan.width/2,axis:'z',angle:0,kind:'sensor',device:s.id},
@@ -914,27 +921,32 @@
         s.selected=s.plan.points.find(p=>p.kind==='support')?.id||null;
         workspace();tell('Define el plano con sensores, apoyos y puntos de interpolación.');
     }
-    async function confirmAndArchiveSetup(){
-        requireHostEdit();
-        const plan=s.setupPlan,run=s.run;
-        if(!plan||plan.activeIndex===null||!run?.finished||run.state!=='finished')throw Error('Termina primero un ensayo válido para confirmar el setup.');
-        const setup=plan.setups[plan.activeIndex];
-        if(!setup||setup.measuredRunId!==run.id||run.setup?.index!==setup.index)throw Error('El ensayo no corresponde al setup activo.');
-        const snapshot=buildSessionExport();
-        if(!snapshot.complete||!snapshot.records.length||snapshot.records.some(r=>!r.samples?.length))throw Error('Faltan registros o muestras. Comprueba la transferencia en Resultados.');
-        snapshot.savedAt=new Date().toISOString();
-        await saveCampaignSetup(snapshot);
-        confirmMeasured();
-        if(confirm('Setup '+setup.index+' guardado en este navegador. ¿Descargar también su JSON?'))download('setup_'+setup.index+'_'+run.id+'.json',snapshot);
-        if(plan.setups.every(item=>!!item.completedRunId)){
-            const available=await storedCampaignSetups();
-            const selected=plan.setups.map(item=>available.find(entry=>entry.session===s.session&&entry.runId===item.completedRunId));
-            if(selected.every(Boolean)){
-                const campaign={schema:'vwoma-oma-campaign-v1',session:s.session,created:new Date().toISOString(),setups:selected};
-                if(confirm('Campaña completada. ¿Descargar un JSON con todos los setups?'))download('campana_oma_'+s.session+'.json',campaign);
-            }else tell('Faltan setups en el almacenamiento local; conserva los JSON individuales.',true);
+    // The setup is automatically verified, archived and exported once the
+    // host's local record and all assigned participants' records are present.
+    // Keep retry behind the existing control only if verification/storage fails.
+    const autoArchive=globalThis.VWOMASetupAutoArchive.createController({
+        s,buildSessionExport,saveCampaignSetup,storedCampaignSetups,confirmMeasured,
+        download,tell,
+        onStateChange:()=>{
+            if(!$('jointPanelSetups').hidden)renderMeasureGuide();
+        },
+        advance:()=>{
+            // All required records have been durably archived. Ready the next
+            // setup without starting or activating anything automatically.
+            s.run=null;s.results.clear();s.setupRepeatArmedIndex=null;
+            s.setupPlan.activeIndex=null;
+            for(const point of s.plan.points)
+                if((point.kind||'sensor')==='sensor')point.device=null;
+            $('jointProgress').value=0;
+            $('jointMeasureState').textContent='Preparando dispositivos';
+            $('jointRunTime').textContent='00:00.0';
+            $('jointDurationLabel').textContent='Duración';
+            savePlan();renderPlan();renderDevices();renderSetups();renderMeasureGuide();
+            tab('Setups');publishSetupState();
         }
-    }
+    });
+    tryAutoArchive=force=>autoArchive.archive(force);
+    async function confirmAndArchiveSetup(){return tryAutoArchive(true);}
     async function importSyncSetup(file){
         if(!file)return;
         if(file.size>150000000)throw Error('El JSON supera 150 MB.');
@@ -963,7 +975,7 @@
     }));
     globalThis.VWOMAUIEvents.bindEvents({
         s, $, guard, open, openStandaloneTest, resetSession,
-        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured:confirmAndArchiveSetup, renderMeasureGuide,
+        tab, renderResults, renderOMA, bindOmaEvents, renderSyncCalibration, renderSetups, generateSetups, createManualSetup, setSetupMode, editSelectedSetup, selectSetup, applySetup, repeatSetup, confirmMeasured:confirmAndArchiveSetup, retrySetupArchive:force=>tryAutoArchive(true), renderMeasureGuide,
         createJointSession, openPair, pairingAction,
         invite, retryPair, stopScan, scanCode,
         createGuestAnswer, requireHostEdit, checkPlan, savePlan, tell, addPoint,

@@ -46,6 +46,15 @@
       '<circle cx="0" cy="-1" r="1.25" fill="#ffffff"/>'+
       '</g>';
   }
+  // Assignment labels reuse the exact same oriented smartphone symbol as
+  // the plan. It conveys the axis direction and the host/participant color.
+  function assignmentPointIcon({point=null,status='slave'}={}) {
+    const role=status==='master'?'master':'slave';
+    return '<svg class="joint-setup-assignment-icon" viewBox="-32 -32 64 64"'+
+      ' role="img" aria-label="'+(role==='master'?'Maestro':'Participante')+
+      ' · punto '+escape(point?.id||'')+'">'+
+      phone({status:role,angle:point?.angle||0})+'</svg>';
+  }
   // Reuse the very same SVG geometry in the plan and the legend.
   function supportMarker({x=0,y=0}={}){
     return '<g transform="translate('+finite(x)+' '+finite(y)+')">'+
@@ -112,7 +121,7 @@
       '</svg>';
     return svg;
   }
-  const api=Object.freeze({COLORS,measuredPoints,statusFor,phone,planSvg,supportMarker,legendMarkup});
+  const api=Object.freeze({COLORS,measuredPoints,statusFor,phone,assignmentPointIcon,planSvg,supportMarker,legendMarkup});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.VWOMASetupSymbols=api;
 })(globalThis);

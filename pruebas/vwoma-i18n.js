@@ -792,6 +792,20 @@
   for (const [source, values] of Object.entries(setupReactivationTranslations))
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
 
+
+  // Setup observation and automatic storage messages.
+  const setupAutoTexts={
+    'Móviles y puntos asignados':['Assigned phones and points','Téléphones et points attribués','Telefoni e punti assegnati','Zugeordnete Smartphones und Messpunkte','Telemóveis e pontos atribuídos'],
+    'Reintentar guardado':['Retry saving','Réessayer l’enregistrement','Riprova il salvataggio','Speichern erneut versuchen','Tentar guardar novamente'],
+    'Guardado pendiente':['Saving pending','Enregistrement en attente','Salvataggio in sospeso','Speichern ausstehend','Gravação pendente'],
+    'No se pudo completar el guardado automático. Puedes reintentarlo sin perder los registros.':['Automatic saving could not be completed. Retry without losing the recordings.','Enregistrement automatique échoué. Réessayez sans perdre les mesures.','Salvataggio automatico fallito. Riprova senza perdere le registrazioni.','Automatisches Speichern fehlgeschlagen. Erneut versuchen, ohne Messdaten zu verlieren.','Não foi possível concluir a gravação automática. Tente novamente sem perder os registos.'],
+    'Todos los registros recibidos. Guardando y completando el setup automáticamente.':['All recordings received. Automatically saving and completing the setup.','Tous les enregistrements reçus. Enregistrement et clôture automatiques du setup.','Tutte le registrazioni ricevute. Salvataggio e completamento automatici del setup.','Alle Messdaten empfangen. Setup wird automatisch gespeichert und abgeschlossen.','Todos os registos recebidos. A guardar e concluir automaticamente o setup.'],
+    'Reintentar el guardado verificado del setup, conservando los registros.':['Retry verified setup saving while keeping the recordings.','Réessayer l’enregistrement vérifié du setup en conservant les mesures.','Riprova il salvataggio verificato del setup conservando le registrazioni.','Überprüftes Speichern erneut versuchen; Messdaten bleiben erhalten.','Repetir a gravação verificada do setup, conservando os registos.'],
+    'Ensayo terminado. Guardando automáticamente cuando lleguen los registros de todos los móviles.':['Test finished. Automatic saving starts when all phone recordings arrive.','Essai terminé. Enregistrement automatique après réception des mesures de tous les téléphones.','Prova terminata. Salvataggio automatico alla ricezione di tutte le registrazioni.','Messung beendet. Automatisches Speichern nach Erhalt aller Smartphone-Daten.','Ensaio terminado. A gravação automática começa quando chegarem os registos de todos os telemóveis.']
+  };
+  for (const [source,values] of Object.entries(setupAutoTexts))
+    translations[source]=Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
+
   const originalNodes = new WeakMap();
   const originalAttributes = new WeakMap();
   const chartFields = new WeakMap();
@@ -822,6 +836,30 @@
     if (record && typeof record[language] === 'string') return record[language];
     const syncTranslation = translatePhysicalSync(phrase,language);
     if (syncTranslation !== null) return syncTranslation;
+
+
+    const waitingSetup = /^Esperando los registros de (\d+) móvil\(es\) para guardar el setup automáticamente\.$/.exec(phrase);
+    if(waitingSetup){
+      const format={
+        en:'Waiting for recordings from {n} phone(s) before automatically saving the setup.',
+        fr:'En attente des enregistrements de {n} téléphone(s) avant de sauvegarder automatiquement le setup.',
+        it:'In attesa delle registrazioni di {n} telefono/i per salvare automaticamente il setup.',
+        de:'Warten auf Messdaten von {n} Smartphone(s), bevor das Setup automatisch gespeichert wird.',
+        pt:'À espera dos registos de {n} telemóvel(eis) para guardar automaticamente o setup.'
+      };
+      return format[language].replace('{n}',waitingSetup[1]);
+    }
+    const archivedSetup = /^Setup (\d+) guardado y completado\. Descarga JSON solicitada; siguiente setup seleccionado\.$/.exec(phrase);
+    if(archivedSetup){
+      const format={
+        en:'Setup {n} saved and completed. JSON download requested; next setup selected.',
+        fr:'Setup {n} enregistré et terminé. Téléchargement JSON demandé ; setup suivant sélectionné.',
+        it:'Setup {n} salvato e completato. Download JSON richiesto; setup successivo selezionato.',
+        de:'Setup {n} gespeichert und abgeschlossen. JSON-Download angefordert; nächstes Setup ausgewählt.',
+        pt:'Setup {n} guardado e concluído. Transferência do JSON solicitada; setup seguinte selecionado.'
+      };
+      return format[language].replace('{n}',archivedSetup[1]);
+    }
 
     // Variable-length messages emitted by the acquisition and pairing logic.
     let match = /^(\d+) fotografías añadidas$/.exec(phrase);

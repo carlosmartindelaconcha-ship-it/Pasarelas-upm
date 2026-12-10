@@ -64,11 +64,15 @@
             state = 'Completado';
             description = 'Registro confirmado. Este setup no se puede activar de nuevo; para repetirlo utiliza la acción específica.';
         } else if (setup && recorded) {
-            state = 'Registro finalizado';
-            description = currentRecorded ?
-                (missing.length ?
-                    'Faltan ' + missing.length + ' registro(s) de móvil por recibir antes de confirmar.' :
-                    'Comprueba los resultados y marca el setup como completado.') :
+            const archive=s.autoSetupArchive;
+            const autoFailed=currentRecorded&&archive?.runId===run?.id&&archive.mode==='error';
+            state=autoFailed?'Guardado pendiente':'Registro finalizado';
+            description=currentRecorded?
+                (autoFailed?
+                    'No se pudo completar el guardado automático. Puedes reintentarlo sin perder los registros.':
+                    missing.length?
+                      'Esperando los registros de '+missing.length+' móvil(es) para guardar el setup automáticamente.':
+                      'Todos los registros recibidos. Guardando y completando el setup automáticamente.') :
                 'Este setup tiene una medición registrada. Para repetirla utiliza «Repetir este setup».';
         } else if (setup && (activeIndex === null || index !== activeIndex)) {
             state = 'Pendiente de activar';
@@ -133,7 +137,9 @@
             const rows = model.devices.map(d =>
                 '<li class="joint-guide-device"><span class="joint-guide-dot '+(d.master?'master':'slave')+'"></span>'+
                 '<strong>'+escape(d.code)+' · '+escape(d.name)+'</strong>'+
-                '<span>'+escape(d.pointId)+'</span>'+
+                '<span class="joint-setup-assignment-point">'+
+                    symbols.assignmentPointIcon({point:d.point,status:d.master?'master':'slave'})+
+                    '<span>'+escape(d.pointId)+'</span></span>'+
                 '<small class="'+(d.ready?'ready':'pending')+'">'+(d.ready?'Listo':d.online?'Revisar activación y calibración del sensor':'Desconectado')+'</small></li>'
             ).join('');
             html('jointMeasureGuideDevices', rows ||
@@ -162,14 +168,15 @@
             const completed = Boolean(model.completed);
             const complete = $('jointMeasureComplete'), next = $('jointMeasureNext'),
                 repeat = $('jointMeasureRepeat'), setups = $('jointMeasureGoSetups');
-            complete.hidden = !finished || !model.currentRecorded || completed;
-            complete.disabled = model.missing.length > 0;
-            complete.title = model.missing.length ?
-                'Espera a recibir los registros de todos los móviles.' : 'Confirmar la campaña de este setup';
-            next.hidden = !finished || !model.currentRecorded || !completed;
-            next.textContent = model.setupPlan?.setups?.some(setup =>
-                !setup.completedRunId || setup.completedRunId !== setup.measuredRunId) ?
-                'Preparar siguiente setup' : 'Preparar otro ensayo';
+            // No manual completion/next-step action in the normal flow.
+            // Show a guarded retry only if automatic archival actually failed.
+            const failed=s.autoSetupArchive?.mode==='error'&&
+                s.autoSetupArchive.runId===model.run?.id;
+            complete.hidden = !finished || !model.currentRecorded || completed || !failed;
+            complete.disabled = model.missing.length>0;
+            complete.textContent='Reintentar guardado';
+            complete.title = 'Reintentar el guardado verificado del setup, conservando los registros.';
+            next.hidden = true;
             // The explicit repeat action must remain available when an old
             // confirmed setup is selected after preparing the next test.
             repeat.hidden = !model.host || !model.setup?.measuredRunId ||
