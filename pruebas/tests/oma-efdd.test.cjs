@@ -113,15 +113,24 @@ test('los argumentos físicos inválidos y archivos incoherentes se rechazan',()
   assert.throws(()=>EFDD.estimate(fdd,0,0),/Elige un pico/);
   assert.throws(()=>EFDD.estimate(fdd,2.3,0,{bandMin:5,bandMax:1}),/Banda manual/);
 });
-test('la nueva pestaña está integrada antes del coordinador y dispone de todas las acciones',()=>{
+test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz simplificada',()=>{
   const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const nav=fs.readFileSync(path.join(root,'src/joint/tab-navigation.js'),'utf8');
   const app=fs.readFileSync(path.join(root,'src/joint/joint-app.js'),'utf8');
   const ui=fs.readFileSync(path.join(root,'src/joint/ui-events.js'),'utf8');
-  for(const id of ['jointTabOMA','jointPanelOMA','jointOmaFiles','jointOmaSingular',
-    'jointOmaAddPeak','jointOmaModeDetail','jointOmaDecay','jointOmaShape',
-    'jointOmaLoadCampaign','jointOmaExportJSON','jointOmaExportCSV'])
+  for(const id of ['jointTabOMA','jointPanelOMA','jointOmaTitle','jointOmaFiles',
+    'jointOmaAxis','jointOmaMaximum','jointOmaFFT','jointOmaAnalyze',
+    'jointOmaSingular','jointOmaChoosePeak','jointOmaModeDetail',
+    'jointOmaDecay','jointOmaShape','jointOmaExportJSON','jointOmaExportCSV'])
     assert.match(html,new RegExp('id="'+id+'"'));
+  for(const id of ['jointOmaCurrent','jointOmaLoadCampaign','jointOmaDemo','jointOmaClear','jointOmaSource'])
+    assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
+  assert.match(html,/class="joint-oma-section joint-oma-intro"/);
+  assert.match(html,/Operational Modal Analysis<\/h3>/);
+  assert.match(html,/Enhanced Frequency Domain Decomposition<\/h4>/);
+  assert.match(html,/joint-oma-spectrum-icon/);
+  assert.doesNotMatch(html,/Welch con cinco ventanas de Hann/);
+  assert.doesNotMatch(html,/No hay archivos cargados/);
   const coreIndex=html.indexOf('src/oma/efdd-core.js?'),
     uiIndex=html.indexOf('src/oma/efdd-ui.js?'),appIndex=html.indexOf('src/joint/joint-app.js?');
   assert.ok(coreIndex>0&&coreIndex<uiIndex&&uiIndex<appIndex);
