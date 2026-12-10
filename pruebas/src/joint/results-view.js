@@ -92,6 +92,21 @@
         for(const axis of ['X','Y','Z'])$('jointCompareAxis'+axis).hidden=!s.compareCharts?.length||axis!==selected;
         s.compareCharts?.find(chart=>chart.canvas?.id==='jointCompareCanvas'+selected)?.resize?.();
     }
+    function resetComparisonZoom(axis) {
+        const chart=s.compareCharts?.find(item=>item.canvas?.id==='jointCompareCanvas'+axis);
+        if(!chart)return;
+        // The zoom plugin restores its internal state; explicitly restore the
+        // initial axis bounds too, because pan callbacks also mutate scales.
+        if(typeof chart.resetZoom==='function')chart.resetZoom('none');
+        const limits=chart.options.plugins?.zoom?.limits;
+        if(limits?.x&&limits?.y){
+            chart.options.scales.x.min=limits.x.min;
+            chart.options.scales.x.max=limits.x.max;
+            chart.options.scales.y.min=limits.y.min;
+            chart.options.scales.y.max=limits.y.max;
+        }
+        chart.update('none');
+    }
     function bindSetupData(importFile) {
         $('jointSetupDataPicker').onchange=event=>{
             selectSetup(event.target.value);
@@ -99,6 +114,10 @@
         };
         $('jointCompareAxis').onchange=showComparisonAxis;
         $('jointCompareView').onchange=renderComparison;
+        for(const axis of ['X','Y','Z']){
+            const button=$('jointPanelResults').querySelector('[data-joint-compare-reset="'+axis+'"]');
+            if(button)button.onclick=()=>resetComparisonZoom(axis);
+        }
         $('jointSyncMetric').onchange=renderSetupSynchronization;
         $('jointSyncDevice').onchange=renderSetupSynchronization;
         $('jointImportSession').onchange=importFile;
