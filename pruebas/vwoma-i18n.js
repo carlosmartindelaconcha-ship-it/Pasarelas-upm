@@ -28,6 +28,8 @@
   // Remaining labels and live messages used by the acquisition, setup and OMA screens.
   // Values are ordered en, fr, it, de, pt; technical symbols and measurements stay intact.
   const runtimeTranslations = {
+    // Host action in the setup card: open the acquisition instrument.
+    'Medir setup': ['Measure setup','Mesurer le setup','Misura setup','Setup messen','Medir setup'],
     'Número de setups': ['Number of setups','Nombre de configurations','Numero di setup','Anzahl der Setups','Número de configurações'],
     'Set ups generados': ['Generated setups','Configurations générées','Setup generati','Generierte Setups','Configurações geradas'],
     "Setups no válidos para OMA multipunto.": ["Setups not valid for multi-point OMA.","Configurations non valides pour l’OMA multipoint.","Setup non validi per l’OMA multipunto.","Setups für Mehrpunkt-OMA ungeeignet.","Setups não válidos para OMA multiponto."],

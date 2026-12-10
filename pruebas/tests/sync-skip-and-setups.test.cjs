@@ -153,3 +153,30 @@ test('skip button, explanation and completion status are translated in all langu
     for(const source of phrases)assert.notEqual(api.t(source),source,language+': '+source);
   }
 });
+
+
+// The setup measurement action has a stable DOM id; only its localized
+// label changes and must translate without changing click behavior.
+test('host setup card uses Medir setup with complete translations',()=>{
+  const html=read('index.html');
+  assert.match(html,/<button id="jointSetupToMeasure"[^>]*>Medir setup<\/button>/);
+  assert.doesNotMatch(html,/<button id="jointSetupToMeasure"[^>]*>Abrir instrumento<\/button>/);
+  const events=read('src/joint/ui-events.js');
+  assert.match(events,/\$\('jointSetupToMeasure'\)\.onclick=guard\(\(\)=>\{/);
+  const document={
+    readyState:'loading',addEventListener(){},documentElement:{lang:'es'},
+    dispatchEvent(){},head:null,body:null
+  };
+  const window={localStorage:{getItem(){return 'es';},setItem(){}}};
+  vm.runInNewContext(read('vwoma-i18n.js'),{
+    document,window,navigator:{languages:['es']},CustomEvent:class CustomEvent{}
+  });
+  const expected={
+    en:'Measure setup',fr:'Mesurer le setup',it:'Misura setup',
+    de:'Setup messen',pt:'Medir setup'
+  };
+  for(const [language,label] of Object.entries(expected)){
+    window.VWOMAi18n.setLanguage(language,{save:false});
+    assert.equal(window.VWOMAi18n.t('Medir setup'),label,language);
+  }
+});
