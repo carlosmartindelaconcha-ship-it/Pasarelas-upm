@@ -113,6 +113,23 @@ test('los argumentos físicos inválidos y archivos incoherentes se rechazan',()
   assert.throws(()=>EFDD.estimate(fdd,0,0),/Elige un pico/);
   assert.throws(()=>EFDD.estimate(fdd,2.3,0,{bandMin:5,bandMax:1}),/Banda manual/);
 });
+test('OMA muestra tres tarjetas independientes sin contenedor blanco exterior',()=>{
+  const root=path.resolve(__dirname,'..');
+  const read=p=>fs.readFileSync(path.join(root,p),'utf8');
+  const html=read('index.html'),style=read('style.css');
+  const nav=read('src/joint/tab-navigation.js');
+  assert.match(html,/<h4>1\. Seleccionar datos<\/h4>/);
+  assert.match(html,/<h4>2\. Calcular FDD<\/h4>/);
+  assert.match(nav,/classList\.toggle\('joint-oma-active',name==='OMA'\)/);
+  assert.match(style,/#jointApp\.joint-oma-active\s*\{/);
+  assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*\{/);
+  assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*>\s*#jointPanelOMA\s*\{/);
+  assert.match(style,/background:\s*transparent\s*!important/);
+  assert.match(style,/#jointApp\.joint-oma-active\s+\.joint-oma-file\s*\{/);
+  assert.match(html,/style\.css\?v=20261210-oma-no-nesting-v3/);
+  assert.match(html,/tab-navigation\.js\?v=20261210-oma-explicit-state-v2/);
+});
+
 test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz simplificada',()=>{
   const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
   const nav=fs.readFileSync(path.join(root,'src/joint/tab-navigation.js'),'utf8');
