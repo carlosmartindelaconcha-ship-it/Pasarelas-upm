@@ -2919,6 +2919,42 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   color: var(--vwoma-navy,#071d54);
   margin: 0 0 12px;
 }
+/* OMA introduction and spectrum action: keep the existing singular-value chart untouched. */
+#jointApp #jointPanelOMA .joint-oma-intro h3 {
+  margin: 0 0 7px;
+  color: var(--vwoma-navy,#071d54);
+  font-size: clamp(1.14rem,2.7vw,1.42rem);
+  line-height: 1.25;
+}
+#jointApp #jointPanelOMA .joint-oma-intro h4 {
+  margin: 0 0 12px;
+  color: #295679;
+  font-size: clamp(.95rem,2.2vw,1.12rem);
+  font-weight: 650;
+  line-height: 1.3;
+}
+#jointApp #jointPanelOMA .joint-oma-intro p {
+  margin: 0;
+  color: #475f75;
+  line-height: 1.5;
+}
+#jointApp #jointPanelOMA #jointOmaAnalyze {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+#jointApp #jointPanelOMA #jointOmaAnalyze .joint-oma-spectrum-icon {
+  display: block;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+}
+#jointApp #jointPanelOMA #jointOmaStatus:empty,
+#jointApp #jointPanelOMA #jointOmaMetrics:empty,
+#jointApp #jointPanelOMA #jointOmaWarnings:empty {
+  display: none;
+}
 #jointApp #jointPanelOMA .joint-oma-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,185px),1fr));
