@@ -906,7 +906,7 @@
             animation:false,
             events:['click'],
             parsing:false,
-            plugins:{legend:{display:true,position:'top',align:'end',onClick:toggleJointAxis,labels:{boxWidth:28,font:{size:12}}}},
+            plugins:{legend:{display:true,position:'top',align:'end',onClick:toggleJointAxis,labels:{boxWidth:28,padding:14,font:{size:12}}}},
             scales:{x:{type:'linear',grid:{color:'rgba(0,0,0,.08)'}},y:{grid:{color:'rgba(0,0,0,.08)'}}}
         };
         const datasets=()=>[
