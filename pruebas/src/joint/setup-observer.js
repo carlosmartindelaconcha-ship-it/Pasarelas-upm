@@ -136,7 +136,8 @@
           return '<span>'+escape(device?.code||'?')+' · '+escape(a.pointId)+'</span>';
         }).join('');
         return '<article class="joint-guest-setup-card'+(i===focused?' is-current':'')+
-          (i===active?' is-active':'')+'"'+(i===focused?' aria-current="true"':'')+'>'+
+          (i===active?' is-active':'')+(setup.completed?' is-completed':'')+
+          '"'+(i===focused?' aria-current="true"':'')+'>'+
           '<div class="joint-guest-setup-card-head"><strong>Setup '+(i+1)+'</strong><span>'+
           escape(states[i])+'</span></div>'+
           '<p><span>Tu punto:</span> <strong>'+escape(local?.pointId||'En espera')+'</strong></p>'+
@@ -145,6 +146,7 @@
       setHtml('jointGuestSetupList',cards);
       const focus=remote.setups[focused];
       $('jointGuestSetupDetail').hidden=!focus;
+      $('jointGuestSetupDetail').classList?.toggle('is-completed',Boolean(focus?.completed));
       if(!focus)return;
       setText('jointGuestSetupFocus','Setup '+(focused+1));
       setText('jointGuestSetupFocusStatus',states[focused]);

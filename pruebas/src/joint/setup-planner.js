@@ -398,6 +398,7 @@
       if(picker.value!==String(index))picker.value=String(index);
       picker.disabled=!!running()||!!s.transaction;
       list.hidden=!selected;
+      list.classList?.toggle('is-completed',Boolean(selected?.completedRunId));
       const assignments=(selected?.assignments||[]).map(entry=>{
         const dev=devices.get(entry.deviceId),p=points.get(entry.pointId);
         return '<span class="joint-setup-assignment"><span><strong>'+escape(dev?.code||'?')+'</strong> · '+escape(p?.id||'?')+

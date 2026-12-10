@@ -4,7 +4,7 @@
 (function registerTabNavigation(root) {
   'use strict';
   const NAMES=Object.freeze(['Plan','Devices','Sync','Setups','Measure','Results','Compare','OMA']);
-  function createNavigation({$,window,raf,renderComparison,onMeasureVisible=()=>{},isRecording=()=>false,onChange=()=>{}}) {
+  function createNavigation({$,window,raf,renderComparison,onMeasureVisible=()=>{},isRecording=()=>false,isAllowed=()=>true,onChange=()=>{}}) {
     let current=null;
     const shell=$('jointNavShell'),sentinel=$('jointNavSentinel');
     // IntersectionObserver solo activa el fondo que forma parte de la barra
@@ -52,6 +52,9 @@
       window.addEventListener('resize',observeSticky,{passive:true});
     function tab(name,options={}) {
       if(!NAMES.includes(name))throw Error('Pestaña desconocida: '+name);
+      // The participant never opens owner-only analytics, even via a direct
+      // programmatic tab() call or a hidden button's event handler.
+      if(!isAllowed(name))return false;
       if(current===name)return false; // Never reflow active content on repeat calls.
       // Do not abandon the instrument while an acquisition is pending or running.
       if(current==='Measure'&&name!=='Measure'&&isRecording())return false;

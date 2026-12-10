@@ -44,6 +44,7 @@
         renderComparison:()=>renderComparison(),
         onMeasureVisible:()=>{s.jointCharts.time?.resize();s.jointCharts.spectrum?.resize();renderMeasureGuide();},
         isRecording:()=>!!running()||!!s.transaction||document.body?.classList?.contains('recording-lock')||false,
+        isAllowed:name=>s.role!=='guest'||!['Results','Compare','OMA'].includes(name),
         onChange:(name)=>{
             const measure=name==='Measure';
             document.body.classList.toggle('joint-measure-fixed',measure);
@@ -82,6 +83,15 @@
         $('jointLanding').hidden=true; $('jointWorkspace').hidden=false;
         $('jointExit').hidden=true;
         root.dataset.jointRole=s.role;
+        // The participant only needs Plan / Devices / Sync / Setups.
+        // Set the DOM role and [hidden] independently of the CSS safeguard.
+        const guest=s.role==='guest';
+        for(const name of ['Results','Compare','OMA']){
+            const button=$('jointTab'+name);
+            button.hidden=guest;
+            button.disabled=guest;
+            button.setAttribute('aria-hidden',String(guest));
+        }
         $('jointRole').textContent=s.role==='host'?'Maestro':'Participante';
         $('jointPair').hidden=s.role!=='host'; $('jointSessionLabel').textContent=s.session.slice(0,8);
         $('jointDeviceName').value=s.name;
@@ -216,7 +226,8 @@
         $('jointStartLabel').textContent='Iniciar medida';
         $('jointStop').hidden=!measuring;
         for(const b of document.querySelectorAll('#jointTabs [data-joint-tab]'))
-            b.disabled=measuring&&b.dataset.jointTab!=='Measure';
+            b.disabled=(s.role==='guest'&&['Results','Compare','OMA'].includes(b.dataset.jointTab))||
+                (measuring&&b.dataset.jointTab!=='Measure');
         document.body.classList.toggle('joint-measuring',$('jointPanelMeasure').hidden===false&&measuring);
         $('jointSoloHint').hidden=s.role!=='host'||hasParticipants;
         $('jointDuration').disabled=s.role!=='host'||!!running()||!!s.transaction;
@@ -638,8 +649,11 @@
         finished:()=>{
             markMeasured();
             const planned=s.role==='host'&&!!s.setupPlan;
-            tab(planned?'Setups':'Results');
-            renderPlan();renderDevices();renderSetups();renderMeasureGuide();renderResults();
+            // Guests always return to their read-only campaign. Only the
+            // host can review Results / Compare / OMA after acquisition.
+            tab(s.role==='guest'||planned?'Setups':'Results');
+            renderPlan();renderDevices();renderSetups();renderMeasureGuide();
+            if(s.role==='host')renderResults();
             if(planned)tell('Ensayo terminado. Comprueba que se reciban todos los registros; después confirma el setup.');
         }
     };

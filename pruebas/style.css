@@ -3308,3 +3308,64 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
 #jointPhysicalSync #jointSyncSkipHelp[hidden] {display:none!important;}
 #jointPhysicalSync #jointSyncSkip {margin:9px 0 0;max-width:100%;min-height:39px;}
 #jointPhysicalSync #jointSyncSkipHelp {margin:7px 0 14px;line-height:1.45;font-size:.79rem;}
+
+/* Participant's legend belongs to the figure, with the same SVG markers and
+   actual sizes as the host's setup map legend. Without these SVG dimensions
+   Chrome Android can show the legend words but not the phone icons. */
+#jointGuestSetupDetail .joint-guest-setup-figure {
+  border:1px solid #dfe8ef;border-radius:10px;overflow:hidden;
+  background:#fafcfd;margin:10px 0 13px;
+}
+#jointGuestSetupDetail .joint-guest-setup-map {border:0;border-radius:0;}
+#jointGuestSetupLegend.joint-setup-legend {
+  box-sizing:border-box;display:flex;flex-wrap:wrap;
+  align-items:center;gap:6px 12px;padding:8px 11px 10px;
+  border-top:1px solid #e3ebf2;background:#fff;margin:0;
+}
+#jointGuestSetupLegend .joint-setup-legend-entry {
+  display:inline-flex;align-items:center;gap:5px;
+  min-height:30px;white-space:nowrap;line-height:1.2;
+  color:#547089;font-size:.73rem;font-weight:600;
+}
+#jointGuestSetupLegend .joint-setup-legend-icon {
+  display:block;width:27px;height:30px;flex:0 0 27px;
+  min-width:27px;min-height:30px;overflow:visible;
+}
+#jointGuestSetupLegend .joint-setup-legend-entry > span {display:inline-block;}
+/* Green is reserved for confirmation by the host, never merely a finished
+   measurement or a selected/activated setup. It takes precedence over blue. */
+#jointGuestSetupList .joint-guest-setup-card.is-completed {
+  background:#e9f7ee;border-color:#a6d9ba;box-shadow:none;
+}
+#jointGuestSetupList .joint-guest-setup-card.is-completed.is-current {
+  box-shadow:inset 3px 0 #16824e;
+}
+#jointGuestSetupList .joint-guest-setup-card.is-completed .joint-guest-setup-card-head > span,
+#jointGuestSetupList .joint-guest-setup-card.is-completed .joint-guest-setup-card-head > strong {
+  color:#176644;
+}
+#jointGuestSetupDetail.is-completed {
+  background:#e9f7ee;border-color:#a6d9ba;
+}
+#jointGuestSetupDetail.is-completed .joint-guest-setup-detail-head > span {color:#176644;}
+#jointPanelSetups #jointMeasureSetupGuide.joint-measure-guide.is-completed {
+  background:#e9f7ee;border-color:#9bd2ae;
+}
+#jointPanelSetups #jointMeasureSetupGuide.is-completed .joint-guide-state {
+  color:#176644;background:#d6efdf;border-color:#a2d4b4;
+}
+#jointPanelSetups #jointMeasureSetupGuide.is-completed .joint-guide-device {
+  background:#f6fcf8;border-color:#cfe9d9;
+}
+#jointPanelSetups #jointSetupList.joint-setup-picker.is-completed {
+  background:#e9f7ee;border-color:#9bd2ae;
+}
+#jointPanelSetups #jointSetupList.is-completed .joint-setup-assignments {
+  border-color:#bfdcc9;
+}
+/* Browsing and analysis are restricted to the session creator. Enforce both
+   the role attribute and the hidden flag against existing tab display rules. */
+#jointApp[data-joint-role="guest"] :is(#jointTabResults,#jointTabCompare,#jointTabOMA),
+#jointTabs :is(#jointTabResults,#jointTabCompare,#jointTabOMA)[hidden] {
+  display:none!important;
+}

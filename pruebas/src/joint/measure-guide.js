@@ -110,6 +110,8 @@
             const guide = $('jointMeasureSetupGuide');
             if (!guide || !s.role) return;
             const model = viewModel(s, !s.setupPlan || currentValid());
+            // Only a confirmed run turns this card green; recording alone does not.
+            guide.classList?.toggle('is-completed',Boolean(model.completed));
             const tracking = $('jointSetupTracking');
             if (tracking) tracking.hidden = !model.total;
             const label = model.total ? 'Setup '+(model.index+1)+' de '+model.total :
