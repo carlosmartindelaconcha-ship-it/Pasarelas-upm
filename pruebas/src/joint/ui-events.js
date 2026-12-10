@@ -13,7 +13,7 @@
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, publishSetupState=()=>{}, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration, skipSyncCalibration,
-        startSyncGesture, startRun, stopRun, exportSession, exportCsv,
+        startSyncGesture, confirmSetupReady, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
     }) {
@@ -313,7 +313,7 @@
         if(running()||s.transaction)throw Error('Detén el ensayo antes de salir del instrumento.');
         tab('Setups');renderSetups();renderMeasureGuide();
     });
-    $('jointStart').onclick=guard(startRun);$('jointStop').onclick=()=>stopRun();
+    $('jointStart').onclick=guard(confirmSetupReady);$('jointStop').onclick=()=>stopRun();
     $('jointDownload').onclick=guard(exportSession);$('jointCsv').onclick=guard(exportCsv);$('jointDownloadProcessed').onclick=guard(exportProcessedJson);$('jointCsvProcessed').onclick=guard(exportProcessedCsv);$('jointSendData').onclick=guard(sendRecord);$('jointRecover').onclick=guard(recover);
     $('jointCompareView').onchange=renderComparison;
     $('jointCompareResetZoom').onclick=()=>s.compareCharts?.forEach(chart=>chart.resetZoom?.('none'));
@@ -386,7 +386,7 @@
             event.preventDefault();
             return;
         }
-        if(event.target?.closest?.('#jointStop, #jointLive, #jointLiveSpectrum'))return;
+        if(event.target?.closest?.('#jointStop'))return;
         event.preventDefault();
     };
     document.addEventListener('touchstart',blockMeasurementTouch,{capture:true,passive:false});
