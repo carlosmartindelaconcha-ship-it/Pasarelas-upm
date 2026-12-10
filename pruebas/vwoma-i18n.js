@@ -32,6 +32,7 @@
     'Enhanced Frequency Domain Decomposition': ['Enhanced Frequency Domain Decomposition','Décomposition améliorée dans le domaine fréquentiel','Decomposizione avanzata nel dominio della frequenza','Erweiterte Frequenzbereichszerlegung','Decomposição melhorada no domínio da frequência'],
     'FFT mínima (muestras)': ['Minimum FFT (samples)','FFT minimale (échantillons)','FFT minima (campioni)','Minimale FFT (Abtastwerte)','FFT mínima (amostras)'],
     'Seleccionar datos': ['Select Data','Sélectionner les données','Seleziona dati','Daten auswählen','Selecionar dados'],
+    '1. Seleccionar datos': ['1. Select Data','1. Sélectionner les données','1. Seleziona dati','1. Daten auswählen','1. Selecionar dados'],
     'Calcular FDD': ['Calculate FDD','Calculer la FDD','Calcola FDD','FDD berechnen','Calcular FDD'],
     // Host action in the setup card: open the acquisition instrument.
     'Medir setup': ['Measure setup','Mesurer le setup','Misura setup','Setup messen','Medir setup'],
