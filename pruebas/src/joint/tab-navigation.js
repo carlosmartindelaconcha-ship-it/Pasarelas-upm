@@ -65,6 +65,9 @@
         $('jointTab'+n).setAttribute('aria-selected',String(n===name));
         $('jointTab'+n).tabIndex=n===name?0:-1;
       }
+      // The OMA workspace must not inherit the white outer menu card.
+      // An explicit state class avoids relying on :has() for the card structure.
+      $('jointApp')?.classList.toggle('joint-oma-active',name==='OMA');
       onChange(name,previous);
       scheduleSticky();
       if(name==='Measure') {
