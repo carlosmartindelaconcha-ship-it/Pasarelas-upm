@@ -2099,10 +2099,42 @@ body.joint-measure-fixed .joint-measure-chart-heading {
     color:#284f6f;
     line-height:1.25;
 }
-body.joint-measure-fixed .joint-measure-legend {display:flex;gap:9px;flex:0 0 auto;font-size:.76rem;}
-body.joint-measure-fixed .joint-measure-legend .axis-x {color:#1565c0;}
-body.joint-measure-fixed .joint-measure-legend .axis-y {color:#c62828;}
-body.joint-measure-fixed .joint-measure-legend .axis-z {color:#2e7d32;}
+body.joint-measure-fixed .joint-axis-legend {
+    display:flex;
+    align-items:center;
+    justify-content:flex-end;
+    gap:clamp(2px,1vw,8px);
+    flex:0 0 auto;
+    margin-left:auto;
+}
+body.joint-measure-fixed .joint-axis-legend button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-width:28px;
+    min-height:24px;
+    margin:0;
+    padding:1px 2px;
+    border:0;
+    border-radius:4px;
+    background:transparent;
+    color:#526170;
+    font:600 clamp(.67rem,2.6vw,.76rem)/1 Arial,sans-serif;
+    opacity:1;
+    touch-action:manipulation;
+}
+body.joint-measure-fixed .joint-axis-legend button[aria-pressed="false"] {opacity:.42;}
+body.joint-measure-fixed .joint-axis-swatch {
+    display:inline-block;
+    width:14px;
+    height:9px;
+    border:2px solid currentColor;
+    border-radius:1px;
+}
+body.joint-measure-fixed .joint-axis-swatch.axis-x {color:#1565c0;}
+body.joint-measure-fixed .joint-axis-swatch.axis-y {color:#c62828;}
+body.joint-measure-fixed .joint-axis-swatch.axis-z {color:#2e7d32;}
 body.joint-measure-fixed .joint-measure-canvas {
     position:relative;
     flex:1 1 auto;
