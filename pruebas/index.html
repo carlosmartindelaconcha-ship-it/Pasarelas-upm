@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261210-axis-legend-v2">
+    <link rel="stylesheet" href="style.css?v=20261210-native-legend-v1">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -1105,11 +1105,7 @@
                     <section class="joint-measurement-chart" aria-label="Señal temporal de aceleraciones">
                         <div class="joint-measure-chart-heading">
                             <span>Señal temporal · m/s²</span>
-                            <div id="jointAxisLegend" class="joint-axis-legend" role="group" aria-label="Mostrar u ocultar ejes">
-                                <button type="button" data-axis-index="0" aria-label="Mostrar u ocultar eje X" aria-pressed="true"><span class="joint-axis-swatch axis-x"></span><span>X</span></button>
-                                <button type="button" data-axis-index="1" aria-label="Mostrar u ocultar eje Y" aria-pressed="true"><span class="joint-axis-swatch axis-y"></span><span>Y</span></button>
-                                <button type="button" data-axis-index="2" aria-label="Mostrar u ocultar eje Z" aria-pressed="true"><span class="joint-axis-swatch axis-z"></span><span>Z</span></button>
-                            </div>
+                            
                         </div>
                         <div class="joint-measure-canvas"><canvas id="jointLive" width="800" height="230" aria-label="Aceleraciones X, Y, Z en tiempo real"></canvas></div>
                     </section>
@@ -1271,9 +1267,9 @@
     <script defer src="src/joint/tab-navigation.js?v=20261210-completed-guest-navigation-v2"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261210-automatic-campaign-v4"></script>
-    <script defer src="src/joint/ui-events.js?v=20261210-axis-legend-v2"></script>
+    <script defer src="src/joint/ui-events.js?v=20261210-native-legend-v1"></script>
     <script defer src="src/joint/measure-guide.js?v=20261210-guest-cards-device-i18n-pcodes-v5"></script>
-    <script defer src="src/joint/joint-app.js?v=20261210-axis-legend-v2"></script>
+    <script defer src="src/joint/joint-app.js?v=20261210-native-legend-v1"></script>
     <script defer src="vwoma-i18n.js?v=20261210-setup-ready-v8"></script>
 
 
