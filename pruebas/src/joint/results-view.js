@@ -113,6 +113,7 @@
             renderResults();
         };
         $('jointCompareAxis').onchange=showComparisonAxis;
+        $('jointCompareComponent').onchange=renderComparison;
         $('jointCompareView').onchange=renderComparison;
         for(const axis of ['X','Y','Z']){
             const button=$('jointPanelResults').querySelector('[data-joint-compare-reset="'+axis+'"]');
@@ -296,7 +297,7 @@
         return filtered;
     }
     function renderComparison() {
-        const status=$('jointCompareStatus'),view=$('jointCompareView').value;
+        const status=$('jointCompareStatus'),view=$('jointCompareView').value,component=$('jointCompareComponent').value;
         const selected=displayedSetup();
         // Avoid remapping all samples and reconstructing heavy charts every time
         // someone changes tabs on Android. Rebuild when a run, file, view or
@@ -304,7 +305,7 @@
         const recordsNow=[...s.results.entries()].map(([id,r])=>[id,r,r.samples?.length||0]);
         const previous=s.compareRenderCache;
         const same=previous&&previous.run===s.run&&
-            previous.imported===s.compareExport&&previous.selected===selected&&previous.view===view&&
+            previous.imported===s.compareExport&&previous.selected===selected&&previous.view===view&&previous.component===component&&
             previous.records.length===recordsNow.length&&
             recordsNow.every(([id,r,n],i)=>previous.records[i][0]===id&&
                 previous.records[i][1]===r&&previous.records[i][2]===n);
@@ -339,28 +340,51 @@
                 const getter=sample=>structuralValue(sample.raw,record,axisIndex);
                 const valid=record.samples.filter(sample=>finite(sample.masterTimeMs)&&finite(getter(sample))&&sample.masterTimeMs>=start&&sample.masterTimeMs<=end).sort((a,b)=>a.masterTimeMs-b.masterTimeMs);
                 let points=view==='common'?resampleAxis(record.samples,getter,grid).map(p=>({x:(p.x-start)/1000,y:p.y})):valid.map(sample=>({x:(sample.masterTimeMs-start)/1000,y:getter(sample)}));
-                // Filter only the plotted copy. Z has no additional mean subtraction;
-                // the high-pass already rejects DC. Keep X/Y as previously configured.
-                points=highPassForPlot(axis==='Z'?points:removeDcOffset(points),view==='common'?commonPeriod:recordPeriods[deviceIndex]);
+                // AC: filter the plotted copy as before. DC: display original
+                // calibrated acceleration including the mean/gravity component.
+                // Neither view modifies recorded/exported samples.
+                if(component==='ac'){
+                    points=highPassForPlot(axis==='Z'?points:removeDcOffset(points),
+                        view==='common'?commonPeriod:recordPeriods[deviceIndex]);
+                }
                 const stride=Math.max(1,Math.ceil(points.length/4500));
                 datasets.push({label:name,data:points.filter((_,i)=>i%stride===0),borderColor:color,borderDash:dashes[deviceIndex%dashes.length],borderWidth:deviceIndex?1.35:2.15,pointRadius:0,tension:0,parsing:false});
             });
-            const options=jointTemporalOptions(span/1000,'Aceleración '+axis+(axis==='Z'?' (m/s²)':' sin continua (m/s²)'),item=>item.dataset.label+': '+item.parsed.y.toFixed(4)+' m/s²',true);options.scales.x.title.text='Tiempo en el reloj maestro (s)';
-            // Consistent with Realizar medida: temporal X=0..duration and
-            // symmetric Y around zero, rounded up by 20% for readable ticks.
-            let peak=.000001;
+            const yTitle='Aceleración '+axis+(component==='dc'||axis==='Z'?' (m/s²)':' sin continua (m/s²)');
+            const options=jointTemporalOptions(span/1000,yTitle,item=>item.dataset.label+': '+item.parsed.y.toFixed(4)+' m/s²',true);
+            options.scales.x.title.text='Tiempo en el reloj maestro (s)';
+            // AC keeps the existing zero-centred scale. DC displays the actual
+            // baseline with 20% headroom, so gravity does not flatten a small
+            // vibration against an unnecessarily symmetric vertical axis.
+            let yMin=Infinity,yMax=-Infinity;
             for(const dataset of datasets)for(const point of dataset.data)
-                if(finite(point.y))peak=Math.max(peak,Math.abs(point.y));
-            const expansion=peak*1.2,exponent=Math.pow(10,Math.floor(Math.log10(expansion))-1);
-            const yLimit=Math.ceil(expansion/exponent)*exponent;
-            options.scales.y.min=-yLimit;
-            options.scales.y.max=yLimit;
-            options.plugins.zoom.limits.y={min:-yLimit,max:yLimit};
+                if(finite(point.y)){
+                    yMin=Math.min(yMin,point.y);
+                    yMax=Math.max(yMax,point.y);
+                }
+            let lower,upper;
+            if(component==='dc'){
+                if(!finite(yMin)||!finite(yMax)){lower=-1;upper=1;}
+                else{
+                    const margin=Math.max((yMax-yMin)*.2,(yMax===yMin?Math.max(.05,Math.abs(yMax)*.02):.000001));
+                    lower=yMin-margin;
+                    upper=yMax+margin;
+                }
+            }else{
+                const peak=Math.max(.000001,Math.abs(finite(yMin)?yMin:0),Math.abs(finite(yMax)?yMax:0));
+                const expansion=peak*1.2,exponent=Math.pow(10,Math.floor(Math.log10(expansion))-1);
+                const yLimit=Math.ceil(expansion/exponent)*exponent;
+                lower=-yLimit;
+                upper=yLimit;
+            }
+            options.scales.y.min=lower;
+            options.scales.y.max=upper;
+            options.plugins.zoom.limits.y={min:lower,max:upper};
             // Exact temporal navigation contract from Realizar ensayo.
             options.events=['wheel','mousedown','mousemove','mouseup','touchstart','touchmove','touchend','click'];
             options.plugins.zoom.pan.mode='x';
             options.plugins.zoom.pan.enabled=true;
-            const constrain=({chart})=>{clampTemporalXAxis?.(chart);keepTemporalYAxisCentered?.(chart);};
+            const constrain=({chart})=>{clampTemporalXAxis?.(chart);if(component==='ac')keepTemporalYAxisCentered?.(chart);};
             options.plugins.zoom.pan.onPan=constrain;
             options.plugins.zoom.pan.onPanComplete=constrain;
             options.plugins.zoom.zoom.onZoom=constrain;
@@ -371,7 +395,7 @@
             const chart=new Chart($(canvasId).getContext('2d'),{type:'line',data:{datasets},options});
             s.compareCharts.push(chart);enableLegendToggling(chart);
         }
-        s.compareRenderCache={run:s.run,imported:s.compareExport,selected,view,records:recordsNow};
+        s.compareRenderCache={run:s.run,imported:s.compareExport,selected,view,component,records:recordsNow};
         if($('jointCompareAxis')?.value)showComparisonAxis();
     }
 
