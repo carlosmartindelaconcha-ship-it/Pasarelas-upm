@@ -2099,11 +2099,17 @@ body.joint-measure-fixed .joint-measure-chart-heading {
     color:#284f6f;
     line-height:1.25;
 }
-/* La leyenda nativa del gráfico temporal comparte la fila del título. */
-body.joint-measure-fixed #jointPanelMeasure > .joint-measurement-chart:first-of-type .joint-measure-chart-heading {
+/* El título y la leyenda nativa comparten la franja superior; el canvas ocupa la tarjeta. */
+body.joint-measure-fixed #jointPanelMeasure > .joint-measurement-chart:first-of-type {
     position:relative;
+}
+body.joint-measure-fixed #jointPanelMeasure > .joint-measurement-chart:first-of-type .joint-measure-chart-heading {
+    position:absolute;
+    top:5px;
+    left:5px;
+    right:5px;
     z-index:1;
-    margin-bottom:-20px;
+    margin:0;
     pointer-events:none;
 }
 body.joint-measure-fixed #jointPanelMeasure .joint-measure-canvas {
