@@ -380,13 +380,12 @@
     $('jointMeasureRepeat').onclick=guard(()=>prepareAnotherRun('repeat'));
     const blockMeasurementTouch=event=>{
         if(!running())return;
-        // Bloquear desplazamientos durante el registro, pero NO las pulsaciones
-        // sobre la leyenda de Chart.js (dibujada dentro de jointLive).
+        // Mantener operativos el botón de parada y los controles compactos de ejes.
         if(event.type==='touchmove'){
             event.preventDefault();
             return;
         }
-        if(event.target?.closest?.('#jointStop'))return;
+        if(event.target?.closest?.('#jointStop, #jointAxisLegend button'))return;
         event.preventDefault();
     };
     document.addEventListener('touchstart',blockMeasurementTouch,{capture:true,passive:false});
