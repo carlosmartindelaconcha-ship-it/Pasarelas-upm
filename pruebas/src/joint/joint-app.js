@@ -45,10 +45,12 @@
         onMeasureVisible:()=>{s.jointCharts.time?.resize();s.jointCharts.spectrum?.resize();renderMeasureGuide();},
         isRecording:()=>!!running()||!!s.transaction||document.body?.classList?.contains('recording-lock')||false,
         isAllowed:name=>s.role!=='guest'||!['Results','Compare','OMA'].includes(name),
-        onChange:(name)=>{
+        onChange:(name,previous)=>{
             const measure=name==='Measure';
             document.body.classList.toggle('joint-measure-fixed',measure);
             document.body.classList.toggle('joint-measuring',measure&&(!!running()||!!s.transaction));
+            if(s.role==='host'&&Number.isInteger(s.setupPlan?.activeIndex)&&
+                (name==='Measure'||previous==='Measure'))publishSetupState();
             // Every transition to Setups, including programmatic transitions,
             // renders the reference selector immediately.
             if(name==='Setups'){
@@ -120,11 +122,18 @@
             tab('Setups');
             if(!$('jointPanelSetups').hidden)
                 revealActionTarget('jointGuestSetupSelection','start');
+        },
+        onMeasureOpened:()=>{
+            if(running()||s.transaction||document.body?.classList?.contains('recording-lock'))return;
+            if($('jointWorkspace').hidden)return;
+            tab('Measure');
+            renderDevices();
         }
     });
     function hostSetupSnapshot(){
         return globalThis.VWOMASetupObserver.snapshot(
-            s,s.setupStateRevision||0,!s.setupPlan||currentValid());
+            s,s.setupStateRevision||0,!s.setupPlan||currentValid(),
+            !$('jointPanelMeasure').hidden&&!$('jointWorkspace').hidden);
     }
     function publishSetupState(){
         if(s.role!=='host')return;
