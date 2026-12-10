@@ -3356,6 +3356,71 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelResu
     }
 }
 
+/* OMA: one card per section, never white cards nested inside a white workspace.
+   The navigation and the first (intro) card form a single continuous surface,
+   matching the Setups and Set Up Data tab layouts. */
+body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelOMA:not([hidden])) {
+    --oma-card-inset: 30px;
+    --oma-card-top: 6px;
+    --oma-card-bottom: 30px;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+}
+#jointWorkspace:has(> #jointPanelOMA:not([hidden])) > #jointNavShell {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-bottom: 0;
+    border-radius: 17px 17px 0 0;
+    padding: var(--oma-card-top) calc(var(--oma-card-inset) - 1px) 0;
+}
+#jointWorkspace:has(> #jointPanelOMA:not([hidden])) > #jointNavShell.is-stuck {
+    border-radius: 0;
+}
+#jointApp #jointPanelOMA {
+    padding-bottom: 2rem;
+}
+#jointApp #jointPanelOMA > .joint-oma-section {
+    box-sizing: border-box;
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-radius: 17px;
+    margin: 12px 0 0;
+    padding: 18px calc(var(--oma-card-inset, 14px) - 1px);
+    box-shadow: 0 7px 26px rgba(20, 47, 81, .045);
+}
+#jointApp #jointPanelOMA > .joint-oma-section:first-child {
+    margin-top: 0;
+    border-top: 0;
+    border-radius: 0 0 17px 17px;
+    padding-top: 14px;
+    padding-bottom: calc(var(--oma-card-bottom, 18px) - 1px);
+}
+#jointApp #jointPanelOMA .joint-oma-file {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+@media (max-width: 600px) {
+    body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelOMA:not([hidden])) {
+        --oma-card-inset: 14px;
+        --oma-card-top: 4px;
+        --oma-card-bottom: 18px;
+    }
+    #jointApp #jointPanelOMA > .joint-oma-section {
+        padding-top: 15px;
+        padding-bottom: 15px;
+        margin-top: 12px;
+    }
+    #jointApp #jointPanelOMA > .joint-oma-section:first-child {
+        margin-top: 0;
+        padding-top: 12px;
+        padding-bottom: var(--oma-card-bottom, 18px);
+    }
+}
+
 /* Preview of the fixed reference before generating any setup.
    Keep the same symbols, support triangles and colors as the campaign. */
 .joint-setup-preview.joint-setup-reference { margin: 14px 0 10px; padding: 5px 3px 5px; }
