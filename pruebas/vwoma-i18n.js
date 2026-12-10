@@ -28,6 +28,13 @@
   // Remaining labels and live messages used by the acquisition, setup and OMA screens.
   // Values are ordered en, fr, it, de, pt; technical symbols and measurements stay intact.
   const runtimeTranslations = {
+    'Número de ventanas': ['Number of windows','Nombre de fenêtres','Numero di finestre','Anzahl der Fenster','Número de janelas'],
+    'Solapamiento (%)': ['Overlap (%)','Chevauchement (%)','Sovrapposizione (%)','Überlappung (%)','Sobreposição (%)'],
+    'Tipo de ventana': ['Window type','Type de fenêtre','Tipo di finestra','Fenstertyp','Tipo de janela'],
+    'Rectangular': ['Rectangular','Rectangulaire','Rettangolare','Rechteck','Retangular'],
+    'Resolución frecuencial (Δf):': ['Frequency resolution (Δf):','Résolution fréquentielle (Δf) :','Risoluzione in frequenza (Δf):','Frequenzauflösung (Δf):','Resolução em frequência (Δf):'],
+    's/ventana': ['s/window','s/fenêtre','s/finestra','s/Fenster','s/janela'],
+    'solapamiento': ['overlap','chevauchement','sovrapposizione','Überlappung','sobreposição'],
     'Operational Modal Analysis': ['Operational Modal Analysis','Analyse modale opérationnelle','Analisi modale operativa','Betriebsmodalanalyse','Análise modal operacional'],
     'Enhanced Frequency Domain Decomposition': ['Enhanced Frequency Domain Decomposition','Décomposition améliorée dans le domaine fréquentiel','Decomposizione avanzata nel dominio della frequenza','Erweiterte Frequenzbereichszerlegung','Decomposição melhorada no domínio da frequência'],
     'FFT mínima (muestras)': ['Minimum FFT (samples)','FFT minimale (échantillons)','FFT minima (campioni)','Minimale FFT (Abtastwerte)','FFT mínima (amostras)'],
