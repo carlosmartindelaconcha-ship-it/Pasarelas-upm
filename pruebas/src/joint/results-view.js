@@ -339,8 +339,9 @@
                 const getter=sample=>structuralValue(sample.raw,record,axisIndex);
                 const valid=record.samples.filter(sample=>finite(sample.masterTimeMs)&&finite(getter(sample))&&sample.masterTimeMs>=start&&sample.masterTimeMs<=end).sort((a,b)=>a.masterTimeMs-b.masterTimeMs);
                 let points=view==='common'?resampleAxis(record.samples,getter,grid).map(p=>({x:(p.x-start)/1000,y:p.y})):valid.map(sample=>({x:(sample.masterTimeMs-start)/1000,y:getter(sample)}));
-                // Filter only the plotted copy, before decimating for display.
-                points=highPassForPlot(removeDcOffset(points),view==='common'?commonPeriod:recordPeriods[deviceIndex]);
+                // Filter only the plotted copy. Z has no additional mean subtraction;
+                // the high-pass already rejects DC. Keep X/Y as previously configured.
+                points=highPassForPlot(axis==='Z'?points:removeDcOffset(points),view==='common'?commonPeriod:recordPeriods[deviceIndex]);
                 const stride=Math.max(1,Math.ceil(points.length/4500));
                 datasets.push({label:name,data:points.filter((_,i)=>i%stride===0),borderColor:color,borderDash:dashes[deviceIndex%dashes.length],borderWidth:deviceIndex?1.35:2.15,pointRadius:0,tension:0,parsing:false});
             });
