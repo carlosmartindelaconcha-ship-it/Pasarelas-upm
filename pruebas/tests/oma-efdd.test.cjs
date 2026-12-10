@@ -125,7 +125,7 @@ test('OMA muestra tres tarjetas independientes sin contenedor blanco exterior',(
   assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*\{/);
   assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*>\s*#jointPanelOMA\s*\{/);
   assert.match(style,/background:\s*transparent\s*!important/);
-  assert.match(style,/#jointApp\.joint-oma-active\s+\.joint-oma-file\s*\{/);
+  assert.match(style,/#jointApp\.joint-oma-active\s+\.joint-oma-file\s*,/);
   assert.match(html,/style\.css\?v=20261210-oma-no-nesting-v3/);
   assert.match(html,/tab-navigation\.js\?v=20261210-oma-explicit-state-v2/);
 });
