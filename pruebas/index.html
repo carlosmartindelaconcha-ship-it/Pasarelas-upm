@@ -1148,24 +1148,19 @@
                     <details><summary>Recuperar registros guardados en este navegador</summary><button id="jointRecover" type="button" class="joint-secondary" data-vwoma-icon="folder">Buscar registros locales</button><div id="jointRecoveryList"></div></details>
                 </div>
                 <div id="jointPanelOMA" role="tabpanel" aria-labelledby="jointTabOMA" hidden>
-                    <div class="joint-section-head">
-                        <div><h3>Análisis modal operacional · FDD / EFDD</h3>
-                        <p>Valores singulares de la matriz de densidades espectrales cruzadas. Elige tú los picos; EFDD identifica la campana por MAC y estima el amortiguamiento mediante la autocorrelación.</p></div>
-                    </div>
+                    <section class="joint-oma-section joint-oma-intro" aria-labelledby="jointOmaTitle">
+                        <h3 id="jointOmaTitle">Operational Modal Analysis</h3>
+                        <h4>Enhanced Frequency Domain Decomposition</h4>
+                        <p>Valores singulares de la matriz de densidades espectrales cruzadas. Elige tú los picos; EFDD identifica la campana por MAC y estima el amortiguamiento mediante la autocorrelación.</p>
+                    </section>
                     <section class="joint-oma-section">
                         <h4>1. Elegir datos</h4>
-                        <p id="jointOmaSource" class="joint-help">Importa ensayos o analiza el registro terminado.</p>
                         <div class="joint-actions">
                             <label class="joint-file joint-oma-file">Importar ensayos JSON
                                 <input id="jointOmaFiles" type="file" accept=".json,application/json" multiple></label>
-                            <button type="button" id="jointOmaCurrent" class="joint-secondary" data-vwoma-icon="activity">Usar último ensayo</button>
-                            <button type="button" id="jointOmaLoadCampaign" class="joint-secondary" data-vwoma-icon="folder">Cargar campaña local</button>
-                            <button type="button" id="jointOmaDemo" class="vwoma-action" data-vwoma-icon="activity">Cargar prueba · 14 acelerómetros</button>
-                            <button type="button" id="jointOmaClear" class="joint-secondary" data-vwoma-icon="trash">Vaciar datos</button>
                         </div>
-                        <p id="jointOmaFilesList" class="joint-help">No hay archivos cargados.</p>
+                        <p id="jointOmaFilesList" class="joint-help" hidden aria-live="polite"></p>
                         <div id="jointOmaDemoInfo" class="joint-oma-demo-info" hidden></div>
-                        <p class="joint-help">Importa un JSON de campaña o varios JSON de setups; también puedes recuperar los setups completos guardados en este navegador. Se aceptan registros brutos o procesados.</p>
                     </section>
                     <section class="joint-oma-section">
                         <h4>2. Calcular FDD</h4>
@@ -1174,11 +1169,12 @@
                         </div>
                         <details class="joint-oma-advanced"><summary>Opciones avanzadas del FDD</summary><div class="joint-oma-fields">
                             <label>Frecuencia máxima (Hz)<input id="jointOmaMaximum" type="number" min="1" max="60" step="1" value="30"></label>
-                            <label>FFT mínima<select id="jointOmaFFT"><option value="1024">1024</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+                            <label>FFT mínima (muestras)<select id="jointOmaFFT"><option value="1024">1024</option><option value="2048">2048</option><option value="4096" selected>4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
                         </div></details>
-                        <div class="joint-actions"><button id="jointOmaAnalyze" type="button" class="vwoma-action" data-vwoma-icon="activity">Calcular valores singulares</button></div>
-                        <p class="joint-help">Welch con cinco ventanas de Hann, con solape aproximado del 50 % cuando la longitud lo permite, y eliminación de tendencia.</p>
-                        <p id="jointOmaStatus" class="joint-help" role="status" aria-live="polite">Listo para analizar.</p>
+                        <div class="joint-actions">
+                            <button id="jointOmaAnalyze" type="button" class="vwoma-action"><svg class="joint-oma-spectrum-icon" xmlns="http://www.w3.org/2000/svg" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 19.5h19M3.3 18h2.1l2.7-12 2.7 12h3.1l2.1-7.5 2.1 7.5h2.6"/></svg>Calcular valores singulares</button>
+                        </div>
+                        <p id="jointOmaStatus" class="joint-help" role="status" aria-live="polite"></p>
                         <p id="jointOmaMetrics" class="joint-help"></p>
                         <p id="jointOmaWarnings" class="joint-oma-warnings" role="note"></p>
                         <div class="joint-oma-plot" id="jointOmaPlotWrap"><canvas id="jointOmaSingular" aria-label="Espectro FDD de valores singulares para seleccionar modos"></canvas></div>
