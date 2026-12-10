@@ -2107,34 +2107,36 @@ body.joint-measure-fixed .joint-axis-legend {
     flex:0 0 auto;
     margin-left:auto;
 }
-body.joint-measure-fixed .joint-axis-legend button {
+ .joint-axis-legend button {
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    gap:3px;
-    min-width:28px;
-    min-height:24px;
+    gap:5px;
+    min-width:42px;
+    min-height:30px;
     margin:0;
-    padding:1px 2px;
+    padding:2px 3px;
     border:0;
     border-radius:4px;
     background:transparent;
-    color:#526170;
-    font:600 clamp(.67rem,2.6vw,.76rem)/1 Arial,sans-serif;
+    color:#666;
+    font:500 clamp(.74rem,2.9vw,.86rem)/1 Arial,sans-serif;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
     opacity:1;
     touch-action:manipulation;
 }
-body.joint-measure-fixed .joint-axis-legend button[aria-pressed="false"] {opacity:.42;}
-body.joint-measure-fixed .joint-axis-swatch {
+.joint-axis-legend button[aria-pressed="false"] {opacity:.42;}
+.joint-axis-swatch {
     display:inline-block;
-    width:14px;
-    height:9px;
-    border:2px solid currentColor;
+    width:32px;
+    height:17px;
+    border:4px solid currentColor;
     border-radius:1px;
 }
-body.joint-measure-fixed .joint-axis-swatch.axis-x {color:#1565c0;}
-body.joint-measure-fixed .joint-axis-swatch.axis-y {color:#c62828;}
-body.joint-measure-fixed .joint-axis-swatch.axis-z {color:#2e7d32;}
+.joint-axis-swatch.axis-x {color:#1565c0;}
+.joint-axis-swatch.axis-y {color:#c62828;}
+.joint-axis-swatch.axis-z {color:#2e7d32;}
 body.joint-measure-fixed .joint-measure-canvas {
     position:relative;
     flex:1 1 auto;
