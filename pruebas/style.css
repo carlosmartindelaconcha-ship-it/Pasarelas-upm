@@ -3433,7 +3433,6 @@ body.vwoma-brand #jointApp.joint-oma-active {
     padding: 0 !important;
 }
 body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace {
-    display: block;
     background: transparent !important;
     background-image: none !important;
     border: 0 !important;
@@ -3443,7 +3442,6 @@ body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace {
     overflow: visible;
 }
 body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA {
-    display: block;
     background: transparent !important;
     background-image: none !important;
     border: 0 !important;
