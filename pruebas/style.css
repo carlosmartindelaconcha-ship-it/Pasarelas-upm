@@ -3245,6 +3245,39 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelSetu
     }
 }
 
+/* Set Up Data: tabs and Select File make one continuous white card,
+   matching the Setups tab. Measured and synchronisation data remain separate. */
+body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelResults:not([hidden])) {
+    --setup-card-inset: 30px;
+    --setup-card-top: 6px;
+    --setup-card-bottom: 30px;
+}
+#jointWorkspace:has(> #jointPanelResults:not([hidden])) > #jointNavShell {
+    background: #fff;
+    border: 1px solid #e0e8f0;
+    border-bottom: 0;
+    border-radius: 17px 17px 0 0;
+    padding: var(--setup-card-top) calc(var(--setup-card-inset) - 1px) 0;
+}
+#jointWorkspace:has(> #jointPanelResults:not([hidden])) > #jointNavShell.is-stuck {
+    border-radius: 0;
+}
+#jointPanelResults > .joint-setup-data-card:first-child {
+    margin: 0 0 12px;
+    padding: 14px calc(var(--setup-card-inset, 14px) - 1px) calc(var(--setup-card-bottom, 18px) - 1px);
+    border: 1px solid #e0e8f0;
+    border-top: 0;
+    border-radius: 0 0 17px 17px;
+    box-shadow: 0 7px 26px rgba(20, 47, 81, .045);
+}
+@media (max-width: 600px) {
+    body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelResults:not([hidden])) {
+        --setup-card-inset: 14px;
+        --setup-card-top: 4px;
+        --setup-card-bottom: 18px;
+    }
+}
+
 /* Preview of the fixed reference before generating any setup.
    Keep the same symbols, support triangles and colors as the campaign. */
 .joint-setup-preview.joint-setup-reference { margin: 14px 0 10px; padding: 5px 3px 5px; }
