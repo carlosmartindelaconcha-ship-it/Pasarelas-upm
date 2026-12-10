@@ -124,8 +124,6 @@ test('host changes send snapshots through the existing WebRTC channel',()=>{
  assert.match(planner,/onSetupChanged\(\)/);
  assert.match(html,/id="jointGuestSetupView"/);
  assert.match(html,/src\/joint\/setup-observer\.js\?/);
- assert.match(html,/src\/joint\/setup-observer\.js\?v=20261210-measure-follow-v2/);
- assert.match(html,/src\/joint\/joint-app\.js\?v=20261210-measure-follow-v2/);
 });
 
 test('participant is notified only when the host activates a new setup',()=>{
@@ -151,35 +149,6 @@ test('participant is notified only when the host activates a new setup',()=>{
  f.host.setupPlan.selectedIndex=0;
  observer.receive(Observer.snapshot(f.host,6,true));
  assert.deepEqual(activated,[1,0],'next activation scrolls exactly once');
-});
-
-test('participant follows the host into measurement once, including a late setup snapshot',()=>{
- const f=fixture(),activated=[],opened=[];
- const observer=Observer.createController({s:f.guest,$:f.$,escape,
-  onActivated:index=>activated.push(index),onMeasureOpened:index=>opened.push(index)});
- f.host.setupPlan.activeIndex=0;
- observer.receive(Observer.snapshot(f.host,1,true,false));
- assert.deepEqual(activated,[0]);
- assert.deepEqual(opened,[],'activation alone must show the setup card');
- observer.receive(Observer.snapshot(f.host,2,true,true));
- assert.deepEqual(opened,[0],'opening the instrument follows the host');
- observer.receive(Observer.snapshot(f.host,3,true,true));
- assert.deepEqual(opened,[0],'status updates must not reopen the screen');
- observer.receive(Observer.snapshot(f.host,4,true,false));
- observer.receive(Observer.snapshot(f.host,5,true,true));
- assert.deepEqual(opened,[0,0],'a new opening follows the host again');
- const late=fixture(),lateOpened=[];
- late.host.setupPlan.activeIndex=0;
- Observer.createController({s:late.guest,$:late.$,escape,
-  onMeasureOpened:index=>lateOpened.push(index)})
-  .receive(Observer.snapshot(late.host,7,true,true));
- assert.deepEqual(lateOpened,[0],'a reconnect receives the current open screen');
- const unassigned=fixture(),unassignedOpened=[];
- unassigned.host.setupPlan.activeIndex=1;
- Observer.createController({s:unassigned.guest,$:unassigned.$,escape,
-  onMeasureOpened:index=>unassignedOpened.push(index)})
-  .receive(Observer.snapshot(unassigned.host,1,true,true));
- assert.deepEqual(unassignedOpened,[],'phones outside this setup remain waiting');
 });
 
 test('activated setups reveal the guest selection card; skip button uses no icon',()=>{

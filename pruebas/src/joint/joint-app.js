@@ -49,8 +49,16 @@
             const measure=name==='Measure';
             document.body.classList.toggle('joint-measure-fixed',measure);
             document.body.classList.toggle('joint-measuring',measure&&(!!running()||!!s.transaction));
-            if(s.role==='host'&&Number.isInteger(s.setupPlan?.activeIndex)&&
-                (name==='Measure'||previous==='Measure'))publishSetupState();
+            if(s.role==='host'&&(name==='Measure'||previous==='Measure')){
+                const index=s.setupPlan?.activeIndex;
+                if(measure&&Number.isInteger(index)&&currentValid()){
+                    s.setupMeasure={id:uid(),index};
+                    for(const peer of setupReadinessPeers())sendSetupMeasure(peer);
+                }else if(s.setupMeasure){
+                    broadcast({type:'SETUP_MEASURE_CLOSE',id:s.setupMeasure.id});
+                    s.setupMeasure=null;
+                }
+            }
             // Every transition to Setups, including programmatic transitions,
             // renders the reference selector immediately.
             if(name==='Setups'){
@@ -81,7 +89,7 @@
     function workspace() {
         // Joining a new session must not keep an older campaign revision:
         // otherwise the observer rejects the new host's revision as stale.
-        if(s.role==='guest'){s.remoteSetups=null;s.remoteSetupsViewKey=null;}
+        if(s.role==='guest'){s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupMeasure=null;}
         $('jointLanding').hidden=true; $('jointWorkspace').hidden=false;
         $('jointExit').hidden=true;
         root.dataset.jointRole=s.role;
@@ -119,21 +127,15 @@
             // the selected setup card, without disturbing live acquisition.
             if(running()||s.transaction||document.body?.classList?.contains('recording-lock'))return;
             if($('jointWorkspace').hidden)return;
+            if(s.setupMeasure&&!$('jointPanelMeasure').hidden)return;
             tab('Setups');
             if(!$('jointPanelSetups').hidden)
                 revealActionTarget('jointGuestSetupSelection','start');
-        },
-        onMeasureOpened:()=>{
-            if(running()||s.transaction||document.body?.classList?.contains('recording-lock'))return;
-            if($('jointWorkspace').hidden)return;
-            tab('Measure');
-            renderDevices();
         }
     });
     function hostSetupSnapshot(){
         return globalThis.VWOMASetupObserver.snapshot(
-            s,s.setupStateRevision||0,!s.setupPlan||currentValid(),
-            !$('jointPanelMeasure').hidden&&!$('jointWorkspace').hidden);
+            s,s.setupStateRevision||0,!s.setupPlan||currentValid());
     }
     function publishSetupState(){
         if(s.role!=='host')return;
@@ -234,13 +236,13 @@
     const deviceSeparator=' <span class="joint-device-separator" aria-hidden="true">·</span> ';
     function activeSetupReadinessIndex() {
         if(s.role==='host')return Number.isInteger(s.setupPlan?.activeIndex)?s.setupPlan.activeIndex:null;
-        if(s.role==='guest')return Number.isInteger(s.remoteSetups?.activeIndex)?s.remoteSetups.activeIndex:null;
+        if(s.role==='guest')return s.setupMeasure?.index??null;
         return null;
     }
     function setupReadinessState() {
         const index=activeSetupReadinessIndex();
         if(index===null)return null;
-        const revision=s.role==='guest'?(s.remoteSetups?.revision??''):(s.setupStateRevision||0);
+        const revision=s.setupMeasure?.id??s.setupStateRevision??0;
         const key=String(s.session||'')+':'+index+':'+revision;
         if(!s.setupReadiness||s.setupReadiness.key!==key)
             s.setupReadiness={key,index,local:false,hostReady:false,peers:new Map(),starting:false};
@@ -251,6 +253,12 @@
         const setup=s.setupPlan?.setups?.[s.setupPlan.activeIndex];
         const ids=[...new Set((setup?.assignments||[]).map(a=>a.deviceId).filter(id=>id&&id!==s.id))];
         return ids.map(id=>s.peers.get(id)).filter(Boolean);
+    }
+    function sendSetupMeasure(peer) {
+        const measure=s.setupMeasure;
+        if(!measure||peer.setupMeasureAck===measure.id)return;
+        const assignment=s.setupPlan?.setups[measure.index]?.assignments.find(a=>a.deviceId===peer.id);
+        if(assignment)send(peer,{type:'SETUP_MEASURE_OPEN',id:measure.id,index:measure.index,pointId:assignment.pointId});
     }
     function setupReadinessError() {
         const ready=setupReadinessState();
@@ -273,7 +281,7 @@
             if(peers.length&&!s.syncCalibration.accepted)return 'Completa la sincronización antes de confirmar.';
         } else {
             const host=[...s.peers.values()].find(p=>p.channel?.readyState==='open');
-            if(!host||!s.remoteSetups?.valid)return 'Espera a que el maestro active un setup válido.';
+            if(!host||local.point!==s.setupMeasure?.pointId)return 'Espera a que el maestro active un setup válido.';
             if(!s.syncCalibration.accepted||s.syncModel.count<8)return 'Completa la sincronización física antes de confirmar.';
         }
         return '';
@@ -287,7 +295,7 @@
         try { await startRun(); }
         catch(error) {
             state.local=false;state.hostReady=false;state.peers.clear();state.starting=false;
-            broadcast({type:'SETUP_READY_RESET',setupIndex:state.index});
+            broadcast({type:'SETUP_READY_RESET',setupIndex:state.index,measureId:s.setupMeasure?.id});
             renderDevices();
             throw error;
         }
@@ -302,8 +310,10 @@
         if(s.role==='guest') {
             const host=[...s.peers.values()].find(p=>p.channel?.readyState==='open');
             if(!host){state.local=false;throw Error('No hay conexión con el maestro.');}
-            send(host,{type:'SETUP_READY',setupIndex:state.index,ready:true});
-        } else broadcast({type:'SETUP_READY_STATUS',setupIndex:state.index,ready:true});
+            if(!send(host,{type:'SETUP_READY',setupIndex:state.index,measureId:s.setupMeasure.id,ready:true})){
+                state.local=false;throw Error('No se pudo enviar la confirmación al maestro. Vuelve a pulsar el botón.');
+            }
+        } else broadcast({type:'SETUP_READY_STATUS',setupIndex:state.index,measureId:s.setupMeasure?.id,ready:true});
         renderDevices();
         await maybeStartSetupMeasurement(state);
     }
@@ -442,7 +452,10 @@
             if(m.id!==p.id)throw Error('Identificador de dispositivo inesperado.');
             p.name=String(m.name||'Móvil').slice(0,40);p.status=m.status;renderPlan();renderDevices();
             // A freshly connected phone also receives the current campaign.
-            if(s.role==='host')send(p,{type:'SETUPS_STATE',state:hostSetupSnapshot()});
+            if(s.role==='host'){
+                send(p,{type:'SETUPS_STATE',state:hostSetupSnapshot()});
+                sendSetupMeasure(p);
+            }
             return;
         }
         if(m.type==='STATUS'){p.status=m.status;p.name=String(m.status?.name||p.name).slice(0,40);return;}
@@ -636,9 +649,33 @@
             renderPlan();renderDevices();
             return;
         }
+        if(m.type==='SETUP_MEASURE_OPEN'&&s.role==='guest'){
+            if(s.peers.get(p.id)!==p||typeof m.id!=='string'||!Number.isInteger(m.index)||
+                m.index<0||m.index>=MAX_POINTS||typeof m.pointId!=='string'||
+                running()||s.transaction||$('jointWorkspace').hidden)return;
+            if(s.setupMeasure?.id!==m.id){
+                s.setupMeasure={id:m.id,index:m.index,pointId:m.pointId};
+                tab('Measure');
+                renderDevices();
+            }
+            if(!$('jointPanelMeasure').hidden)send(p,{type:'SETUP_MEASURE_ACK',id:m.id});
+            return;
+        }
+        if(m.type==='SETUP_MEASURE_ACK'&&s.role==='host'){
+            if(s.setupMeasure?.id===m.id)p.setupMeasureAck=m.id;
+            return;
+        }
+        if(m.type==='SETUP_MEASURE_CLOSE'&&s.role==='guest'){
+            if(s.setupMeasure?.id===m.id&&!running()){
+                s.setupMeasure=null;s.setupReadiness=null;
+                if(!$('jointPanelMeasure').hidden)tab('Setups');
+                renderDevices();
+            }
+            return;
+        }
         if(m.type==='SETUP_READY'&&s.role==='host') {
             const state=setupReadinessState();
-            if(state&&m.setupIndex===state.index&&
+            if(state&&s.setupMeasure&&m.measureId===s.setupMeasure.id&&m.setupIndex===state.index&&
                 setupReadinessPeers().some(peer=>peer.id===p.id)) {
                 state.peers.set(p.id,m.ready===true);
                 renderDevices();
@@ -648,7 +685,7 @@
         }
         if(m.type==='SETUP_READY_STATUS'&&s.role==='guest') {
             const state=setupReadinessState();
-            if(state&&p.id===s.remoteSetups?.masterId&&m.setupIndex===state.index) {
+            if(state&&m.measureId===s.setupMeasure?.id&&m.setupIndex===state.index) {
                 state.hostReady=m.ready===true;
                 renderDevices();
             }
@@ -656,7 +693,7 @@
         }
         if(m.type==='SETUP_READY_RESET'&&s.role==='guest') {
             const state=setupReadinessState();
-            if(state&&p.id===s.remoteSetups?.masterId&&m.setupIndex===state.index) {
+            if(state&&m.measureId===s.setupMeasure?.id&&m.setupIndex===state.index) {
                 state.local=false;state.hostReady=false;state.starting=false;
                 renderDevices();
             }
@@ -825,6 +862,7 @@
         closing:()=>{$('jointMeasureState').textContent='Cerrando registro…';},
         finished:()=>{
             s.setupReadiness=null;
+            if(s.role==='guest')s.setupMeasure=null;
             markMeasured();
             const planned=s.role==='host'&&!!s.setupPlan;
             // Guests always return to their read-only campaign. Only the
@@ -1033,6 +1071,8 @@
         }
         if(++s.uiTick%4===0){
             renderDevices();broadcast({type:'STATUS',status:localStatus()});if(running())persist();
+            if(s.role==='host'&&s.setupMeasure&&!running()&&!s.transaction)
+                for(const peer of setupReadinessPeers())sendSetupMeasure(peer);
             // The channel is reliable, but an update can be missed during
             // reconnects. Retry until ACK, and let guests poll when viewing.
             if(s.role==='host'&&s.setupPlan&&s.uiTick%16===0){
@@ -1060,6 +1100,7 @@
         for(const chart of s.compareCharts||[])chart.destroy();s.compareCharts=[];
         s.oma=null;s.role=null;s.session=null;s.setupPlan=null;s.remoteSetups=null;s.remoteSetupsViewKey=null;s.setupStateRevision=0;s.setupRepeatArmedIndex=null;s.autoSetupArchive=null;s.setupMasterChoice=null;s.setupMarkupCache=null;s.setupMode='auto';s.manualGuestPoints={};s.run=null;s.results.clear();s.compareExport=null;s.pending=null;s.transaction=null;s.syncLog=[];s.recent=[];s.rateTimes=[];s.preview=[];s.planView=null;s.planPan=null;s.planPinch=null;s.planFilter='support';s.planPointers.clear();
         s.calibration={map:{},active:null,complete:false,guidePhase:'idle'};s.syncCalibration={phase:'idle',accepted:false,gesture:null,results:{},models:{},correctionMs:0};$('jointCalibration').hidden=true;$('jointCalibrationOverride').hidden=true;
+        s.setupMeasure=null;s.setupReadiness=null;
         s.syncModel={offset:0,drift:0,reference:0,rtt:null,count:0,updated:0};s.id=uid();
         root.hidden=true;$('jointLanding').hidden=false;$('jointWorkspace').hidden=true;
         $('jointExit').hidden=false;

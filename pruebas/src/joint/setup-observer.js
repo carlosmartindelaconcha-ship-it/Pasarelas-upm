@@ -8,7 +8,7 @@
     require('./setup-symbols.js'):root.VWOMASetupSymbols;
   const isText=(v,max=80)=>typeof v==='string'&&v.length>0&&v.length<=max;
   const finite=Number.isFinite;
-  function snapshot(s,revision=0,valid=true,measureOpen=false){
+  function snapshot(s,revision=0,valid=true){
     if(s.role!=='host')return null;
     const plan=s.setupPlan;
     const devices=[{id:s.id,name:s.name||'Maestro',code:'M'},
@@ -22,7 +22,6 @@
       masterPointId:plan?.masterPointId||s.setupMasterChoice||null,
       selectedIndex:Number.isInteger(plan?.selectedIndex)?plan.selectedIndex:null,
       activeIndex:Number.isInteger(plan?.activeIndex)?plan.activeIndex:null,
-      measureOpen:!!measureOpen,
       setups:(plan?.setups||[]).map((setup,i)=>({
         index:i+1,
         assignments:setup.assignments.map(a=>({deviceId:a.deviceId,pointId:a.pointId})),
@@ -42,8 +41,7 @@
   function validSnapshot(v){
     if(!v||typeof v!=='object'||!Number.isSafeInteger(v.revision)||v.revision<0||
        !isText(v.masterId)||typeof v.valid!=='boolean'||!Array.isArray(v.setups)||
-       v.setups.length>64||typeof v.measureOpen!=='boolean'||
-       !Array.isArray(v.devices)||!v.devices.length||
+       v.setups.length>64||!Array.isArray(v.devices)||!v.devices.length||
        v.devices.length>9||!v.geometry||!finite(v.geometry.length)||
        !finite(v.geometry.width)||v.geometry.length<=0||v.geometry.width<=0||
        v.geometry.length>10000||v.geometry.width>10000||
@@ -80,7 +78,7 @@
     }
     return true;
   }
-  function createController({s,$,escape,onActivated=()=>{},onMeasureOpened=()=>{}}) {
+  function createController({s,$,escape,onActivated=()=>{}}) {
     function receive(state){
       if(s.role!=='guest'||!validSnapshot(state))return false;
       const current=s.remoteSetups;
@@ -89,15 +87,10 @@
       // snapshot) moves the participant toward the selected setup.
       const activated=state.valid&&Number.isInteger(state.activeIndex)&&
         (!current||current.activeIndex!==state.activeIndex);
-      const measureOpened=state.valid&&state.measureOpen&&
-        Number.isInteger(state.activeIndex)&&
-        state.setups[state.activeIndex].assignments.some(a=>a.deviceId===s.id)&&
-        (!current||!current.measureOpen||current.activeIndex!==state.activeIndex);
       // The WebRTC payload is a fresh, validated JSON object.
       s.remoteSetups=state;
       render();
       if(activated)onActivated(state.activeIndex);
-      if(measureOpened)onMeasureOpened(state.activeIndex);
       return true;
     }
     function render() {
