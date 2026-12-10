@@ -223,6 +223,82 @@
         return '<span data-joint-device-label="'+safe+'">'+safe+'</span>';
     }
     const deviceSeparator=' <span class="joint-device-separator" aria-hidden="true">·</span> ';
+    function activeSetupReadinessIndex() {
+        if(s.role==='host')return Number.isInteger(s.setupPlan?.activeIndex)?s.setupPlan.activeIndex:null;
+        if(s.role==='guest')return Number.isInteger(s.remoteSetups?.activeIndex)?s.remoteSetups.activeIndex:null;
+        return null;
+    }
+    function setupReadinessState() {
+        const index=activeSetupReadinessIndex();
+        if(index===null)return null;
+        const revision=s.role==='guest'?(s.remoteSetups?.revision??''):(s.setupStateRevision||0);
+        const key=String(s.session||'')+':'+index+':'+revision;
+        if(!s.setupReadiness||s.setupReadiness.key!==key)
+            s.setupReadiness={key,index,local:false,hostReady:false,peers:new Map(),starting:false};
+        return s.setupReadiness;
+    }
+    function setupReadinessPeers() {
+        if(s.role!=='host')return [];
+        const setup=s.setupPlan?.setups?.[s.setupPlan.activeIndex];
+        const ids=[...new Set((setup?.assignments||[]).map(a=>a.deviceId).filter(id=>id&&id!==s.id))];
+        return ids.map(id=>s.peers.get(id)).filter(Boolean);
+    }
+    function setupReadinessError() {
+        const ready=setupReadinessState();
+        if(!ready)return 'Activa un setup antes de confirmar la posición.';
+        const local=localStatus();
+        if(!local.sensor||!local.visible)return 'Activa el acelerómetro y mantén la página visible.';
+        if(!pointFor())return 'Asigna este móvil a un punto del setup.';
+        if(!local.calibrated)return 'Completa la calibración de ejes antes de confirmar.';
+        if(s.role==='host') {
+            const setup=s.setupPlan?.setups?.[ready.index];
+            if(!setup||!currentValid())return 'Activa un setup válido antes de confirmar.';
+            if(!s.calibration.complete)return 'Completa la calibración de ejes del maestro.';
+            const peers=setupReadinessPeers();
+            const requiredIds=new Set((setup.assignments||[]).map(a=>a.deviceId).filter(id=>id&&id!==s.id));
+            if(!s.setupPlan.singleSensor&&!requiredIds.size)return 'Conecta el móvil asignado a este setup.';
+            if(peers.length!==requiredIds.size)return 'Conecta todos los móviles asignados a este setup.';
+            if(peers.some(p=>p.channel?.readyState!=='open'||!p.status?.sensor||!p.status?.visible||
+                !p.status?.calibrated||now()-p.lastSeen>6000))
+                return 'Espera a que todos los móviles tengan el sensor preparado.';
+            if(peers.length&&!s.syncCalibration.accepted)return 'Completa la sincronización antes de confirmar.';
+        } else {
+            const host=[...s.peers.values()].find(p=>p.channel?.readyState==='open');
+            if(!host||!s.remoteSetups?.valid)return 'Espera a que el maestro active un setup válido.';
+            if(!s.syncCalibration.accepted||s.syncModel.count<8)return 'Completa la sincronización física antes de confirmar.';
+        }
+        return '';
+    }
+    async function maybeStartSetupMeasurement(state) {
+        if(s.role!=='host'||!state||!state.local||state.starting||running()||s.transaction)return;
+        const peers=setupReadinessPeers();
+        if(peers.some(peer=>state.peers.get(peer.id)!==true))return;
+        state.starting=true;
+        renderDevices();
+        try { await startRun(); }
+        catch(error) {
+            state.local=false;state.hostReady=false;state.peers.clear();state.starting=false;
+            broadcast({type:'SETUP_READY_RESET',setupIndex:state.index});
+            renderDevices();
+            throw error;
+        }
+    }
+    async function confirmSetupReady() {
+        const state=setupReadinessState();
+        if(!state)return startRun();
+        const error=setupReadinessError();
+        if(error)throw Error(error);
+        if(state.local)return;
+        state.local=true;
+        if(s.role==='guest') {
+            const host=[...s.peers.values()].find(p=>p.channel?.readyState==='open');
+            if(!host){state.local=false;throw Error('No hay conexión con el maestro.');}
+            send(host,{type:'SETUP_READY',setupIndex:state.index,ready:true});
+        } else broadcast({type:'SETUP_READY_STATUS',setupIndex:state.index,ready:true});
+        renderDevices();
+        await maybeStartSetupMeasurement(state);
+    }
+
     function renderDevices() {
         const local=localStatus(),localPoint=pointFor();
         const localName=s.name==='Maestro'?deviceLabel('Maestro'):escape(s.name);
@@ -260,9 +336,11 @@
         patchDeviceMarkup($('jointDevices'),html);
         const hasParticipants=[...s.peers.values()].some(p=>p.channel?.readyState==='open');
         const measuring=!!running()||!!s.transaction;
-        // Only one primary control is displayed; the tabs remain visible
-        // but cannot navigate away from an active measurement.
-        $('jointStart').hidden=s.role!=='host'||measuring;
+        const ready=setupReadinessState();
+        const setupMode=!!ready;
+        // Setup acquisition stays on this instrument screen while each operator
+        // confirms position. No tab or second start action is needed.
+        $('jointStart').hidden=measuring||(s.role!=='host'&&!setupMode);
         const activeIndex=s.setupPlan?.activeIndex;
         const activeSetup=Number.isInteger(activeIndex)?s.setupPlan.setups[activeIndex]:null;
         const measuredAlready=!!(activeSetup?.measuredRunId||activeSetup?.completedRunId);
@@ -270,13 +348,26 @@
             (activeIndex===null||!currentValid()||
              (measuredAlready&&s.setupRepeatArmedIndex!==activeIndex)||
              (!s.setupPlan.singleSensor&&s.setupPlan.masterPointId!==s.setupMasterChoice));
-        $('jointStart').disabled=measuring||needsSetupActivation||
-            !s.calibration.complete||(hasParticipants&&!s.syncCalibration.accepted);
-        $('jointStartLabel').textContent='Iniciar medida';
+        if(setupMode) {
+            const allPeersReady=s.role==='host'&&setupReadinessPeers().every(peer=>ready.peers.get(peer.id)===true);
+            $('jointStart').disabled=measuring||ready.local||(s.role==='host'&&needsSetupActivation)||!!setupReadinessError();
+            $('jointStartLabel').textContent=ready.local?
+                (s.role==='host'?(allPeersReady?'Iniciando medida automáticamente…':'Esperando confirmación del participante…'):
+                    (ready.hostReady?'Ambos listos; iniciando…':'Esperando confirmación del maestro…')):
+                (s.role==='host'&&setupReadinessPeers().some(peer=>ready.peers.get(peer.id)===true)?
+                    'El participante está listo; confirma tu posición':'Confirmar que estoy listo y en posición');
+            $('jointStart').setAttribute('aria-pressed',String(ready.local));
+        } else {
+            $('jointStart').disabled=measuring||needsSetupActivation||
+                !s.calibration.complete||(hasParticipants&&!s.syncCalibration.accepted);
+            $('jointStartLabel').textContent='Iniciar medida';
+            $('jointStart').setAttribute('aria-pressed','false');
+        }
         $('jointStop').hidden=!measuring;
+        $('jointInstrumentBack').disabled=measuring||!!ready?.local;
         for(const b of document.querySelectorAll('#jointTabs [data-joint-tab]'))
             b.disabled=(s.role==='guest'&&['Results','Compare','OMA'].includes(b.dataset.jointTab))||
-                (measuring&&b.dataset.jointTab!=='Measure');
+                ((measuring||!!ready?.local)&&b.dataset.jointTab!=='Measure');
         document.body.classList.toggle('joint-measuring',$('jointPanelMeasure').hidden===false&&measuring);
         $('jointSoloHint').hidden=s.role!=='host'||hasParticipants;
         $('jointDuration').disabled=s.role!=='host'||!!running()||!!s.transaction;
@@ -536,6 +627,32 @@
             renderPlan();renderDevices();
             return;
         }
+        if(m.type==='SETUP_READY'&&s.role==='host') {
+            const state=setupReadinessState();
+            if(state&&m.setupIndex===state.index&&
+                setupReadinessPeers().some(peer=>peer.id===p.id)) {
+                state.peers.set(p.id,m.ready===true);
+                renderDevices();
+                void maybeStartSetupMeasurement(state).catch(error=>tell(error.message,true));
+            }
+            return;
+        }
+        if(m.type==='SETUP_READY_STATUS'&&s.role==='guest') {
+            const state=setupReadinessState();
+            if(state&&p.id===s.remoteSetups?.masterId&&m.setupIndex===state.index) {
+                state.hostReady=m.ready===true;
+                renderDevices();
+            }
+            return;
+        }
+        if(m.type==='SETUP_READY_RESET'&&s.role==='guest') {
+            const state=setupReadinessState();
+            if(state&&p.id===s.remoteSetups?.masterId&&m.setupIndex===state.index) {
+                state.local=false;state.hostReady=false;state.starting=false;
+                renderDevices();
+            }
+            return;
+        }
         if(m.type==='PREPARE'&&s.role==='guest') {
             let reason='';
             if(running())reason='Ya hay un ensayo activo.';
@@ -676,12 +793,11 @@
         enterRecording:()=>{
             $('jointDurationLabel').textContent='Inicio en';
             $('jointRunTime').textContent='00:04.0';
-            document.body.classList.add('recording-lock');tab('Measure');ensureJointCharts();
+            document.body.classList.add('recording-lock');ensureJointCharts();
             setTimeout(()=>{s.jointCharts.time?.resize();s.jointCharts.spectrum?.resize();},50);
         },
         runArmed:()=>{renderPlan();renderDevices();tell('Inicio programado. Pantalla y gestos bloqueados durante la medida.');},
         preparing:()=>{
-            tab('Measure');
             $('jointDurationLabel').textContent='Preparando…';
             $('jointRunTime').textContent='--:--';
             $('jointMeasureState').textContent='Confirmando dispositivos…';
@@ -699,6 +815,7 @@
         },
         closing:()=>{$('jointMeasureState').textContent='Cerrando registro…';},
         finished:()=>{
+            s.setupReadiness=null;
             markMeasured();
             const planned=s.role==='host'&&!!s.setupPlan;
             // Guests always return to their read-only campaign. Only the
@@ -1027,7 +1144,7 @@
         resetPlanView, download, deletePlanPoint, updatePlanPoint, setPlanFilter, pointAtPlanEdge, svgPosition, planViewport,
         geometry, zoomPlanAt, snapPlanPosition, renderPlan, localStatus, renderDevices,
         broadcast, publishSetupState, enableSensor, beginCalibrationGuide, startCalibration, chooseManualCalibration, setManualCalibration, startSyncCalibration,
-        startSyncGesture, skipSyncCalibration, startRun, stopRun, exportSession, exportCsv,
+        startSyncGesture, skipSyncCalibration, confirmSetupReady, stopRun, exportSession, exportCsv,
         exportProcessedJson, exportProcessedCsv, sendRecord, recover, renderComparison, validComparisonExport,
         requestWake, incident, running
     });
