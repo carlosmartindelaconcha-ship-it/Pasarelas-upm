@@ -29,6 +29,11 @@
   // Values are ordered en, fr, it, de, pt; technical symbols and measurements stay intact.
   const runtimeTranslations = {
     'Número de ventanas': ['Number of windows','Nombre de fenêtres','Numero di finestre','Anzahl der Fenster','Número de janelas'],
+    'El número de ventanas debe estar entre 1 y 30.': ['The number of windows must be between 1 and 30.','Le nombre de fenêtres doit être compris entre 1 et 30.','Il numero di finestre deve essere tra 1 e 30.','Die Fensteranzahl muss zwischen 1 und 30 liegen.','O número de janelas deve estar entre 1 e 30.'],
+    'El solapamiento debe estar entre 0 y 95 %.': ['Overlap must be between 0 and 95%.','Le chevauchement doit être compris entre 0 et 95 %.','La sovrapposizione deve essere tra 0 e 95%.','Die Überlappung muss zwischen 0 und 95 % liegen.','A sobreposição deve estar entre 0 e 95%.'],
+    'El tipo de ventana debe ser rectangular o Hann.': ['Window type must be Rectangular or Hann.','La fenêtre doit être rectangulaire ou Hann.','Il tipo di finestra deve essere Rettangolare o Hann.','Der Fenstertyp muss Rechteck oder Hann sein.','A janela deve ser retangular ou Hann.'],
+    'Demasiadas ventanas para la duración del ensayo: se requieren al menos 64 muestras por ventana.': ['Too many windows for this recording: at least 64 samples per window are required.','Trop de fenêtres pour cet essai : au moins 64 échantillons par fenêtre sont requis.','Troppe finestre per questa misura: occorrono almeno 64 campioni per finestra.','Zu viele Fenster für die Aufzeichnung: mindestens 64 Abtastwerte je Fenster sind erforderlich.','Demasiadas janelas para o ensaio: são necessárias pelo menos 64 amostras por janela.'],
+    'La ventana supera 16384 muestras. Aumenta el número de ventanas o reduce el solapamiento para calcular sin zero-padding.': ['The window exceeds 16,384 samples. Increase the window count or reduce overlap to calculate without zero-padding.','La fenêtre dépasse 16 384 échantillons. Augmentez le nombre de fenêtres ou réduisez le chevauchement pour éviter le zero-padding.','La finestra supera 16.384 campioni. Aumenta il numero di finestre o riduci la sovrapposizione per evitare lo zero-padding.','Das Fenster überschreitet 16.384 Abtastwerte. Erhöhen Sie die Fensteranzahl oder verringern Sie die Überlappung, um Zero-Padding zu vermeiden.','A janela excede 16 384 amostras. Aumente o número de janelas ou reduza a sobreposição para evitar zero-padding.'],
     'Solapamiento (%)': ['Overlap (%)','Chevauchement (%)','Sovrapposizione (%)','Überlappung (%)','Sobreposição (%)'],
     'Tipo de ventana': ['Window type','Type de fenêtre','Tipo di finestra','Fenstertyp','Tipo de janela'],
     'Rectangular': ['Rectangular','Rectangulaire','Rettangolare','Rechteck','Retangular'],
@@ -916,6 +921,28 @@
     if (language === 'es') return phrase;
     const record = translations[phrase];
     if (record && typeof record[language] === 'string') return record[language];
+    // Dynamic Welch settings shown after each FDD computation, translated
+    // without changing any numeric values or the selected window type.
+    const welchSummary=/^Eje ([XYZ]) · (\d+) ensayo\(s\) · (\d+) punto\(s\) · ([\d+]+) ventanas Welch · ([\d.,]+) s\/ventana · (Hann|Rectangular) · ([\d.,]+) % solapamiento$/.exec(phrase);
+    if (welchSummary) {
+      const [,axis,runs,points,segments,duration,taper,overlap]=welchSummary;
+      const windowLabel={
+        en:'Welch windows',fr:'fenêtres Welch',it:'finestre Welch',
+        de:'Welch-Fenster',pt:'janelas Welch'
+      };
+      const labels={
+        en:['Axis','test(s)','point(s)','s/window','overlap'],
+        fr:['Axe','essai(s)','point(s)','s/fenêtre','chevauchement'],
+        it:['Asse','prova/e','punto/i','s/finestra','sovrapposizione'],
+        de:['Achse','Versuche','Punkte','s/Fenster','Überlappung'],
+        pt:['Eixo','ensaio(s)','ponto(s)','s/janela','sobreposição']
+      }[language];
+      return labels[0]+' '+axis+' · '+runs+' '+labels[1]+' · '+
+        points+' '+labels[2]+' · '+segments+' '+windowLabel[language]+' · '+
+        duration+' '+labels[3]+' · '+
+        (taper==='Rectangular'?(translations.Rectangular?.[language]||taper):taper)+
+        ' · '+overlap+' % '+labels[4];
+    }
     const syncTranslation = translatePhysicalSync(phrase,language);
     if (syncTranslation !== null) return syncTranslation;
 
