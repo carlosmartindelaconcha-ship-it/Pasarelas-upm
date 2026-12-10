@@ -141,15 +141,24 @@ test('Set Up Data y OMA comparten el mismo selector JSON y etiquetas traducibles
     assert.match(html,new RegExp('for="'+id+'">Seleccionar archivo'));
     assert.match(html,new RegExp('id="'+id+'Name" class="joint-json-upload-name"'));
   }
-  assert.equal((html.match(/class="joint-json-upload-empty" data-no-i18n="true">Ningún archivo seleccionado/g)||[]).length,2);
+  assert.equal((html.match(/class="joint-json-upload-empty" data-no-i18n="true">/g)||[]).length,2);
+  for(const [language,label] of Object.entries({
+    es:'Ningún archivo seleccionado',en:'No file selected',
+    fr:'Aucun fichier sélectionné',it:'Nessun file selezionato',
+    de:'Keine Datei ausgewählt',pt:'Nenhum ficheiro selecionado'
+  })) {
+    assert.equal(html.split('<span lang="'+language+'">'+label+'</span>').length-1,2);
+    assert.match(style,new RegExp('html:lang\\('+language+'\\) #jointApp \\.joint-json-upload-empty'));
+  }
   assert.match(localisations,/'Ningún archivo seleccionado': \['No file selected'/);
   assert.match(style,/#jointApp \.joint-json-upload-trigger \{/);
   assert.match(style,/#jointApp input\.joint-json-upload-input\[type="file"\]/);
   assert.match(picker,/input\[data-vwoma-json-upload\]/);
   assert.match(picker,/input\.addEventListener\('change',update\)/);
-  assert.match(picker,/'en':'No file selected'|en:'No file selected'/);
-  assert.match(picker,/vwoma:languagechange/);
-  assert.match(picker,/applyLanguage\(document\.documentElement\.lang\)/);
+  assert.doesNotMatch(picker,/\.textContent\s*=\s*label/);
+  assert.doesNotMatch(picker,/\.textContent\s*=\s*emptyLabels/);
+  assert.match(style,/#jointApp \\.joint-json-upload-empty > span\\[lang\\]/);
+  assert.match(html,/json-file-picker\\.js\\?v=20261210-css-language-v3/);
   assert.match(html,/src\/ui\/json-file-picker\.js\?v=/);
 });
 
