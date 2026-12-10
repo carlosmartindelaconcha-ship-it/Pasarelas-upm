@@ -238,6 +238,55 @@
         const mean=sum/count;
         return points.map(point=>({...point,y:finite(point.y)?point.y-mean:point.y}));
     }
+    // Display only: 0.5 Hz, second-order Butterworth high-pass applied
+    // forward and backward for zero phase. It never writes to saved samples
+    // or to either raw or processed exports.
+    function highPassForPlot(points,periodMs,cutoffHz=0.5) {
+        if(points.length<4||!finite(periodMs)||periodMs<=0)return points;
+        const fs=1000/periodMs,omega=2*Math.PI*cutoffHz/fs;
+        if(!(omega>0&&omega<Math.PI))return points;
+        const cosine=Math.cos(omega),alpha=Math.sin(omega)/Math.SQRT2,a0=1+alpha;
+        const b0=(1+cosine)/(2*a0),b1=-(1+cosine)/a0,b2=b0;
+        const a1=-2*cosine/a0,a2=(1-alpha)/a0;
+        const filter=values=>{
+            // Steady-state initial conditions give exactly zero for DC input.
+            let state1=-b0*values[0],state2=b2*values[0];
+            const filtered=new Array(values.length);
+            for(let i=0;i<values.length;i++){
+                const x=values[i],y=b0*x+state1;
+                state1=b1*x-a1*y+state2;
+                state2=b2*x-a2*y;
+                filtered[i]=y;
+            }
+            return filtered;
+        };
+        // Clone display points: imported files and export objects stay intact.
+        const filtered=points.map(point=>({...point}));
+        let segmentStart=0;
+        while(segmentStart<points.length){
+            while(segmentStart<points.length&&!finite(points[segmentStart].y))segmentStart++;
+            if(segmentStart>=points.length)break;
+            let segmentEnd=segmentStart+1;
+            // Do not filter across missing samples or long capture gaps.
+            while(segmentEnd<points.length&&finite(points[segmentEnd].y)&&
+                  points[segmentEnd].x>points[segmentEnd-1].x&&
+                  points[segmentEnd].x-points[segmentEnd-1].x<=5*periodMs/1000)segmentEnd++;
+            if(segmentEnd-segmentStart>=4){
+                const values=points.slice(segmentStart,segmentEnd).map(point=>point.y),n=values.length;
+                // Odd reflection reduces the artificial transient at both ends.
+                const pad=Math.min(n-1,Math.max(12,Math.ceil(2.5*fs/cutoffHz)));
+                const extended=new Array(n+2*pad);
+                for(let j=0;j<pad;j++)extended[j]=2*values[0]-values[pad-j];
+                for(let j=0;j<n;j++)extended[pad+j]=values[j];
+                for(let j=0;j<pad;j++)extended[pad+n+j]=2*values[n-1]-values[n-2-j];
+                const forward=filter(extended);
+                const backward=filter(forward.reverse()).reverse();
+                for(let j=0;j<n;j++)filtered[segmentStart+j].y=backward[pad+j];
+            }
+            segmentStart=segmentEnd;
+        }
+        return filtered;
+    }
     function renderComparison() {
         const status=$('jointCompareStatus'),view=$('jointCompareView').value;
         const selected=displayedSetup();
@@ -268,7 +317,8 @@
         if(!records.length) {status.textContent='El ensayo no contiene muestras para representar.';return;}
         if(typeof Chart==='undefined') {status.textContent='No se ha cargado la librería de gráficas. Recarga la página con conexión.';return;}
         const start=data.windowMasterMs.start,end=data.windowMasterMs.end,span=Math.max(1,end-start),axes=[['X',0,'#1565c0','jointCompareCanvasX'],['Y',1,'#c62828','jointCompareCanvasY'],['Z',2,'#2e7d32','jointCompareCanvasZ']],dashes=[[],[8,5],[3,4],[11,4,2,4]];
-        const periods=records.map(r=>samplePeriodMs(r,start,end)).filter(finite),commonPeriod=periods.length?Math.max(...periods):null,grid=[];
+        const recordPeriods=records.map(r=>samplePeriodMs(r,start,end));
+        const periods=recordPeriods.filter(finite),commonPeriod=periods.length?Math.max(...periods):null,grid=[];
         if(view==='common'&&!finite(commonPeriod)){status.textContent='No hay suficientes marcas temporales válidas para construir la rejilla común.';return;}
         if(view==='common'&&finite(commonPeriod))for(let t=start;t<=end+.1;t+=commonPeriod)grid.push(t);
         // Hide the informational comparison summary; retain status for errors.
@@ -279,9 +329,10 @@
             records.forEach((record,deviceIndex)=>{
                 const point=data.plan.points?.find(p=>p.device===record.device.id),name=(record.device.name||'Móvil')+(point?' · '+point.name:'');
                 const getter=sample=>structuralValue(sample.raw,record,axisIndex);
-                const valid=record.samples.filter(sample=>finite(sample.masterTimeMs)&&finite(getter(sample))&&sample.masterTimeMs>=start&&sample.masterTimeMs<=end);
+                const valid=record.samples.filter(sample=>finite(sample.masterTimeMs)&&finite(getter(sample))&&sample.masterTimeMs>=start&&sample.masterTimeMs<=end).sort((a,b)=>a.masterTimeMs-b.masterTimeMs);
                 let points=view==='common'?resampleAxis(record.samples,getter,grid).map(p=>({x:(p.x-start)/1000,y:p.y})):valid.map(sample=>({x:(sample.masterTimeMs-start)/1000,y:getter(sample)}));
-                points=removeDcOffset(points); // X, Y and Z for each accelerometer.
+                // Filter only the plotted copy, before decimating for display.
+                points=highPassForPlot(removeDcOffset(points),view==='common'?commonPeriod:recordPeriods[deviceIndex]);
                 const stride=Math.max(1,Math.ceil(points.length/4500));
                 datasets.push({label:name,data:points.filter((_,i)=>i%stride===0),borderColor:color,borderDash:dashes[deviceIndex%dashes.length],borderWidth:deviceIndex?1.35:2.15,pointRadius:0,tension:0,parsing:false});
             });
