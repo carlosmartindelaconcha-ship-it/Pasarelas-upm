@@ -3803,6 +3803,20 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+/* Empty file status: a single static language variant is visible.
+   Reacts immediately to <html lang> changes made by VWOMA's language menu.
+   Do not translate or rewrite this status from JavaScript. */
+#jointApp .joint-json-upload-empty > span[lang] {
+    display: none;
+}
+html:lang(es) #jointApp .joint-json-upload-empty > span[lang="es"],
+html:lang(en) #jointApp .joint-json-upload-empty > span[lang="en"],
+html:lang(fr) #jointApp .joint-json-upload-empty > span[lang="fr"],
+html:lang(it) #jointApp .joint-json-upload-empty > span[lang="it"],
+html:lang(de) #jointApp .joint-json-upload-empty > span[lang="de"],
+html:lang(pt) #jointApp .joint-json-upload-empty > span[lang="pt"] {
+    display: inline;
+}
 @media (max-width: 420px) {
     #jointApp .joint-json-upload-row { gap: 7px; }
     #jointApp .joint-json-upload-trigger { font-size: .8rem; }
