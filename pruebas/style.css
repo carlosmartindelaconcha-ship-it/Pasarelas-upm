@@ -2178,6 +2178,48 @@ body.joint-measure-fixed #jointStart:not(:disabled) {opacity:1;}
     gap: 8px 12px;
 }
 #jointPanelResults .joint-setup-data-controls > label { min-width: 0; max-width: 100%; }
+/* Measured Data: three separate visible selectors (axis, time grid, AC/DC).
+   Keep the complete control row inside its own card on narrow phones. */
+#jointPanelResults .joint-setup-data-controls.joint-compare-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.7fr) minmax(0, 0.8fr);
+    gap: 8px 12px;
+    align-items: end;
+    width: 100%;
+    box-sizing: border-box;
+}
+#jointPanelResults .joint-compare-controls > label {
+    display: block;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+}
+#jointPanelResults .joint-compare-controls > label > select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    margin-top: 5px;
+}
+@media (max-width: 600px) {
+    #jointPanelResults .joint-setup-data-controls.joint-compare-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px 10px;
+    }
+    #jointPanelResults .joint-compare-controls > .joint-compare-axis-control {
+        grid-column: 1;
+        grid-row: 1;
+    }
+    #jointPanelResults .joint-compare-controls > .joint-compare-component-control {
+        grid-column: 2;
+        grid-row: 1;
+    }
+    #jointPanelResults .joint-compare-controls > .joint-compare-time-control {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+}
 #jointSyncDeviceLabel[hidden], #jointPanelResults .joint-axis-compare[hidden] { display: none !important; }
 #jointPanelResults :is(.joint-axis-compare, .joint-compare-wrap, .joint-rtt-figure, .joint-device-card, details) {
     background: transparent;
