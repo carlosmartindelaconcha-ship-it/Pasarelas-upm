@@ -10,8 +10,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   const number=(id,fallback=null)=>{const el=$(id),v=el?.value;return v===''||v==null?fallback:Number(v);};
   const options=()=>({
     axis:$('jointOmaAxis').value,
-    nfft:Number($('jointOmaFFT').value),
-    maxHz:Number($('jointOmaMaximum').value)
+    maxHz:Number($('jointOmaMaximum').value),
+    windows:Number($('jointOmaWindows').value),
+    overlapPct:Number($('jointOmaOverlap').value),
+    windowType:$('jointOmaWindowType').value
   });
   const efddOptions=()=>({
     macThreshold:number('jointOmaMac',.8),
@@ -38,6 +40,8 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   function clearResults(){
     $('jointOmaModeList').replaceChildren();
     $('jointOmaMetrics').textContent='';
+    $('jointOmaResolution').hidden=true;
+    $('jointOmaResolutionValue').textContent='';
     $('jointOmaWarnings').textContent='';
     $('jointOmaModeDetail').hidden=true;
     $('jointOmaModalTables').textContent='';
@@ -145,7 +149,9 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     invalidate();
     $('jointOmaAxis').value='z';
     $('jointOmaMaximum').value='25';
-    $('jointOmaFFT').value='4096';
+    $('jointOmaWindows').value='5';
+    $('jointOmaOverlap').value='50';
+    $('jointOmaWindowType').value='hann';
     renderFileList();
     await analyze();
   }
@@ -159,7 +165,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     if(typeof Worker!=='function')return Promise.resolve().then(()=>efdd.compute(inputs,settings));
     return new Promise((resolve,reject)=>{
       let worker;
-      try{worker=new Worker('src/oma/efdd-worker.js?v=20261117-demo14-v1');}
+      try{worker=new Worker('src/oma/efdd-worker.js?v=20261211-no-padding-welch-v2');}
       catch(_){resolve(efdd.compute(inputs,settings));return;}
       const id=Date.now();
       worker.onmessage=event=>{
@@ -340,7 +346,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const st=state(),r=st.analysis;
     if(!r){clearResults();return;}
     text('jointOmaMetrics','Eje '+r.axis.toUpperCase()+' · '+r.sourceCount+' ensayo(s) · '+
-      r.channels.length+' punto(s) · '+r.segments.join('+')+' ventanas Welch · '+fmt(r.df,4)+' Hz/paso FFT');
+      r.channels.length+' punto(s) · '+r.segments.join('+')+' ventanas Welch · '+
+      fmt(r.windowSeconds[0],2)+' s/ventana · '+(r.windowType==='hann'?'Hann':'Rectangular')+
+      ' · '+fmt(r.effectiveOverlapPct,1)+' % solapamiento');
+    text('jointOmaResolutionValue',fmt(r.df,5));
+    $('jointOmaResolution').hidden=false;
     showWarnings();plotSpectra();renderModes();
     $('jointOmaExportJSON').disabled=false;
     $('jointOmaExportCSV').disabled=false;
@@ -578,10 +588,12 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const st=state(),r=st.analysis;if(!r)throw Error('No hay análisis OMA que exportar.');
     download('VWOMA_EFDD_'+r.axis+'_'+Date.now()+'.json',{
       schema:'vwoma-oma-efdd-v1',
-      method:'Hann-Welch CPSD, FDD eigenvectors, MAC band, EFDD autocorrelation log decrement',
+      method:(r.windowType==='hann'?'Hann':'Rectangular')+'-Welch CPSD (no zero-padding), FDD eigenvectors, MAC band, EFDD autocorrelation log decrement',
       created:new Date().toISOString(),
       axis:r.axis,kind:r.kind,sourceCount:r.sourceCount,fs:r.fs,df:r.df,
       nfft:r.nfft,windows:r.segments,windowSeconds:r.windowSeconds,
+      windowType:r.windowType,requestedWindowCount:r.windows,
+      overlapPct:r.overlapPct,effectiveOverlapPct:r.effectiveOverlapPct,zeroPadding:false,
       channels:r.channels,reference:r.reference,warnings:r.warnings,
       simulation:st.files.length===1?st.files[0].data.simulation||null:null,
       spectralData:r.frequency.map((frequency,i)=>({frequencyHz:frequency,singularValues:r.data[i].values})),
