@@ -2101,8 +2101,9 @@ body.joint-measure-fixed .joint-measure-chart-heading {
 }
 body.joint-measure-fixed #jointPanelMeasure .joint-measure-canvas {
     position:relative;
-    flex:1 1 auto;
+    flex:1 1 0;
     width:100%;
+    height:0;
     min-width:0;
     min-height:0;
     overflow:hidden;
