@@ -42,7 +42,7 @@ test('participant sees five illustrated legend items within the setup figure',()
  assert.equal(f.observer.receive(Observer.snapshot(f.host,1,true)),true);
  const markup=f.$('jointGuestSetupLegend').innerHTML;
  assert.equal((markup.match(/class="joint-setup-legend-icon"/g)||[]).length,5);
- for(const label of ['Maestro','Esclavo activo','Medido','Pendiente','Apoyo'])
+ for(const label of ['Maestro','Participante activo','Medido','Pendiente','Apoyo'])
   assert.ok(markup.includes(label),label);
  const html=read('index.html'),css=read('style.css');
  assert.match(html,/class="joint-guest-setup-figure"[^>]*>[\s\S]*id="jointGuestSetupMap"[\s\S]*id="jointGuestSetupLegend"/);

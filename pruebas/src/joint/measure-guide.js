@@ -22,7 +22,12 @@
         const byPoint = new Map(points.map(p => [p.id, p]));
         const byDevice = new Map([...s.peers.values()].map(p => [p.id, p]));
         const assignedIds = new Set(assignments.map(a => a.deviceId));
-        let slaveNumber = 0;
+        const participantCodes=new Map([...s.peers.values()].map((p,i)=>[p.id,'P'+(i+1)]));
+        if(!host){
+            for(const d of s.remoteSetups?.devices||[])
+                if(d.id!==masterDeviceId)participantCodes.set(d.id,d.code);
+            if(!participantCodes.has(s.id))participantCodes.set(s.id,'P1');
+        }
         const devices = assignments.map(a => {
             const master = a.deviceId === masterDeviceId;
             const peer = byDevice.get(a.deviceId);
@@ -33,7 +38,7 @@
                 Boolean(peer?.channel?.readyState === 'open' && peer.status?.sensor &&
                     peer.status?.visible && peer.status?.calibrated);
             return {deviceId:a.deviceId, pointId:a.pointId, point, master,
-                code:master ? 'M' : 'S' + (++slaveNumber),
+                code:master ? 'M' : (participantCodes.get(a.deviceId)||'P?'),
                 name:isLocal ? s.name : peer?.name || 'Participante',
                 ready, online:isLocal || peer?.channel?.readyState === 'open'};
         });

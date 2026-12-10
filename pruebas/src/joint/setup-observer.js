@@ -13,7 +13,7 @@
     const plan=s.setupPlan;
     const devices=[{id:s.id,name:s.name||'Maestro',code:'M'},
       ...[...s.peers.values()].map((p,i)=>({
-        id:p.id,name:p.name||'Participante',code:'S'+(i+1)
+        id:p.id,name:p.name||'Participante',code:'P'+(i+1)
       }))];
     return {
       revision,
@@ -158,7 +158,8 @@
         for(const a of setup.assignments)measured.add(a.pointId);
       setHtml('jointGuestSetupMap',symbols.planSvg({
         plan:remote.geometry,assignments:focus.assignments,
-        masterId:remote.masterId,measured,escapeText:escape
+        masterId:remote.masterId,measured,escapeText:escape,
+        deviceCodes:new Map(remote.devices.map(d=>[d.id,d.code]))
       }));
       setHtml('jointGuestSetupLegend',symbols.legendMarkup({complete:true}));
       setHtml('jointGuestSetupAssignments',focus.assignments.map(a=>{

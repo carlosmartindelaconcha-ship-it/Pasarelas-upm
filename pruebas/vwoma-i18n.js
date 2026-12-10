@@ -607,6 +607,9 @@
 
   // Participant-only, read-only setup campaign view.
   const guestSetupTranslations = {
+    'Setups generados': ['Generated setups','Setups générés','Setup generati','Erstellte Setups','Setups gerados'],
+    'Setup seleccionado': ['Selected setup','Setup sélectionné','Setup selezionato','Ausgewähltes Setup','Setup selecionado'],
+    'Participante activo': ['Active participant','Participant actif','Partecipante attivo','Aktiver Teilnehmer','Participante ativo'],
     'Setups del maestro': ['Host setups','Setups du maître','Setup del master','Setups des Hauptgeräts','Setups do mestre'],
     'Vista informativa de la planificación del maestro. Los cambios se actualizan automáticamente.': [
       'Read-only view of the host’s plan. Changes update automatically.',
@@ -656,6 +659,24 @@
     translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
   }
 
+
+  // Static fragments of live device cards are localized separately so that
+  // changing sensor and clock numbers cannot reset translated labels.
+  const deviceStatusTranslations={
+    'Mi reloj respecto al maestro:': ['My clock relative to the host:','Mon horloge par rapport au maître :','Il mio orologio rispetto al master:','Meine Uhr relativ zum Hauptgerät:','O meu relógio em relação ao mestre:'],
+    'desfase estimado:': ['estimated offset:','décalage estimé :','sfasamento stimato:','geschätzter Zeitversatz:','desfasamento estimado:'],
+    'intercambios': ['exchanges','échanges','scambi','Austauschvorgänge','trocas'],
+    '(estimado)': ['(estimated)','(estimé)','(stimato)','(geschätzt)','(estimado)'],
+    'Ruta directa con descubrimiento de direcciones; no certifica recorrido por Wi-Fi': [
+      'Direct route with address discovery; Wi-Fi routing not verified.',
+      'Route directe avec découverte d’adresses ; le passage par Wi-Fi n’est pas vérifié.',
+      'Percorso diretto con rilevamento degli indirizzi; il transito tramite Wi-Fi non è verificato.',
+      'Direkte Verbindung mit Adressermittlung; WLAN-Übertragung nicht bestätigt.',
+      'Rota direta com descoberta de endereços; percurso por Wi-Fi não verificado.'
+    ]
+  };
+  for(const [source,values] of Object.entries(deviceStatusTranslations))
+    translations[source]=Object.fromEntries(['en','fr','it','de','pt'].map((lang,i)=>[lang,values[i]]));
 
   // Optional physical-sync bypass: network clocks remain available, never
   // report an unmeasured physical sensor delay or automatic axis sign changes.

@@ -40,6 +40,7 @@ test('host sends a finite, read-only snapshot with all decisions and points',()=
  const f=fixture(),snapshot=Observer.snapshot(f.host,1,true);
  assert.equal(Observer.validSnapshot(snapshot),true);
  assert.equal(snapshot.masterId,'H');
+ assert.deepEqual(snapshot.devices.map(d=>d.code),['M','P1','P2']);
  assert.equal(snapshot.setups.length,2);
  assert.deepEqual(snapshot.setups[0].assignments,[{deviceId:'H',pointId:'P2'},{deviceId:'G1',pointId:'P1'}]);
  assert.equal(JSON.stringify(snapshot).includes('rawSamples'),false);
@@ -54,6 +55,8 @@ test('guest displays all setups, selected one and own point without editing cont
  assert.match(f.$('jointGuestSetupList').innerHTML,/Setup 2/);
  assert.match(f.$('jointGuestSetupList').innerHTML,/Tu punto:/);
  assert.ok(f.$('jointGuestSetupMap').innerHTML.includes('<svg'));
+ assert.match(f.$('jointGuestSetupMap').innerHTML,/P1 · P1/);
+ assert.match(f.$('jointGuestSetupList').innerHTML,/P1 · P1/);
  assert.equal(f.$('jointGuestSetupDetail').hidden,false);
  assert.equal(f.observer.receive(Observer.snapshot(f.host,1,true)),false,'duplicate revision ignored');
 });

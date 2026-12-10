@@ -292,7 +292,9 @@
         plan:s.plan,
         assignments:showSelected?selected.assignments:(referencePoint?[{pointId:referencePoint,deviceId:s.id}]:[]),
         measured:showSelected?symbols.measuredPoints(plan):new Set(),
-        masterId:s.id,escapeText:escape,selectMaster:!masterInput.disabled,
+        masterId:s.id,escapeText:escape,
+        deviceCodes:new Map(connected().map((d,i)=>[d.id,i===0?'M':'P'+i])),
+        selectMaster:!masterInput.disabled,
         setupTargets,selectedSetupIndex:index
       }));
       // Before a valid campaign exists, explain only the fixed reference.
@@ -365,11 +367,12 @@
         (plan.singleSensor?' · un acelerómetro móvil · ':' · maestro fijo en '+plan.masterPointId+' · ')+
         (plan.setups.filter(confirmed).length)+' completados. '+
         (!ready?'Termina la sincronización antes de activar uno.':'Selecciona uno para editarlo o medir.');
-      const devices=new Map(connected().map((d,i)=>[d.id,{...d,code:i===0?'M':'S'+i}]));
+      const devices=new Map(connected().map((d,i)=>[d.id,{...d,code:i===0?'M':'P'+i}]));
       const points=new Map(s.plan.points.map(p=>[p.id,p]));
       if(allowSetupEditing&&selected){
         const previewMarkup=symbols.planSvg({
           plan:s.plan,assignments:selected.assignments,masterId:s.id,
+          deviceCodes:new Map([...devices].map(([id,d])=>[id,d.code])),
           measured:symbols.measuredPoints(plan),escapeText:escape
         })+'<p>'+(plan.singleSensor?
           'Rojo: posición actual del único acelerómetro · Verde: puntos medidos · Gris: pendientes · Triángulos: apoyos.':

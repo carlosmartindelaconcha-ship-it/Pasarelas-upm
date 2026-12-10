@@ -25,7 +25,7 @@ function fixture() {
 test('teléfonos enteros: maestro rojo, esclavo azul, pendientes grises y apoyos',()=>{
     const s=fixture(),v=viewModel(s,true),svg=planSvg(v,esc);
     assert.equal(v.devices[0].code,'M');
-    assert.equal(v.devices[1].code,'S1');
+    assert.equal(v.devices[1].code,'P1');
     assert.equal((svg.match(/class="joint-phone-marker joint-setup-phone"/g)||[]).length,4);
     assert.match(svg, /data-status="master"/);
     assert.match(svg, /data-status="slave"/);
@@ -36,7 +36,7 @@ test('teléfonos enteros: maestro rojo, esclavo azul, pendientes grises y apoyos
     assert.match(svg, /#f6e6d5/);
     assert.match(svg, /I1|<rect x=/);
     assert.match(svg, /M · P2/);
-    assert.match(svg, /S1 · P3/);
+    assert.match(svg, /P1 · P3/);
 });
 test('los móviles sin asignación no aparecen como esclavos activos',()=>{
     const s=fixture();

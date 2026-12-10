@@ -192,7 +192,10 @@
                         if(!wanted.hasAttribute(attr.name))current.removeAttribute(attr.name);
                     for(const attr of [...wanted.attributes])
                         if(current.getAttribute(attr.name)!==attr.value)current.setAttribute(attr.name,attr.value);
-                    patch(current,wanted);
+                    const unchangedI18nLabel=current.hasAttribute('data-joint-device-label')&&
+                        wanted.hasAttribute('data-joint-device-label')&&
+                        current.getAttribute('data-joint-device-label')===wanted.getAttribute('data-joint-device-label');
+                    if(!unchangedI18nLabel)patch(current,wanted);
                 }
                 current=current.nextSibling;
             }
@@ -204,14 +207,45 @@
         };
         patch(container,template.content);
     }
+    function deviceLabel(phrase) {
+        const safe=escape(phrase);
+        return '<span data-joint-device-label="'+safe+'">'+safe+'</span>';
+    }
+    const deviceSeparator=' <span class="joint-device-separator" aria-hidden="true">·</span> ';
     function renderDevices() {
-        const local=localStatus();
-        let html=`<article class="joint-device-card"><div class="joint-device-heading"><strong>${escape(s.name)} · ${s.role==='host'?'Maestro':'Este móvil'}</strong>${devicePlatformMarkup(local.platform)}</div><p>${local.sensor?'Sensor activo':'Sensor sin datos recientes'} · ${local.rate?local.rate.toFixed(1)+' Hz':'— Hz'} · ${escape(pointFor()?.name||'Sin punto asignado')}</p><small>${local.calibrated?'Ejes calibrados':'Calibración de ejes pendiente'} · ${local.visible?'Página visible':'Página oculta'}</small></article>`;
-        for(const p of s.peers.values()) {
-            const st=p.status||{},m=p.model;
-            html+=`<article class="joint-device-card"><div class="joint-device-heading"><strong>${escape(p.name||'Conectando…')}</strong>${devicePlatformMarkup(st.platform)}</div><p>${p.channel?.readyState==='open'?'Conectado':'Desconectado'} · ${st.sensor?'Sensor activo':'Sensor sin confirmar'} · ${finite(st.rate)?st.rate.toFixed(1)+' Hz':'— Hz'}</p><p>${escape(pointFor(p.id)?.name||'Sin punto asignado')} · ${escape(p.route||'Ruta pendiente de comprobar')}</p><small>${st.calibrated?'Ejes calibrados':'Calibración pendiente'} · ${m?.count?'RTT mínimo: '+m.rtt.toFixed(2)+' ms · desfase estimado: '+m.offset.toFixed(2)+' ms · '+m.count+' intercambios':'Relojes pendientes de estimación'}</small></article>`;
+        const local=localStatus(),localPoint=pointFor();
+        const localName=s.name==='Maestro'?deviceLabel('Maestro'):escape(s.name);
+        let html='<article class="joint-device-card"><div class="joint-device-heading"><strong>'+
+            localName+deviceSeparator+deviceLabel(s.role==='host'?'Maestro':'Este móvil')+
+            '</strong>'+devicePlatformMarkup(local.platform)+'</div><p>'+
+            deviceLabel(local.sensor?'Sensor activo':'Sensor sin datos recientes')+deviceSeparator+
+            (local.rate?local.rate.toFixed(1)+' Hz':'— Hz')+deviceSeparator+
+            (localPoint?.name?escape(localPoint.name):deviceLabel('Sin punto asignado'))+
+            '</p><small>'+deviceLabel(local.calibrated?'Ejes calibrados':'Calibración de ejes pendiente')+
+            deviceSeparator+deviceLabel(local.visible?'Página visible':'Página oculta')+'</small></article>';
+        for(const p of s.peers.values()){
+            const st=p.status||{},m=p.model,peerPoint=pointFor(p.id);
+            const clock=m?.count?
+                deviceLabel('RTT mínimo:')+' '+m.rtt.toFixed(2)+' ms'+deviceSeparator+
+                deviceLabel('desfase estimado:')+' '+m.offset.toFixed(2)+' ms'+deviceSeparator+
+                m.count+' '+deviceLabel('intercambios'):
+                deviceLabel('Relojes pendientes de estimación');
+            const peerName=p.name==='Maestro'?deviceLabel('Maestro'):
+                p.name?escape(p.name):deviceLabel('Conectando…');
+            html+='<article class="joint-device-card"><div class="joint-device-heading"><strong>'+
+                peerName+'</strong>'+devicePlatformMarkup(st.platform)+'</div><p>'+
+                deviceLabel(p.channel?.readyState==='open'?'Conectado':'Desconectado')+deviceSeparator+
+                deviceLabel(st.sensor?'Sensor activo':'Sensor sin confirmar')+deviceSeparator+
+                (finite(st.rate)?st.rate.toFixed(1)+' Hz':'— Hz')+'</p><p>'+
+                (peerPoint?.name?escape(peerPoint.name):deviceLabel('Sin punto asignado'))+
+                deviceSeparator+deviceLabel(p.route||'Ruta pendiente de comprobar')+
+                '</p><small>'+deviceLabel(st.calibrated?'Ejes calibrados':'Calibración pendiente')+
+                deviceSeparator+clock+'</small></article>';
         }
-        if(s.role==='guest'&&s.syncModel.count) html+=`<p class="joint-help">Mi reloj respecto al maestro: ${s.syncModel.offset.toFixed(2)} ms (estimado). RTT mínimo: ${s.syncModel.rtt.toFixed(2)} ms.</p>`;
+        if(s.role==='guest'&&s.syncModel.count)
+            html+='<p class="joint-help">'+deviceLabel('Mi reloj respecto al maestro:')+
+                ' '+s.syncModel.offset.toFixed(2)+' ms '+deviceLabel('(estimado)')+'. '+
+                deviceLabel('RTT mínimo:')+' '+s.syncModel.rtt.toFixed(2)+' ms.</p>';
         patchDeviceMarkup($('jointDevices'),html);
         const hasParticipants=[...s.peers.values()].some(p=>p.channel?.readyState==='open');
         const measuring=!!running()||!!s.transaction;

@@ -34,8 +34,8 @@
     function deviceName(id) {return id===s.id?s.name:(s.peers.get(id)?.name||'Sin conectar');}
     function deviceCode(id) {
         if(!id)return '';
-        if(s.role==='host') {if(id===s.id)return 'M';const index=[...s.peers.keys()].indexOf(id);return index>=0?'S'+(index+1):'S?';}
-        return id===s.id?'S1':'M';
+        if(s.role==='host') {if(id===s.id)return 'M';const index=[...s.peers.keys()].indexOf(id);return index>=0?'P'+(index+1):'P?';}
+        return id===s.id?'P1':'M';
     }
     function planViewport(candidate=s.planView) {
         const L=s.plan.length,W=s.plan.width;

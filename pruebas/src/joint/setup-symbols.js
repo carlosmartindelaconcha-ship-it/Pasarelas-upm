@@ -64,7 +64,7 @@
   }
   function legendMarkup({complete=false}={}){
     const entries=[['master','Maestro']];
-    if(complete)entries.push(['slave','Esclavo activo'],['measured','Medido'],['pending','Pendiente'],['support','Apoyo']);
+    if(complete)entries.push(['slave','Participante activo'],['measured','Medido'],['pending','Pendiente'],['support','Apoyo']);
     return entries.map(([state,label])=>{
       const marker=state==='support'?supportMarker():phone({x:0,y:0,status:state});
       return '<span class="joint-setup-legend-entry">'+
@@ -72,14 +72,15 @@
         marker+'</svg><span>'+label+'</span></span>';
     }).join('');
   }
-  function planSvg({plan,assignments=[],masterId=null,measured=new Set(),labels=true,escapeText=escape,selectMaster=false,setupTargets=null,selectedSetupIndex=null}={}){
+  function planSvg({plan,assignments=[],masterId=null,measured=new Set(),labels=true,escapeText=escape,deviceCodes=null,selectMaster=false,setupTargets=null,selectedSetupIndex=null}={}){
     if(!plan||!Array.isArray(plan.points)||!plan.points.length)
       return '<p class="joint-help">Añade sensores y apoyos en la pestaña Plano.</p>';
     const L=Math.max(.001,finite(plan.length,1)),W=Math.max(.001,finite(plan.width,1));
     const x=p=>54+532*Math.min(1,Math.max(0,finite(p.x)/L));
     const y=p=>50+142*(1-Math.min(1,Math.max(0,finite(p.y)/W)));
-    const active=new Map(assignments.map((a,i)=>[a.pointId,{
-      code:a.deviceId===masterId?'M':'S'+i,deviceId:a.deviceId
+    let participantNumber=0;
+    const active=new Map(assignments.map(a=>[a.pointId,{
+      code:a.deviceId===masterId?'M':(deviceCodes?.get(a.deviceId)||'P'+(++participantNumber)),deviceId:a.deviceId
     }]));
     const interactive=selectMaster||Boolean(setupTargets?.size);
     let svg='<svg viewBox="0 0 640 255" role="'+(interactive?'group':'img')+'" aria-label="'+
