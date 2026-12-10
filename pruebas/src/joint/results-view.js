@@ -285,7 +285,7 @@
                 const stride=Math.max(1,Math.ceil(points.length/4500));
                 datasets.push({label:name,data:points.filter((_,i)=>i%stride===0),borderColor:color,borderDash:dashes[deviceIndex%dashes.length],borderWidth:deviceIndex?1.35:2.15,pointRadius:0,tension:0,parsing:false});
             });
-            const options=jointTemporalOptions(span/1000,'Aceleración '+axis+' sin continua (m/s²)',item=>item.dataset.label+': '+item.parsed.y.toFixed(4)+' m/s²',true);options.scales.x.title.text='Tiempo en el reloj maestro (s)';
+            const options=jointTemporalOptions(span/1000,'Aceleración '+axis+(axis==='Z'?' (m/s²)':' sin continua (m/s²)'),item=>item.dataset.label+': '+item.parsed.y.toFixed(4)+' m/s²',true);options.scales.x.title.text='Tiempo en el reloj maestro (s)';
             // Consistent with Realizar medida: temporal X=0..duration and
             // symmetric Y around zero, rounded up by 20% for readable ticks.
             let peak=.000001;
