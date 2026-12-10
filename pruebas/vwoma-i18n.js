@@ -28,6 +28,9 @@
   // Remaining labels and live messages used by the acquisition, setup and OMA screens.
   // Values are ordered en, fr, it, de, pt; technical symbols and measurements stay intact.
   const runtimeTranslations = {
+    'Operational Modal Analysis': ['Operational Modal Analysis','Analyse modale opérationnelle','Analisi modale operativa','Betriebsmodalanalyse','Análise modal operacional'],
+    'Enhanced Frequency Domain Decomposition': ['Enhanced Frequency Domain Decomposition','Décomposition améliorée dans le domaine fréquentiel','Decomposizione avanzata nel dominio della frequenza','Erweiterte Frequenzbereichszerlegung','Decomposição melhorada no domínio da frequência'],
+    'FFT mínima (muestras)': ['Minimum FFT (samples)','FFT minimale (échantillons)','FFT minima (campioni)','Minimale FFT (Abtastwerte)','FFT mínima (amostras)'],
     // Host action in the setup card: open the acquisition instrument.
     'Medir setup': ['Measure setup','Mesurer le setup','Misura setup','Setup messen','Medir setup'],
     'Número de setups': ['Number of setups','Nombre de configurations','Numero di setup','Anzahl der Setups','Número de configurações'],
@@ -429,6 +432,8 @@
       translations[source] = Object.fromEntries(['en','fr','it','de','pt'].map((lang,index)=>[lang,values[index]]));
     }
   }
+  // Match the shorter English label without changing the existing spectral parameter.
+  if (translations['Frecuencia máxima (Hz)']) translations['Frecuencia máxima (Hz)'].en = 'Max Frequency (Hz)';
   // The acquisition module still writes its original Spanish button labels.
   // Keep those values and exports intact; remove decorative glyphs in the UI only.
   const decorativeGlyph = /^(?:📷|🖼\uFE0F?|▶\uFE0F?|■)\s*/u;
