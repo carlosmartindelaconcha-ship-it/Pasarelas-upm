@@ -236,6 +236,7 @@
             for(const chart of s.compareCharts)chart.resize?.();
             return;
         }
+        status.hidden=false;
         let data;
         try{data=selected||comparisonExport();}catch(_){data=null;}
         for(const chart of s.compareCharts||[])chart.destroy();s.compareCharts=[];
@@ -251,12 +252,9 @@
         const periods=records.map(r=>samplePeriodMs(r,start,end)).filter(finite),commonPeriod=periods.length?Math.max(...periods):null,grid=[];
         if(view==='common'&&!finite(commonPeriod)){status.textContent='No hay suficientes marcas temporales válidas para construir la rejilla común.';return;}
         if(view==='common'&&finite(commonPeriod))for(let t=start;t<=end+.1;t+=commonPeriod)grid.push(t);
-        const label=records.length===1?
-            '<span>Un solo acelerómetro</span> · <span data-no-i18n>'+escape(records[0].device.name||records[0].device.id)+'</span>':
-            records.length+' <span>Móviles</span>';
-        status.innerHTML=label+' · '+(view==='common'?
-            '<span>Rejilla temporal común</span> '+commonPeriod.toFixed(2)+' ms ('+(1000/commonPeriod).toFixed(1)+' Hz)':
-            '<span>Marcas originales</span>')+'. <span>Continua eliminada en X, Y y Z (detrend de orden 0 por móvil).</span>';
+        // Hide the informational comparison summary; retain status for errors.
+        status.textContent='';
+        status.hidden=true;
         for(const [axis,axisIndex,color,canvasId] of axes) {
             const datasets=[];
             records.forEach((record,deviceIndex)=>{
