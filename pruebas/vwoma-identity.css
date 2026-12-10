@@ -263,6 +263,17 @@ body.vwoma-brand #mainMenu > #openJointButton::before { color: #d5eaff; }
     color: #fff;
 }
 .vwoma-brand .joint-tabs button[data-vwoma-icon]::before { width: 15px; height: 15px; flex-basis: 15px; }
+/* Explicit OMA icon: one sinusoidal cycle, no CSS mask dependency. */
+.vwoma-brand #jointTabOMA > svg {
+    display: block;
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    margin-right: 2px;
+    overflow: visible;
+    pointer-events: none;
+}
+
 .vwoma-brand .joint-app fieldset {
     background: #f8fafc;
     border-color: var(--vwoma-line);
