@@ -117,7 +117,7 @@ test('Welch sin solapamiento obtiene segmentos exactos y rechaza opciones invál
   ])assert.throws(()=>EFDD.compute([input],options));
 });
 test('FFT sin relleno conserva la potencia de una senoide en un periodo exacto',()=>{
-  const fs=60,N=600,f=6,point={id:'P1',name:'P1',x:1,y:0};
+  const fs=50,N=600,f=6,point={id:'P1',name:'P1',x:1,y:0};
   const data={plan:{length:5,width:2,points:[point]},
     windowMasterMs:{start:0,end:(N-1)*1000/fs},
     records:[{device:{id:'A',point},
@@ -127,9 +127,10 @@ test('FFT sin relleno conserva la potencia de una senoide en un periodo exacto',
   assert.equal(result.segments[0],1);
   assert.equal(result.zeroPadding,false);
   assert.ok(Math.abs(result.df-fs/N)<1e-10);
-  assert.ok(Math.abs(result.data[60].values[0]-N/(2*fs))<1e-6);
-  assert.ok(result.data[58].values[0]<1e-10);
-  assert.ok(result.data[62].values[0]<1e-10);
+  // Linear detrending changes a sine wave's energy slightly.
+  assert.ok(Math.abs(result.data[72].values[0]-N/(2*fs))<.003);
+  assert.ok(result.data[70].values[0]<1e-5);
+  assert.ok(result.data[74].values[0]<1e-5);
 });
 test('EFDD con referencia fija une varios setups mediante relaciones espectrales',()=>{
   const x=scenario();
@@ -180,7 +181,7 @@ test('OMA muestra tres tarjetas independientes sin contenedor blanco exterior',(
   assert.match(style,/#jointApp\.joint-oma-active\s*>\s*#jointWorkspace\s*>\s*#jointPanelOMA\s*\{/);
   assert.match(style,/background:\s*transparent\s*!important/);
   assert.match(style,/#jointApp\.joint-oma-active\s+\.joint-oma-file\s*,/);
-  assert.match(html,/style\.css\?v=20261210-json-upload-unified-v4/);
+  assert.match(html,/style\.css\?v=20261210-json-css-language-v5/);
   assert.match(html,/tab-navigation\.js\?v=20261210-oma-explicit-state-v2/);
 });
 
