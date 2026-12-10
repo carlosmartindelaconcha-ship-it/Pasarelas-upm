@@ -887,27 +887,16 @@
             storedRuns,storedChunks,storedCampaignSetups,escape,tell
         });
 
-    function syncJointAxisLegend() {
-        const chart=s.jointCharts.time||s.jointCharts.spectrum;
-        if(!chart)return;
-        document.querySelectorAll('#jointAxisLegend [data-axis-index]').forEach(button=>{
-            const axis=Number(button.dataset.axisIndex);
-            const visible=chart.isDatasetVisible(axis);
-            button.setAttribute('aria-pressed',String(visible));
-        });
-    }
-    function toggleJointAxisButton(button) {
-        const axis=Number(button.dataset.axisIndex);
+    // Conserva la leyenda nativa de Chart.js; un clic conmuta el eje en ambas gráficas.
+    function toggleJointAxis(event, legendItem, legend) {
+        const axis=legendItem.datasetIndex;
         if(!Number.isInteger(axis)||axis<0||axis>2)return;
-        const chart=s.jointCharts.time||s.jointCharts.spectrum;
-        if(!chart)return;
-        const visible=!chart.isDatasetVisible(axis);
-        for(const item of [s.jointCharts.time,s.jointCharts.spectrum]){
-            if(!item)continue;
-            item.setDatasetVisibility(axis,visible);
-            item.update('none');
+        const visible=!legend.chart.isDatasetVisible(axis);
+        for(const chart of [s.jointCharts.time,s.jointCharts.spectrum]){
+            if(!chart)continue;
+            chart.setDatasetVisibility(axis,visible);
+            chart.update('none');
         }
-        syncJointAxisLegend();
     }
     function ensureJointCharts() {
         if(typeof Chart==='undefined')return false;
@@ -917,7 +906,7 @@
             animation:false,
             events:['click'],
             parsing:false,
-            plugins:{legend:{display:false}},
+            plugins:{legend:{display:true,position:'top',align:'end',onClick:toggleJointAxis,labels:{boxWidth:28,font:{size:12}}}},
             scales:{x:{type:'linear',grid:{color:'rgba(0,0,0,.08)'}},y:{grid:{color:'rgba(0,0,0,.08)'}}}
         };
         const datasets=()=>[
@@ -940,16 +929,6 @@
                     y:{...common.scales.y,min:0,title:{display:true,text:'Amplitud'}}
                 }}
         });
-        const axisLegend=$('jointAxisLegend');
-        if(axisLegend){
-            axisLegend.querySelectorAll('[data-axis-index]').forEach(button=>{
-                button.onclick=event=>{
-                    event.preventDefault();
-                    toggleJointAxisButton(button);
-                };
-            });
-        }
-        syncJointAxisLegend();
         return true;
     }
     function drawPreview() {
