@@ -1348,6 +1348,16 @@
     if (save) storeLanguage(next);
     if (document.head) visit(document.head);
     if (document.body) visit(document.body);
+    // Keep the JSON upload placeholder in Set Up Data and OMA in sync with
+    // this same language controller. The custom selector is excluded from
+    // general DOM translation (data-no-i18n), so translate it explicitly.
+    // Replace the initial per-language spans with plain live text so Safari
+    // does not depend on CSS :lang() or a separate languagechange listener.
+    const emptyJsonLabel=next==='es'?'Ningún archivo seleccionado':
+      (translations['Ningún archivo seleccionado']?.[next]||'Ningún archivo seleccionado');
+    for (const placeholder of document.querySelectorAll('#jointApp .joint-json-upload-empty')) {
+      if (placeholder.textContent?.trim()!==emptyJsonLabel) placeholder.textContent=emptyJsonLabel;
+    }
     updateCharts();
     document.dispatchEvent(new CustomEvent('vwoma:languagechange',{detail:{language:next}}));
   }
