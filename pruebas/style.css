@@ -2179,6 +2179,14 @@ body.joint-measure-fixed #jointStart:not(:disabled) {opacity:1;}
 }
 #jointPanelResults .joint-setup-data-controls > label { min-width: 0; max-width: 100%; }
 #jointSyncDeviceLabel[hidden], #jointPanelResults .joint-axis-compare[hidden] { display: none !important; }
+#jointPanelResults :is(.joint-axis-compare, .joint-compare-wrap, .joint-rtt-figure, .joint-device-card, details) {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+}
+#jointPanelResults .joint-axis-compare { margin: 14px 0 0; }
 #jointRttHistograms .joint-rtt-figure + .joint-rtt-figure { margin-top: 12px; }
 #jointResultsList { margin: 16px 0; }
 .joint-sync-results { margin: 20px 0; padding: 16px; border: 1px solid #d8e3ec; border-radius: 9px; background: #fbfdff; }
@@ -3138,6 +3146,14 @@ body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
     body:not(.joint-measure-fixed) #jointApp > #jointWorkspace {
         padding-top: 4px;
     }
+}
+
+/* Set Up Data shows its two cards on the page background. */
+body:not(.joint-measure-fixed) #jointApp > #jointWorkspace:has(> #jointPanelResults:not([hidden])) {
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
 }
 
 /* Aviso de OMA multipunto con un solo acelerómetro. */
