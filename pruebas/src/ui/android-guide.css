@@ -30,9 +30,9 @@ body.vwoma-brand button.vwoma-android-trigger:active { background: #deebf6; }
     flex: 0 0 auto;
     width: 20px;
     height: 20px;
-    padding: 5px;
-    border-radius: 8px;
-    background: #e2edf8;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
 }
 .vwoma-android-trigger span { min-width: 0; }
 .vwoma-android-trigger svg {
@@ -43,7 +43,7 @@ body.vwoma-brand button.vwoma-android-trigger:active { background: #deebf6; }
 }
 @media (max-width: 380px) {
     body.vwoma-brand button.vwoma-android-trigger { gap: 7px; padding: 8px 10px 8px 8px; font-size: 12px; }
-    .vwoma-android-trigger img { width: 19px; height: 19px; padding: 4px; }
+    .vwoma-android-trigger img { width: 19px; height: 19px; padding: 0; }
 }
 .vwoma-android-dialog:not([open]) { display: none !important; }
 .vwoma-android-dialog {
