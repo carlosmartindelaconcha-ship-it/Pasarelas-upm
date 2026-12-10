@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261210-setup-data-tab-card-v3">
+    <link rel="stylesheet" href="style.css?v=20261210-three-measured-selectors-v4">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -1125,10 +1125,10 @@
                     </section>
                     <section class="joint-setup-data-card" aria-labelledby="jointMeasuredDataTitle">
                         <h3 id="jointMeasuredDataTitle">Datos medidos</h3>
-                        <div class="joint-actions joint-setup-data-controls">
-                            <label>Eje <select id="jointCompareAxis"><option value="X">X</option><option value="Y">Y</option><option value="Z" selected>Z</option></select></label>
-                            <label>Componente <select id="jointCompareComponent"><option value="ac" selected>AC</option><option value="dc">DC</option></select></label>
-                            <label>Representación <select id="jointCompareView"><option value="common" selected>Rejilla temporal común</option><option value="raw">Marcas originales</option></select></label>
+                        <div class="joint-actions joint-setup-data-controls joint-compare-controls">
+                            <label class="joint-compare-axis-control">Eje <select id="jointCompareAxis"><option value="X">X</option><option value="Y">Y</option><option value="Z" selected>Z</option></select></label>
+                            <label class="joint-compare-time-control">Representación <select id="jointCompareView"><option value="common" selected>Rejilla temporal común</option><option value="raw">Marcas originales</option></select></label>
+                            <label class="joint-compare-component-control">AC / DC <select id="jointCompareComponent"><option value="ac" selected>AC</option><option value="dc">DC</option></select></label>
                         </div>
                         <p id="jointCompareStatus" class="joint-help">Termina un ensayo para visualizar las señales de los móviles que hayan medido.</p>
                         <div id="jointCompareAxisX" class="joint-axis-compare" hidden><div class="chart-heading"><h4>X estructural · longitudinal</h4><button type="button" class="chart-control" data-joint-compare-reset="X" data-vwoma-icon="reset">Restablecer zoom</button></div><div class="joint-compare-wrap joint-compare-chart-wrap"><canvas id="jointCompareCanvasX" aria-label="Aceleraciones X estructurales comparadas"></canvas></div></div>
