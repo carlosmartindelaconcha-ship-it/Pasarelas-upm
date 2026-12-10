@@ -188,11 +188,11 @@ function welchLayout(runs,windows,overlapPct){
   const shortest=Math.min(...runs.map(run=>run.channels[0].values.length));
   const fraction=overlapPct/100;
   const divisor=1+(windows-1)*(1-fraction);
-  let length=2*Math.floor(shortest/divisor/2);
+  let length=Math.floor(shortest/divisor);
   const stride=()=>windows===1?0:Math.max(1,Math.round(length*(1-fraction)));
   let hop=stride();
   while(length>=64&&length+(windows-1)*hop>shortest){
-    length-=2;hop=stride();
+    length--;hop=stride();
   }
   if(length<64)throw Error('Demasiadas ventanas para la duración del ensayo: se requieren al menos 64 muestras por ventana.');
   if(length>16384)throw Error('La ventana supera 16384 muestras. Aumenta el número de ventanas o reduce el solapamiento para calcular sin zero-padding.');
@@ -201,7 +201,7 @@ function welchLayout(runs,windows,overlapPct){
 function crossSpectra(run,fs,nfft,fmax,layout,windowType,transform){
   const n=run.channels.length,N=run.channels[0].values.length,length=layout.length;
   if(n>16)throw Error('Máximo dieciséis acelerómetros simultáneos.');
-  const bins=Math.min(Math.floor(fmax*nfft/fs),nfft/2)+1;
+  const bins=Math.min(Math.floor(fmax*nfft/fs),Math.floor(nfft/2))+1;
   let window=null,wp=length;
   if(windowType==='hann'){
     window=new Float64Array(length);wp=0;
