@@ -31,6 +31,8 @@
     'Operational Modal Analysis': ['Operational Modal Analysis','Analyse modale opérationnelle','Analisi modale operativa','Betriebsmodalanalyse','Análise modal operacional'],
     'Enhanced Frequency Domain Decomposition': ['Enhanced Frequency Domain Decomposition','Décomposition améliorée dans le domaine fréquentiel','Decomposizione avanzata nel dominio della frequenza','Erweiterte Frequenzbereichszerlegung','Decomposição melhorada no domínio da frequência'],
     'FFT mínima (muestras)': ['Minimum FFT (samples)','FFT minimale (échantillons)','FFT minima (campioni)','Minimale FFT (Abtastwerte)','FFT mínima (amostras)'],
+    'Seleccionar datos': ['Select Data','Sélectionner les données','Seleziona dati','Daten auswählen','Selecionar dados'],
+    'Calcular FDD': ['Calculate FDD','Calculer la FDD','Calcola FDD','FDD berechnen','Calcular FDD'],
     // Host action in the setup card: open the acquisition instrument.
     'Medir setup': ['Measure setup','Mesurer le setup','Misura setup','Setup messen','Medir setup'],
     'Número de setups': ['Number of setups','Nombre de configurations','Numero di setup','Anzahl der Setups','Número de configurações'],
