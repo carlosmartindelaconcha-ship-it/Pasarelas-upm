@@ -3483,6 +3483,15 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-file {
 body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
     padding: 0;
 }
+/* Restore the original light-blue advanced-options box for FDD only.
+   Do not add a new card or alter controls or any other OMA section. */
+body.vwoma-brand #jointApp.joint-oma-active #jointPanelOMA .joint-oma-advanced:has(#jointOmaMaximum) {
+    background: #f2f6fa;
+    border: 1px solid #d7e5f0;
+    border-radius: 9px;
+    padding: 9px 12px;
+    box-shadow: none;
+}
 @media (max-width: 600px) {
     body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section {
         padding: 15px calc(var(--oma-card-inset, 14px) - 1px);
