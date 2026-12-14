@@ -15,6 +15,54 @@ function spectrumLimits(series,scaleType,fmax){
   if(!(maximum>0))maximum=minimum;
   return {x:{min:0,max:fmax},y:{min:scaleType==='linear'?0:.95*minimum,max:1.1*maximum}};
 }
+function macBand(result,hz,branch,mac){
+  const threshold=.9,frequency=result?.frequency,data=result?.data;
+  if(!frequency?.length||!data?.length||!(result.df>0)||!Number.isFinite(hz))return null;
+  const k0=Math.round(hz/result.df),last=frequency.length-1;
+  if(k0<1||k0>last)return null;
+  const vector=data[k0]?.vectors?.[branch];
+  // A scalar vector has a trivial MAC of one and cannot define a modal band.
+  if(!vector||vector.length<2||!(data[k0]?.values?.[branch]>0))return null;
+  const rank=Math.min(result.rank,3);
+  const match=k=>{
+    let best={k,branch:-1,score:0};
+    for(let j=0;j<rank;j++){
+      if(!(data[k]?.values?.[j]>0))continue;
+      const score=mac(vector,data[k]?.vectors?.[j]);
+      if(score>best.score||(score===best.score&&j===branch))best={k,branch:j,score};
+    }
+    return best;
+  };
+  if(!(mac(vector,vector)>threshold))return null;
+  const bins=[{k:k0,branch,score:1}];
+  let outsideLeft=null,outsideRight=null;
+  for(let k=k0-1;k>=1;k--){
+    const hit=match(k);
+    if(!(hit.score>threshold)){outsideLeft=hit;break;}
+    bins.unshift(hit);
+  }
+  for(let k=k0+1;k<=last;k++){
+    const hit=match(k);
+    if(!(hit.score>threshold)){outsideRight=hit;break;}
+    bins.push(hit);
+  }
+  const crossing=(inside,outside)=>{
+    if(!outside)return frequency[inside.k];
+    const fraction=(inside.score-threshold)/(inside.score-outside.score);
+    return frequency[inside.k]+fraction*(frequency[outside.k]-frequency[inside.k]);
+  };
+  const low=crossing(bins[0],outsideLeft),high=crossing(bins[bins.length-1],outsideRight);
+  const runs=[];
+  let left=low,current=bins[0].branch;
+  for(let i=1;i<bins.length;i++){
+    if(bins[i].branch===current)continue;
+    const boundary=(frequency[bins[i-1].k]+frequency[bins[i].k])/2;
+    runs.push({branch:current,low:left,high:boundary});
+    left=boundary;current=bins[i].branch;
+  }
+  runs.push({branch:current,low:left,high});
+  return {low,high,runs};
+}
 function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedRuns,storedChunks,storedCampaignSetups,escape,tell}){
   const state=()=>s.oma||(s.oma={files:[],analysis:null,modes:[],selected:-1,pick:null,charts:{},source:'',lastInput:null});
   const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
@@ -213,9 +261,64 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     text('jointOmaStatus','');
   }
   function branchColors(i){return ['rgba(23,107,176,1)','rgba(211,84,64,.58)','rgba(35,128,105,.32)'][i%3];}
+  // Cache only live picks/modes: panning and zooming need no new MAC computation.
+  const bandCache=new WeakMap();
+  function activeMacBands(){
+    const st=state(),result=st.analysis;
+    if(!result)return [];
+    const picks=st.modes.map(mode=>({item:mode,hz:mode.selectedHz??mode.frequencyHz,branch:mode.branch-1}));
+    if(st.pick)picks.push({item:st.pick,hz:st.pick.hz,branch:st.pick.branch});
+    return picks.map(({item,hz,branch})=>{
+      let cached=bandCache.get(item);
+      if(!cached||cached.result!==result||cached.hz!==hz||cached.branch!==branch){
+        cached={result,hz,branch,band:macBand(result,hz,branch,efdd.mac)};
+        bandCache.set(item,cached);
+      }
+      return cached.band;
+    }).filter(Boolean);
+  }
+  function bandRect(chart,low,high){
+    const area=chart.chartArea,x=chart.scales.x;
+    const a=Math.max(area.left,x.getPixelForValue(low)),b=Math.min(area.right,x.getPixelForValue(high));
+    if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a)return null;
+    return [a,area.top,b-a,area.bottom-area.top];
+  }
+  function highlightMacCurves(chart,bands){
+    const {ctx}=chart;
+    for(let branch=0;branch<Math.min(state().analysis?.rank||0,3);branch++){
+      if(!chart.isDatasetVisible(branch))continue;
+      const rects=bands.flatMap(band=>band.runs.filter(run=>run.branch===branch)
+        .map(run=>bandRect(chart,run.low,run.high)).filter(Boolean));
+      if(!rects.length)continue;
+      ctx.save();ctx.beginPath();
+      for(const rect of rects)ctx.rect(...rect);
+      ctx.clip();ctx.beginPath();
+      // Trace the actual displayed line (including any spectrum decimation),
+      // so the red segment sits precisely on the singular-value curve.
+      let started=false;
+      for(const point of chart.getDatasetMeta(branch).data){
+        if(point.skip||!Number.isFinite(point.x)||!Number.isFinite(point.y)){started=false;continue;}
+        if(!started){ctx.moveTo(point.x,point.y);started=true;}
+        else ctx.lineTo(point.x,point.y);
+      }
+      ctx.strokeStyle='#d14c45';ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.setLineDash([]);ctx.stroke();ctx.restore();
+    }
+  }
   const selectedPeakGuide={
     id:'selectedPeakGuide',
+    beforeDatasetsDraw(chart){
+      if(!chart.chartArea)return;
+      const rects=activeMacBands().map(band=>bandRect(chart,band.low,band.high)).filter(Boolean);
+      if(!rects.length)return;
+      const {ctx}=chart;
+      ctx.save();ctx.beginPath();
+      for(const rect of rects)ctx.rect(...rect);
+      ctx.fillStyle='rgba(23,107,176,.16)';ctx.fill();ctx.restore();
+    },
     afterDraw(chart){
+      if(!chart.chartArea)return;
+      highlightMacCurves(chart,activeMacBands());
       const area=chart.chartArea,ctx=chart.ctx;
       const points=[...state().modes.map(mode=>({hz:mode.selectedHz??mode.frequencyHz,psd:mode.selectedPsd??mode.peakPsd})),...(state().pick?[state().pick]:[])];
       ctx.save();
@@ -670,7 +773,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   return Object.freeze({renderOMA,bindEvents,importFiles,chooseCurrent,loadCampaign,loadDemo,
     analyze,addPeak,exportJSON,exportCSV,normalize,renderModes});
 }
-const api=Object.freeze({createController,spectrumLimits});
+const api=Object.freeze({createController,spectrumLimits,macBand});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.VWOMAEFDDUI=api;
 })(globalThis);

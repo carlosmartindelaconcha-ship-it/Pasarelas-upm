@@ -262,3 +262,20 @@ test('OMA limita los dos ejes según la escala y mantiene el orden de los contro
   assert.doesNotMatch(ui,/jointOmaPickHelp/);
   assert.match(ui,/limits:\{x:\{\.\.\.bounds\.x\},y:\{\.\.\.bounds\.y\}\}/);
 });
+
+test('la banda visual MAC > 0,9 sigue el modo entre ramas y se corta al primer hueco',()=>{
+  const {macBand}=require('../src/oma/efdd-ui.js');
+  const v=[{re:1,im:0},{re:0,im:0}],w=[{re:0,im:0},{re:1,im:0}];
+  const row=(a,b)=>({values:[3,2],vectors:[a,b]});
+  const result={df:1,rank:2,frequency:[0,1,2,3,4,5,6],
+    data:[row(v,w),row(v,w),row(w,v),row(v,w),row(w,w),row(v,w),row(v,w)]};
+  const band=macBand(result,3,0,EFDD.mac);
+  assert.equal(band.low,1);
+  assert.ok(Math.abs(band.high-3.1)<1e-10);
+  assert.deepEqual(band.runs.map(r=>r.branch),[0,1,0]);
+  assert.deepEqual(band.runs.slice(0,2).map(r=>[r.low,r.high]),[[1,1.5],[1.5,2.5]]);
+  const noVectors={...result,data:result.data.map(r=>({...r,vectors:[]}))};
+  assert.equal(macBand(noVectors,3,0,EFDD.mac),null);
+  const scalar={...result,rank:1,data:result.data.map(()=>({values:[1],vectors:[[{re:1,im:0}]]}))};
+  assert.equal(macBand(scalar,3,0,EFDD.mac),null);
+});
