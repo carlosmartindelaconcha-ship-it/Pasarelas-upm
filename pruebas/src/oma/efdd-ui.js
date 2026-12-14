@@ -340,7 +340,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   }
   function showWarnings(){
     const result=state().analysis;
-    $('jointOmaWarnings').textContent=result?.warnings?.join(' ')||'';
+    const warning=$('jointOmaWarnings');
+    const multiSetup=result?.kind==='reference';
+    warning.classList.toggle('is-multisetup',multiSetup);
+    warning.textContent=multiSetup?'OMA Multisetup: la matriz de espectros no es simultánea.':(result?.warnings?.join(' ')||'');
   }
   function renderAnalysis(){
     const st=state(),r=st.analysis;

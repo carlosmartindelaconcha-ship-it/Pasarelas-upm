@@ -3034,6 +3034,9 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+#jointApp #jointPanelOMA #jointOmaWarnings.is-multisetup {
+  color: #b42318;
+}
 #jointApp #jointPanelOMA .joint-oma-result {
   font-weight: 700;
   color: var(--vwoma-navy,#071d54);
