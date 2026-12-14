@@ -224,7 +224,8 @@ test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz
   const ui=fs.readFileSync(path.join(root,'src/joint/ui-events.js'),'utf8');
   for(const id of ['jointTabOMA','jointPanelOMA','jointOmaTitle','jointOmaFiles',
     'jointOmaAxis','jointOmaMaximum','jointOmaWindows','jointOmaOverlap',
-    'jointOmaWindowType','jointOmaResolution','jointOmaResolutionValue','jointOmaAnalyze',
+    'jointOmaWindowType','jointOmaMetrics','jointOmaWindowSeconds','jointOmaResolutionValue','jointOmaAnalyze',
+    'jointOmaWarnings','jointOmaPeakInstruction','jointOmaScale','jointOmaReset',
     'jointOmaSingular','jointOmaChoosePeak','jointOmaModeDetail',
     'jointOmaDecay','jointOmaShape','jointOmaExportJSON','jointOmaExportCSV'])
     assert.match(html,new RegExp('id="'+id+'"'));
@@ -242,4 +243,22 @@ test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz
   assert.match(nav,/'OMA'/);
   assert.match(ui,/bindOmaEvents\(guard\)/);
   assert.match(app,/VWOMAEFDDUI\.createController/);
+});
+
+test('OMA limita los dos ejes según la escala y mantiene el orden de los controles',()=>{
+  const {spectrumLimits}=require('../src/oma/efdd-ui.js');
+  const data=[{data:[{y:2},{y:10}]},{data:[{y:1},{y:5}]}];
+  assert.deepEqual(spectrumLimits(data,'linear',25),{x:{min:0,max:25},y:{min:0,max:11}});
+  assert.deepEqual(spectrumLimits(data,'logarithmic',25),{x:{min:0,max:25},y:{min:.95,max:11}});
+  assert.ok(spectrumLimits([{data:[{y:0}]}],'logarithmic',25).y.min>0);
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const order=['jointOmaMetrics','jointOmaWarnings','jointOmaPeakInstruction','jointOmaScale','jointOmaSingular','jointOmaChoosePeak','jointOmaReset'];
+  assert.ok(order.every((id,i)=>i===0||html.indexOf('id="'+id+'"')>html.indexOf('id="'+order[i-1]+'"')));
+  assert.doesNotMatch(html,/id="jointOmaPickHelp"/);
+  assert.match(html,/<option value="logarithmic" selected>Logarítmica<\/option>/);
+  const style=fs.readFileSync(path.join(__dirname,'../style.css'),'utf8');
+  assert.match(style,/\.joint-oma-pick-action\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  const ui=fs.readFileSync(path.join(__dirname,'../src/oma/efdd-ui.js'),'utf8');
+  assert.doesNotMatch(ui,/jointOmaPickHelp/);
+  assert.match(ui,/limits:\{x:\{\.\.\.bounds\.x\},y:\{\.\.\.bounds\.y\}\}/);
 });

@@ -14,7 +14,7 @@
     <title>VWOMA · PRUEBAS · Pasarelas UPM</title>
 
     <!-- Nuestro CSS -->
-    <link rel="stylesheet" href="style.css?v=20261214-fdd-multisetup-warning-v15">
+    <link rel="stylesheet" href="style.css?v=20261214-oma-scale-v16">
 
     <!-- Entrada de marca: animación local con logo original como estado final. -->
     <link rel="preload" as="image" href="assets/brand/vwoma-logo.webp" fetchpriority="high">
@@ -1209,12 +1209,13 @@
                         <div class="joint-actions">
                             <button id="jointOmaAnalyze" type="button" class="vwoma-action"><svg class="joint-oma-spectrum-icon" xmlns="http://www.w3.org/2000/svg" width="27" height="20" viewBox="0 0 42 28" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 24.5 C8 24.5 11 22 13.4 16.8 C15.3 12.5 16.5 7.8 16.9 2.8 C17.4 8.2 18.5 13.4 20.8 18.7 C23.1 23.5 25.8 24 27.1 22.7 C29.1 21.3 30.8 17.3 31.7 13.1 C32.5 17.6 35 23.8 40 24.4"/></svg>Calcular valores singulares</button>
                         </div>
-                        <p id="jointOmaStatus" class="joint-help" role="status" aria-live="polite"></p>
                         <p id="jointOmaMetrics" class="joint-help" hidden><strong>Tiempo por ventana:</strong> <span id="jointOmaWindowSeconds" data-no-i18n="true"></span> s · <strong>Δf:</strong> <span id="jointOmaResolutionValue" data-no-i18n="true"></span> Hz</p>
-                        <p id="jointOmaPeakInstruction" class="joint-oma-peak-instruction" hidden>Selecciona un pico manualmente sobre el espectro.</p>
                         <p id="jointOmaWarnings" class="joint-oma-warnings" role="note"></p>
+                        <p id="jointOmaPeakInstruction" class="joint-oma-peak-instruction" hidden>Selecciona un pico manualmente sobre el espectro.</p>
+                        <label class="joint-oma-scale-control" for="jointOmaScale"><span>Escala vertical</span><select id="jointOmaScale"><option value="linear">Lineal</option><option value="logarithmic" selected>Logarítmica</option></select></label>
                         <div class="joint-oma-plot" id="jointOmaPlotWrap"><canvas id="jointOmaSingular" aria-label="Espectro FDD de valores singulares para seleccionar modos"></canvas></div>
-                        <div class="joint-oma-pick-action"><button type="button" id="jointOmaChoosePeak" disabled class="vwoma-action" data-vwoma-icon="plus">Seleccionar punto</button><span id="jointOmaPickHelp" class="joint-help" aria-live="polite">Toca un pico del espectro para activar la selección.</span><button id="jointOmaReset" class="joint-secondary" type="button" data-vwoma-icon="reset">Restablecer zoom</button></div>
+                        <div class="joint-oma-pick-action"><button type="button" id="jointOmaChoosePeak" disabled class="vwoma-action" data-vwoma-icon="plus">Seleccionar punto</button><button id="jointOmaReset" class="joint-secondary" type="button" data-vwoma-icon="reset">Restablecer zoom</button></div>
+                        <p id="jointOmaStatus" class="joint-help" role="status" aria-live="polite"></p>
                     </section>
                     <section class="joint-oma-section">
                         <h4>3. Seleccionar modos</h4>
@@ -1311,14 +1312,14 @@
     <script defer src="src/joint/results-view.js?v=20261210-ac-dc-plot-mode-v8"></script>
     <script defer src="src/oma/efdd-core.js?v=20261211-no-padding-welch-v2"></script>
     <script defer src="src/oma/efdd-demo.js?v=20261117-demo14-v1"></script>
-    <script defer src="src/oma/efdd-ui.js?v=20261214-fdd-multisetup-warning-v5"></script>
+    <script defer src="src/oma/efdd-ui.js?v=20261214-oma-scale-v6"></script>
     <script defer src="src/joint/tab-navigation.js?v=20261210-oma-explicit-state-v2"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261210-automatic-campaign-v4"></script>
     <script defer src="src/joint/ui-events.js?v=20261210-setup-data-v1"></script>
     <script defer src="src/joint/measure-guide.js?v=20261210-guest-cards-device-i18n-pcodes-v5"></script>
     <script defer src="src/joint/joint-app.js?v=20261210-stay-on-setups-v1"></script>
-    <script defer src="vwoma-i18n.js?v=20261214-fdd-multisetup-warning-v8"></script>
+    <script defer src="vwoma-i18n.js?v=20261214-oma-scale-v9"></script>
 
 
 

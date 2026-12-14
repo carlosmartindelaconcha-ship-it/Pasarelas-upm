@@ -4,6 +4,17 @@
  */
 (function registerOmaUI(root){
 'use strict';
+function spectrumLimits(series,scaleType,fmax){
+  let minimum=Infinity,maximum=0;
+  for(const dataset of series)for(const point of dataset.data){
+    const value=point.y;
+    if(!Number.isFinite(value)||value<=0)continue;
+    minimum=Math.min(minimum,value);maximum=Math.max(maximum,value);
+  }
+  if(!Number.isFinite(minimum))minimum=1e-22;
+  if(!(maximum>0))maximum=minimum;
+  return {x:{min:0,max:fmax},y:{min:scaleType==='linear'?0:.95*minimum,max:1.1*maximum}};
+}
 function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedRuns,storedChunks,storedCampaignSetups,escape,tell}){
   const state=()=>s.oma||(s.oma={files:[],analysis:null,modes:[],selected:-1,pick:null,charts:{},source:'',lastInput:null});
   const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
@@ -34,13 +45,16 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   }
   function destroyCharts(){
     const st=state();
-    for(const chart of Object.values(st.charts||{}))chart?.destroy?.();
+    for(const chart of Object.values(st.charts||{})){
+      chart?.$omaDispose?.();chart?.destroy?.();
+    }
     st.charts={};
   }
   function clearResults(){
     $('jointOmaModeList').replaceChildren();
     $('jointOmaMetrics').hidden=true;
     $('jointOmaPeakInstruction').hidden=true;
+    $('jointOmaChoosePeak').disabled=true;
     text('jointOmaWindowSeconds','');
     text('jointOmaResolutionValue','');
     $('jointOmaWarnings').textContent='';
@@ -244,6 +258,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     if(!result||!Chart)return;
     const stride=Math.max(1,Math.ceil(result.data.length/1600));
     const visibleRank=Math.min(result.rank,3);
+    const scaleType=$('jointOmaScale').value==='linear'?'linear':'logarithmic';
+    const previous=st.charts.singular;
+    const hiddenBranches=previous?Array.from({length:visibleRank},(_,j)=>!previous.isDatasetVisible(j)):[];
+    if(previous){previous.$omaDispose?.();previous.destroy();}
     const series=Array.from({length:visibleRank},(_,j)=>{
       const data=[];
       for(let k=1;k<result.data.length;k+=stride){
@@ -251,9 +269,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
         let best=group[0];for(const t of group)if(result.data[t].values[j]>result.data[best].values[j])best=t;
         data.push({x:result.frequency[best],y:Math.max(result.data[best].values[j]||0,1e-22)});
       }
-      return {label:'SV'+(j+1),data,borderColor:branchColors(j),
+      return {label:'SV'+(j+1),data,borderColor:branchColors(j),hidden:!!hiddenBranches[j],
         pointRadius:0,borderWidth:j===0?2.2:1.35,showLine:true,parsing:false,tension:0};
     });
+    const bounds=spectrumLimits(series,scaleType,result.fmax);
     const confirmed={label:'',data:st.modes.map(mode=>({
       x:mode.selectedHz??mode.frequencyHz,y:Math.max(mode.selectedPsd??mode.peakPsd,1e-22)
     })),showLine:false,pointRadius:5.5,pointHoverRadius:6,
@@ -273,14 +292,14 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
           zoom:{
             pan:{enabled:true,mode:'xy'},
             zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},
-            limits:{x:{min:0,max:result.fmax}}
+            limits:{x:{...bounds.x},y:{...bounds.y}}
           },
           selectedPeakGuide:{}
         },
         scales:{
-          x:{type:'linear',min:0,max:result.fmax,title:{display:true,text:'Frecuencia (Hz)'}},
+          x:{type:'linear',...bounds.x,title:{display:true,text:'Frecuencia (Hz)'}},
           y:{
-            type:'logarithmic',
+            type:scaleType,...bounds.y,
             title:{display:true,text:'Densidad espectral / valor singular (m²/s⁴/Hz)'},
             ticks:{callback:value=>scientific(value)}
           }
@@ -292,7 +311,14 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     st.charts.singular.$omaConfirmedPicks=st.modes.map(mode=>({hz:mode.selectedHz??mode.frequencyHz,psd:mode.selectedPsd??mode.peakPsd}));
     // En iOS el primer toque puede actualizar solo el tooltip y no disparar onClick de Chart.js.
     // Pointer-up distingue un toque de un arrastre y selecciona el tick ya en el primer gesto.
-    const canvas=st.charts.singular.canvas;
+    const chart=st.charts.singular,canvas=chart.canvas;
+    const listeners=[];
+    const listen=(event,handler)=>{
+      canvas.addEventListener(event,handler,{passive:true});
+      listeners.push([event,handler]);
+    };
+    chart.$omaDispose=()=>{for(const [event,handler] of listeners)canvas.removeEventListener(event,handler);};
+    $('jointOmaChoosePeak').disabled=!st.pick;
     let touchStart=null,ignoreCanvasClickUntil=0;
     const activateTick=(chart,element)=>{
       if(!element)return;
@@ -304,7 +330,6 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
       st.pick={hz,psd,branch};
       updateMarkers();
       $('jointOmaChoosePeak').disabled=false;
-      text('jointOmaPickHelp','Punto activo: '+fmt(hz,3)+' Hz · SV'+(branch+1)+'.');
       text('jointOmaStatus','Punto activo: '+fmt(hz,3)+' Hz · SV'+(branch+1)+'. Pulsa «Seleccionar punto» para añadirlo como modo.');
     };
     const selectAt=(clientX,clientY)=>{
@@ -315,14 +340,14 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
         .find(item=>item.datasetIndex<visibleRank);
       activateTick(st.charts.singular,hit);
     };
-    canvas.addEventListener('pointerdown',event=>{
+    listen('pointerdown',event=>{
       touchStart={x:event.clientX,y:event.clientY,moved:false,pointerId:event.pointerId};
-    },{passive:true});
-    canvas.addEventListener('pointermove',event=>{
+    });
+    listen('pointermove',event=>{
       if(touchStart&&event.pointerId===touchStart.pointerId
         &&Math.hypot(event.clientX-touchStart.x,event.clientY-touchStart.y)>10)touchStart.moved=true;
-    },{passive:true});
-    canvas.addEventListener('pointerup',event=>{
+    });
+    listen('pointerup',event=>{
       const start=touchStart;touchStart=null;
       if(!start||start.pointerId!==event.pointerId)return;
       if(start.moved||Math.hypot(event.clientX-start.x,event.clientY-start.y)>10){
@@ -331,12 +356,12 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
       selectAt(event.clientX,event.clientY);
       // Evita que el click sintético posterior de iOS duplique la selección.
       ignoreCanvasClickUntil=Date.now()+500;
-    },{passive:true});
+    });
     // Respaldo para navegadores que entregan click sin eventos pointer completos.
-    canvas.addEventListener('click',event=>{
+    listen('click',event=>{
       if(Date.now()<ignoreCanvasClickUntil)return;
       selectAt(event.clientX,event.clientY);
-    },{passive:true});
+    });
   }
   function showWarnings(){
     const result=state().analysis;
@@ -395,7 +420,6 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     addPeak(pick.hz,pick.branch,pick.psd);
     state().pick=null;
     $('jointOmaChoosePeak').disabled=true;
-    text('jointOmaPickHelp','Toca otro pico del espectro para seleccionar un nuevo punto.');
     updateMarkers();
   }
   function renderModes(){
@@ -639,13 +663,14 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     $('jointOmaAnalyze').onclick=localGuard(analyze);
     $('jointOmaChoosePeak').onclick=localGuard(choosePeak);
     $('jointOmaReset').onclick=localGuard(resetZoom);
+    $('jointOmaScale').onchange=localGuard(()=>{if(state().analysis)plotSpectra();});
     $('jointOmaExportJSON').onclick=localGuard(exportJSON);
     $('jointOmaExportCSV').onclick=localGuard(exportCSV);
   }
   return Object.freeze({renderOMA,bindEvents,importFiles,chooseCurrent,loadCampaign,loadDemo,
     analyze,addPeak,exportJSON,exportCSV,normalize,renderModes});
 }
-const api=Object.freeze({createController});
+const api=Object.freeze({createController,spectrumLimits});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.VWOMAEFDDUI=api;
 })(globalThis);
