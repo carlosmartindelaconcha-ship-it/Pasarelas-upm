@@ -2946,9 +2946,9 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
 }
 #jointApp #jointPanelOMA #jointOmaAnalyze .joint-oma-spectrum-icon {
   display: block;
-  width: 19px;
-  height: 19px;
-  flex: 0 0 19px;
+  width: 27px;
+  height: 20px;
+  flex: 0 0 27px;
 }
 #jointApp #jointPanelOMA #jointOmaStatus:empty,
 #jointApp #jointPanelOMA #jointOmaMetrics:empty,
