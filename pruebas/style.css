@@ -3487,9 +3487,9 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
    Explicit ID is independent of tab state, :has() and the parent layout.
    Preserve the same component, fields, spacing and plot. */
 body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
-    background: #eaf3fb !important;
+    background: #edf3f8 !important;
     background-image: none !important;
-    border: 1px solid #bcd4e8 !important;
+    border: 1px solid #d7e5f0 !important;
     border-radius: 9px;
     padding: 9px 12px !important;
     box-shadow: none !important;
