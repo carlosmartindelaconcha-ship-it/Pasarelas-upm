@@ -3037,6 +3037,51 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
 #jointApp #jointPanelOMA #jointOmaWarnings.is-multisetup {
   color: #b42318;
 }
+#jointApp #jointPanelOMA .joint-oma-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 9px;
+  margin: 12px 0 16px;
+  padding: 0;
+}
+#jointApp #jointPanelOMA .joint-oma-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  gap: 7px;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #edf3f8;
+  border: 1px solid #d7e5f0;
+  border-radius: 9px;
+  padding: 11px 8px;
+}
+#jointApp #jointPanelOMA .joint-oma-metric-wide {
+  grid-column: 1 / -1;
+}
+#jointApp #jointPanelOMA .joint-oma-metric dt {
+  color: #536b82;
+  font-size: .79rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#jointApp #jointPanelOMA .joint-oma-metric dd {
+  color: var(--vwoma-navy,#071d54);
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+#jointApp #jointPanelOMA .joint-oma-metric-unit {
+  font-size: .8em;
+  font-weight: 600;
+  white-space: nowrap;
+}
 #jointApp #jointPanelOMA .joint-oma-result {
   font-weight: 700;
   color: var(--vwoma-navy,#071d54);

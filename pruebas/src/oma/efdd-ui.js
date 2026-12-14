@@ -631,11 +631,15 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     destroyDetailCharts();
     const section=$('jointOmaModeDetail');
     section.hidden=!mode;if(!mode)return;
-    text('jointOmaModeInfo','f pico: '+fmt(mode.frequencyHz,3)+' Hz · f natural: '+
-      fmt(mode.naturalFrequencyHz,3)+' Hz · ζ: '+
-      (mode.dampingPct==null?'no estimable':fmt(mode.dampingPct,2)+' %')+
-      ' · R²: '+fmt(mode.r2,3)+' · banda: '+fmt(mode.bandHz[0])+'–'+fmt(mode.bandHz[1])+' Hz.' );
-    text('jointOmaModeWarning',mode.warnings.join(' '));
+    text('jointOmaPeakHz',fmt(mode.frequencyHz,3));
+    text('jointOmaNaturalHz',fmt(mode.naturalFrequencyHz,3));
+    text('jointOmaDampingPct',fmt(mode.dampingPct,2));
+    text('jointOmaFitR2',fmt(mode.r2,3));
+    const band=mode.bandHz;
+    text('jointOmaBandHz',band?.every(Number.isFinite)&&band.length===2?fmt(band[0],3)+' – '+fmt(band[1],3):'—');
+    const visibleWarnings=mode.warnings.filter(w=>w!=='Campana espectral muy estrecha: amortiguamiento sensible a la resolución.'&&w!=='Forma compleja con componente imaginaria significativa: revisa sincronización y separación modal.');
+    text('jointOmaModeWarning',visibleWarnings.join(' '));
+    $('jointOmaModeWarning').hidden=!visibleWarnings.length;
     const lines=mode.correlation.map(x=>({x:x.t,y:x.r}));
     const upper=mode.correlation.filter(x=>x.envelope!=null).map(x=>({x:x.t,y:x.envelope}));
     const lower=mode.correlation.filter(x=>x.envelope!=null).map(x=>({x:x.t,y:-x.envelope}));

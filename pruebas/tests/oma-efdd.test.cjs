@@ -308,3 +308,15 @@ test('los cuatro parámetros EFDD controlan la campana sin límites automáticos
   const mode=EFDD.estimate(result,7,0,{...options,exactPeak:true});
   assert.deepEqual(mode.bandHz,[2,12]);
 });
+
+test('los resultados EFDD se muestran en cinco recuadros traducibles',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const ui=fs.readFileSync(path.join(__dirname,'../src/oma/efdd-ui.js'),'utf8');
+  const block=html.match(/<dl id="jointOmaModeInfo"[\s\S]*?<\/dl>/)[0];
+  assert.equal((block.match(/<dt>/g)||[]).length,5);
+  for(const id of ['jointOmaPeakHz','jointOmaNaturalHz','jointOmaDampingPct','jointOmaFitR2','jointOmaBandHz']){
+    assert.ok(block.includes('id="'+id+'"'));
+    assert.ok(ui.includes("text('"+id+"'"));
+  }
+  assert.match(ui,/visibleWarnings=mode\.warnings\.filter/);
+});
