@@ -3494,6 +3494,28 @@ body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
     padding: 9px 12px !important;
     box-shadow: none !important;
 }
+/* Align the four FDD fields: each grid row shares a height, and controls
+   sit at the bottom of their labels even when a title wraps onto two lines. */
+#jointApp #jointPanelOMA #jointOmaFddAdvanced > .joint-oma-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 12px 14px;
+}
+#jointApp #jointPanelOMA #jointOmaFddAdvanced > .joint-oma-fields > label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+}
+#jointApp #jointPanelOMA #jointOmaFddAdvanced :is(input[type=number], select) {
+    box-sizing: border-box;
+    height: 44px;
+    min-height: 44px;
+    max-height: 44px;
+    flex: 0 0 44px;
+    margin-top: auto;
+}
 @media (max-width: 600px) {
     body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section {
         padding: 15px calc(var(--oma-card-inset, 14px) - 1px);
@@ -3781,10 +3803,10 @@ body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
     min-height: 42px;
     min-width: 0;
     margin: 0;
-    border: 1px solid #bfd5e8;
+    border: 1px solid #d7e5f0;
     border-radius: 8px;
-    background: #e0effa;
-    color: #204d76;
+    background: #edf3f8;
+    color: #526981;
     cursor: pointer;
     font-size: .84rem;
     font-weight: 650;
@@ -3793,7 +3815,7 @@ body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
     -webkit-user-select: none;
 }
 #jointApp .joint-json-upload-trigger:hover {
-    background: #cfe4f4;
+    background: #e5eef7;
 }
 #jointApp .joint-json-upload-row:focus-within .joint-json-upload-trigger {
     outline: 3px solid #f4a938;
