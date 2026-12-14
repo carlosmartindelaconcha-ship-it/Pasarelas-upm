@@ -39,9 +39,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   }
   function clearResults(){
     $('jointOmaModeList').replaceChildren();
-    $('jointOmaMetrics').textContent='';
-    $('jointOmaResolution').hidden=true;
-    $('jointOmaResolutionValue').textContent='';
+    $('jointOmaMetrics').hidden=true;
+    $('jointOmaPeakInstruction').hidden=true;
+    text('jointOmaWindowSeconds','');
+    text('jointOmaResolutionValue','');
     $('jointOmaWarnings').textContent='';
     $('jointOmaModeDetail').hidden=true;
     $('jointOmaModalTables').textContent='';
@@ -195,8 +196,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const answer=await computeAsync(inputs,options());
     destroyCharts();st.analysis=answer;st.modes=[];st.selected=-1;st.pick=null;st.lastInput=inputs;
     renderAnalysis();
-    text('jointOmaStatus',answer.sourceCount+' ensayo(s) · '+answer.channels.length+
-      ' punto(s) · '+fmt(answer.fs,1)+' Hz · Δf '+fmt(answer.df,3)+' Hz. Selecciona manualmente un pico sobre el espectro.');
+    text('jointOmaStatus','');
   }
   function branchColors(i){return ['rgba(23,107,176,1)','rgba(211,84,64,.58)','rgba(35,128,105,.32)'][i%3];}
   const selectedPeakGuide={
@@ -345,12 +345,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   function renderAnalysis(){
     const st=state(),r=st.analysis;
     if(!r){clearResults();return;}
-    text('jointOmaMetrics','Eje '+r.axis.toUpperCase()+' · '+r.sourceCount+' ensayo(s) · '+
-      r.channels.length+' punto(s) · '+r.segments.join('+')+' ventanas Welch · '+
-      fmt(r.windowSeconds[0],2)+' s/ventana · '+(r.windowType==='hann'?'Hann':'Rectangular')+
-      ' · '+fmt(r.effectiveOverlapPct,1)+' % solapamiento');
-    text('jointOmaResolutionValue',fmt(r.df,5));
-    $('jointOmaResolution').hidden=false;
+    text('jointOmaWindowSeconds',fmt(r.windowSeconds[0],2));
+    text('jointOmaResolutionValue',fmt(r.df,3));
+    $('jointOmaMetrics').hidden=false;
+    $('jointOmaPeakInstruction').hidden=false;
     showWarnings();plotSpectra();renderModes();
     $('jointOmaExportJSON').disabled=false;
     $('jointOmaExportCSV').disabled=false;

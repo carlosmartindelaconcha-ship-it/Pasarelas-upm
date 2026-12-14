@@ -2950,6 +2950,12 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   height: 20px;
   flex: 0 0 27px;
 }
+#jointApp #jointPanelOMA .joint-oma-peak-instruction {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #244c70;
+  margin: 8px 0 12px;
+}
 #jointApp #jointPanelOMA #jointOmaStatus:empty,
 #jointApp #jointPanelOMA #jointOmaMetrics:empty,
 #jointApp #jointPanelOMA #jointOmaWarnings:empty {
