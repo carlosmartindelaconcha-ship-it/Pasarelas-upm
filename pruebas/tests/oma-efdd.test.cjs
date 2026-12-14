@@ -329,19 +329,19 @@ test('la gráfica EFDD marca máximos ajustados y mínimos reales sin cambiar el
   assert.deepEqual(decayPeakMarkers({...mode,correlation:mode.correlation.map(p=>({...p,envelope:null}))}),{positive:[],negative:[]});
 });
 
-test('la forma modal permite componentes normalizadas y tres proyecciones ortogonales exactas',()=>{
+test('la forma modal conserva la escala unitaria común y las tres proyecciones ortogonales exactas',()=>{
   const {modalComponentPoints,modalProjection}=require('../src/oma/efdd-ui.js');
   const points=[{id:'A',x:1,y:2,re:.5,im:-.1},{id:'B',x:3,y:4,re:-.25,im:.2}];
-  assert.deepEqual(modalComponentPoints(points,'re').map(p=>p.z),[1,-.5]);
-  assert.deepEqual(modalComponentPoints(points,'im').map(p=>p.z),[-.5,1]);
+  assert.deepEqual(modalComponentPoints(points,'re').map(p=>p.z),[.5,-.25]);
+  assert.deepEqual(modalComponentPoints(points,'im').map(p=>p.z),[-.1,.2]);
   assert.deepEqual(modalComponentPoints(points.map(p=>({...p,im:0})),'im').map(p=>p.z),[0,0]);
   assert.equal(points[0].re,.5);
   const p={x:2,y:3,z:.5};
   for(const [preset,az,el,ignored] of [['plan',0,Math.PI/2,'z'],['elevation',0,0,'y'],['profile',-Math.PI/2,0,'x']]){
     const view={preset,az,el,zoom:1};
-    const a=modalProjection(p,10,5,1,view),b=modalProjection({...p,[ignored]:p[ignored]+.1},10,5,1,view);
+    const a=modalProjection(p,10,5,view),b=modalProjection({...p,[ignored]:p[ignored]+.1},10,5,view);
     assert.deepEqual([a.x,a.y],[b.x,b.y]);
-    const c=modalProjection(p,10,5,1,{...view,zoom:2});
+    const c=modalProjection(p,10,5,{...view,zoom:2});
     assert.ok(Math.abs((c.x-480)-2*(a.x-480))<1e-9);
     assert.ok(Math.abs((c.y-270)-2*(a.y-270))<1e-9);
   }
@@ -363,4 +363,19 @@ test('la cámara gira suavemente por el arco corto hasta una vista exacta',()=>{
   assert.match(ui,/button\.onclick=\(\)=>animateCamera\(\{preset:key,az,el\}\)/);
   assert.match(ui,/requestAnimationFrame\(frame\)/);
   assert.doesNotMatch(ui,/makeButton\(['"]Perspectiva['"]/);
+});
+
+test('la cámara encuadra el volumen unitario sin amplificar componentes pequeñas',()=>{
+  const {modalProjection}=require('../src/oma/efdd-ui.js');
+  const view={az:0,el:0,zoom:1,preset:'elevation'};
+  const at=z=>modalProjection({x:5,y:2,z},10,4,view);
+  assert.ok(Math.abs((at(0).y-at(.2).y)/(at(0).y-at(1).y)-.2)<1e-12);
+  for(const [L,W] of [[50,10],[10,10],[2,20],[100,1]]){
+    for(let az=-Math.PI;az<=Math.PI;az+=.15)for(let el=0;el<=Math.PI/2;el+=.1){
+      for(const x of [0,L])for(const y of [0,W])for(const z of [-1,1]){
+        const p=modalProjection({x,y,z},L,W,{az,el,zoom:1,preset:null});
+        assert.ok(p.x>=48-1e-8&&p.x<=912+1e-8&&p.y>=48-1e-8&&p.y<=492+1e-8);
+      }
+    }
+  }
 });

@@ -67,15 +67,15 @@ function decayPeakMarkers(mode){
 function modalComponentPoints(points,component){
   const key=component==='im'?'im':'re';
   const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p[key]));
-  const max=valid.reduce((m,p)=>Math.max(m,Math.abs(p[key])),0);
-  // A numerically zero component stays flat instead of magnifying roundoff.
-  return valid.map(p=>({x:p.x,y:p.y,z:max>1e-12?p[key]/max:0,id:p.id,name:p.name}));
+  // EFDD already normalizes the complex mode by its largest modulus.
+  // Keep the original real and imaginary values on the same unit scale.
+  return valid.map(p=>({x:p.x,y:p.y,z:p[key],id:p.id,name:p.name}));
 }
-function modalProjection(p,L,W,max,view){
+function modalProjection(p,L,W,view){
   const {az,el,zoom,preset}=view;
   // Common in-plane scale preserves the physical deck aspect ratio.
   const norm=1.7/Math.max(L,W);
-  const x=(p.x-L/2)*norm,y=(p.y-W/2)*norm,z=p.z/max*.65;
+  const x=(p.x-L/2)*norm,y=(p.y-W/2)*norm,z=p.z*.65;
   // Exact orthogonal projections, without numerical leakage from the omitted axis.
   let a,b,depth;
   if(preset==='plan'){a=x;b=y;depth=z;}
@@ -87,12 +87,14 @@ function modalProjection(p,L,W,max,view){
     b=transverse*Math.sin(el)-z*Math.cos(el);
     depth=transverse*Math.cos(el)+z*Math.sin(el);
   }
-  // Fit the unzoomed projection to the canvas, then apply user zoom.
+  // Fit the common reference volume (deck X/Y, modal Z in [-1,1])
+  // to the canvas, not the extrema of either selected component.
+  // Use as much space as possible while leaving a safety margin.
   const ca=Math.abs(Math.cos(az)),sa=Math.abs(Math.sin(az));
   const halfWidth=norm*(ca*L+sa*W)/2;
   const halfDepth=norm*(sa*L+ca*W)/2;
   const halfHeight=halfDepth*Math.abs(Math.sin(el))+.65*Math.abs(Math.cos(el));
-  const scale=Math.min(420,420/Math.max(halfWidth,1e-12),210/Math.max(halfHeight,1e-12));
+  const scale=Math.min(432/Math.max(halfWidth,1e-12),222/Math.max(halfHeight,1e-12));
   return {x:480+zoom*a*scale,y:270+zoom*b*scale,depth};
 }
 function modalCameraStep(from,to,progress){
@@ -663,9 +665,10 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const interpolate=(x,y)=>unique.reduce((v,p,j)=>v+coefficients[j]*kernel(Math.hypot(x-p.x,y-p.y)/scale),0);
     const L=Number(result.planLength)||Math.max(...unique.map(p=>p.x)),W=Number(result.planWidth)||Math.max(...unique.map(p=>p.y));
     if(!(L>0&&W>0)){help.textContent='Las dimensiones del plano no son válidas.';target.append(help);return;}
-    const nx=36,ny=18,grid=[];let max=0;
-    for(let j=0;j<=ny;j++){const row=[];for(let k=0;k<=nx;k++){const x=L*k/nx,y=W*j/ny,z=interpolate(x,y);row.push({x,y,z});max=Math.max(max,Math.abs(z));}grid.push(row);}
-    max=Math.max(max,...unique.map(p=>Math.abs(p.z)),1e-12);
+    const nx=36,ny=18,grid=[];
+    // Limit only the displayed interpolated surface to the fixed unit range.
+    // Measured complex modal coordinates and the results table are unchanged.
+    for(let j=0;j<=ny;j++){const row=[];for(let k=0;k<=nx;k++){const x=L*k/nx,y=W*j/ny,z=clamp(interpolate(x,y),-1,1);row.push({x,y,z});}grid.push(row);}
     const canvas=document.createElement('canvas');canvas.width=960;canvas.height=540;
     canvas.style.cssText='display:block;width:100%;height:auto;touch-action:none;cursor:grab;background:#f7fafc;border-radius:10px';
     canvas.setAttribute('aria-label','Superficie modal 3D interactiva. Arrastra para girar.');
@@ -685,8 +688,8 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     syncViewButtons();
     target.append(controls,views);help.textContent='Arrastra para girar · Pellizca para zoom · Azul: negativo · Blanco: cero · Rojo: positivo.';target.append(help);
     const ctx=canvas.getContext('2d');
-    const project=p=>modalProjection(p,L,W,max,view);
-    const color=z=>{let t=Math.max(-1,Math.min(1,z/max)),a=Math.abs(t);return t<0?'rgb('+Math.round(255-205*a)+','+Math.round(255-120*a)+',255)':'rgb(255,'+Math.round(255-190*a)+','+Math.round(255-190*a)+')';};
+    const project=p=>modalProjection(p,L,W,view);
+    const color=z=>{let t=Math.max(-1,Math.min(1,z)),a=Math.abs(t);return t<0?'rgb('+Math.round(255-205*a)+','+Math.round(255-120*a)+',255)':'rgb(255,'+Math.round(255-190*a)+','+Math.round(255-190*a)+')';};
     const draw=()=>{ctx.clearRect(0,0,960,540);const faces=[];
       for(let j=0;j<ny;j++)for(let k=0;k<nx;k++){const p=[grid[j][k],grid[j][k+1],grid[j+1][k+1],grid[j+1][k]],v=p.map(project);faces.push({v,z:p.reduce((a,q)=>a+q.z,0)/4,d:v.reduce((a,q)=>a+q.depth,0)/4});}
       faces.sort((a,b)=>a.d-b.d);for(const f of faces){ctx.beginPath();f.v.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=color(f.z);ctx.fill();ctx.strokeStyle='rgba(110,125,140,.18)';ctx.lineWidth=.5;ctx.stroke();}
