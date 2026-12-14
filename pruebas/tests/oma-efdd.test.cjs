@@ -255,7 +255,8 @@ test('OMA limita los dos ejes según la escala y mantiene el orden de los contro
   const order=['jointOmaMetrics','jointOmaWarnings','jointOmaPeakInstruction','jointOmaScale','jointOmaSingular','jointOmaChoosePeak','jointOmaReset'];
   assert.ok(order.every((id,i)=>i===0||html.indexOf('id="'+id+'"')>html.indexOf('id="'+order[i-1]+'"')));
   assert.doesNotMatch(html,/id="jointOmaPickHelp"/);
-  assert.match(html,/<option value="logarithmic" selected>Logarítmica<\/option>/);
+  assert.match(html,/<option value="linear" selected>Lineal<\/option>/);
+  assert.match(html,/<option value="logarithmic">Logarítmica<\/option>/);
   const style=fs.readFileSync(path.join(__dirname,'../style.css'),'utf8');
   assert.match(style,/\.joint-oma-pick-action\s*\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   const ui=fs.readFileSync(path.join(__dirname,'../src/oma/efdd-ui.js'),'utf8');
