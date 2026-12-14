@@ -263,19 +263,25 @@ test('OMA limita los dos ejes según la escala y mantiene el orden de los contro
   assert.match(ui,/limits:\{x:\{\.\.\.bounds\.x\},y:\{\.\.\.bounds\.y\}\}/);
 });
 
-test('la banda visual MAC > 0,9 sigue el modo entre ramas y se corta al primer hueco',()=>{
+test('la banda visual usa exactamente los bins de EFDD y responde a sus parámetros',()=>{
   const {macBand}=require('../src/oma/efdd-ui.js');
   const v=[{re:1,im:0},{re:0,im:0}],w=[{re:0,im:0},{re:1,im:0}];
-  const row=(a,b)=>({values:[3,2],vectors:[a,b]});
-  const result={df:1,rank:2,frequency:[0,1,2,3,4,5,6],
-    data:[row(v,w),row(v,w),row(w,v),row(v,w),row(w,w),row(v,w),row(v,w)]};
-  const band=macBand(result,3,0,EFDD.mac);
-  assert.equal(band.low,1);
-  assert.ok(Math.abs(band.high-3.1)<1e-10);
-  assert.deepEqual(band.runs.map(r=>r.branch),[0,1,0]);
-  assert.deepEqual(band.runs.slice(0,2).map(r=>[r.low,r.high]),[[1,1.5],[1.5,2.5]]);
-  const noVectors={...result,data:result.data.map(r=>({...r,vectors:[]}))};
-  assert.equal(macBand(noVectors,3,0,EFDD.mac),null);
-  const scalar={...result,rank:1,data:result.data.map(()=>({values:[1],vectors:[[{re:1,im:0}]]}))};
-  assert.equal(macBand(scalar,3,0,EFDD.mac),null);
+  const a=[{re:Math.sqrt(.85),im:0},{re:Math.sqrt(.15),im:0}];
+  const row=(vec,power)=>({values:[power],vectors:[vec]});
+  const result={df:1,rank:1,frequency:[0,1,2,3,4,5,6],fmax:6,nfft:16,fs:16,
+    kind:'reference',reference:'P1',channels:[{id:'P1'},{id:'P2'}],
+    data:[row(w,1),row(w,1),row(a,4),row(v,10),row(v,2),row(w,1),row(w,1)]};
+  const get=(opts)=>macBand(result,3,0,EFDD.spectralSelection,opts);
+  assert.deepEqual([get({macThreshold:.9}).low,get({macThreshold:.9}).high],[2.5,4.5]);
+  assert.equal(get({macThreshold:.8}).low,1.5);
+  assert.equal(get({macThreshold:.8,levelThreshold:.3}).high,3.5);
+  assert.equal(get({macThreshold:.8,bandMin:2.5}).low,2.5);
+  assert.equal(get({bandMin:4}),null);
+  const opts={macThreshold:.8,bandMin:2.5,exactPeak:true};
+  const mode=EFDD.estimate(result,3,0,opts);
+  assert.deepEqual(mode.bandHz,[3,4]);
+  const excluded=EFDD.estimate(result,3,0,{bandMin:4,exactPeak:true});
+  assert.equal(excluded.dampingPct,null);
+  assert.deepEqual(excluded.bandHz,[null,null]);
+  assert.match(excluded.warnings.join(' '),/fuera de la banda manual/);
 });

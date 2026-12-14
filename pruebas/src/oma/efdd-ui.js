@@ -15,53 +15,31 @@ function spectrumLimits(series,scaleType,fmax){
   if(!(maximum>0))maximum=minimum;
   return {x:{min:0,max:fmax},y:{min:scaleType==='linear'?0:.95*minimum,max:1.1*maximum}};
 }
-function macBand(result,hz,branch,mac){
-  const threshold=.9,frequency=result?.frequency,data=result?.data;
-  if(!frequency?.length||!data?.length||!(result.df>0)||!Number.isFinite(hz))return null;
-  const k0=Math.round(hz/result.df),last=frequency.length-1;
-  if(k0<1||k0>last)return null;
-  const vector=data[k0]?.vectors?.[branch];
-  // A scalar vector has a trivial MAC of one and cannot define a modal band.
-  if(!vector||vector.length<2||!(data[k0]?.values?.[branch]>0))return null;
-  const rank=Math.min(result.rank,3);
-  const match=k=>{
-    let best={k,branch:-1,score:0};
-    for(let j=0;j<rank;j++){
-      if(!(data[k]?.values?.[j]>0))continue;
-      const score=mac(vector,data[k]?.vectors?.[j]);
-      if(score>best.score||(score===best.score&&j===branch))best={k,branch:j,score};
-    }
-    return best;
-  };
-  if(!(mac(vector,vector)>threshold))return null;
-  const bins=[{k:k0,branch,score:1}];
-  let outsideLeft=null,outsideRight=null;
-  for(let k=k0-1;k>=1;k--){
-    const hit=match(k);
-    if(!(hit.score>threshold)){outsideLeft=hit;break;}
-    bins.unshift(hit);
-  }
-  for(let k=k0+1;k<=last;k++){
-    const hit=match(k);
-    if(!(hit.score>threshold)){outsideRight=hit;break;}
-    bins.push(hit);
-  }
-  const crossing=(inside,outside)=>{
-    if(!outside)return frequency[inside.k];
-    const fraction=(inside.score-threshold)/(inside.score-outside.score);
-    return frequency[inside.k]+fraction*(frequency[outside.k]-frequency[inside.k]);
-  };
-  const low=crossing(bins[0],outsideLeft),high=crossing(bins[bins.length-1],outsideRight);
+// Each retained Fourier bin occupies one cell of width df. Clip the
+// visual cell edges to manual bounds and the plotted frequency range.
+function macBand(result,hz,branch,select,opts={}){
+  if(!result?.data?.length||!(result.df>0)||!Number.isFinite(hz))return null;
+  const k=Math.round(hz/result.df);
+  if(k<1||k>=result.data.length||!(result.data[k]?.values?.[branch]>0))return null;
+  const selection=select(result,k,branch,opts);
+  const bins=[...selection.indices].sort((a,b)=>a[0]-b[0]).map(([k,c])=>({k,branch:c.branch}));
+  if(!bins.length)return null;
+  const frequency=result.frequency,half=result.df/2;
+  const lower=Math.max(0,opts.bandMin??0);
+  const upper=Math.min(result.fmax??frequency.at(-1),opts.bandMax??Infinity);
+  const edge=f=>Math.max(lower,Math.min(upper,f));
+  const low=edge(frequency[bins[0].k]-half),high=edge(frequency[bins.at(-1).k]+half);
+  if(high<=low)return null;
   const runs=[];
   let left=low,current=bins[0].branch;
   for(let i=1;i<bins.length;i++){
     if(bins[i].branch===current)continue;
-    const boundary=(frequency[bins[i-1].k]+frequency[bins[i].k])/2;
+    const boundary=edge((frequency[bins[i-1].k]+frequency[bins[i].k])/2);
     runs.push({branch:current,low:left,high:boundary});
     left=boundary;current=bins[i].branch;
   }
   runs.push({branch:current,low:left,high});
-  return {low,high,runs};
+  return {low,high,runs:runs.filter(run=>run.high>run.low)};
 }
 function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedRuns,storedChunks,storedCampaignSetups,escape,tell}){
   const state=()=>s.oma||(s.oma={files:[],analysis:null,modes:[],selected:-1,pick:null,charts:{},source:'',lastInput:null});
@@ -78,8 +56,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     macThreshold:number('jointOmaMac',.8),
     levelThreshold:number('jointOmaLevel',.01),
     bandMin:number('jointOmaBandMin',null),
-    bandMax:number('jointOmaBandMax',null)
+    bandMax:number('jointOmaBandMax',null),
+    exactPeak:true
   });
+  let appliedEfddOptions={macThreshold:.8,levelThreshold:.01,bandMin:null,bandMax:null,exactPeak:true},efddInputTimer=null;
+  const activeEfddOptions=()=>appliedEfddOptions;
   const canUseCurrent=()=>{
     try{const record=comparisonExport();return record?.records?.some(r=>r.samples?.length)?record:null;}
     catch{return null;}
@@ -257,6 +238,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const inputs=sampleSources();
     const answer=await computeAsync(inputs,options());
     destroyCharts();st.analysis=answer;st.modes=[];st.selected=-1;st.pick=null;st.lastInput=inputs;
+    refreshEfdd();
     renderAnalysis();
     text('jointOmaStatus','');
   }
@@ -266,12 +248,13 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   function activeMacBands(){
     const st=state(),result=st.analysis;
     if(!result)return [];
+    const opts=activeEfddOptions(),key=JSON.stringify(opts);
     const picks=st.modes.map(mode=>({item:mode,hz:mode.selectedHz??mode.frequencyHz,branch:mode.branch-1}));
     if(st.pick)picks.push({item:st.pick,hz:st.pick.hz,branch:st.pick.branch});
     return picks.map(({item,hz,branch})=>{
       let cached=bandCache.get(item);
-      if(!cached||cached.result!==result||cached.hz!==hz||cached.branch!==branch){
-        cached={result,hz,branch,band:macBand(result,hz,branch,efdd.mac)};
+      if(!cached||cached.result!==result||cached.hz!==hz||cached.branch!==branch||cached.key!==key){
+        cached={result,hz,branch,key,band:macBand(result,hz,branch,efdd.spectralSelection,opts)};
         bandCache.set(item,cached);
       }
       return cached.band;
@@ -484,15 +467,41 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     $('jointOmaExportJSON').disabled=false;
     $('jointOmaExportCSV').disabled=false;
   }
+  function estimateSelectedMode(r,hz,branch,selectedPsd,opts){
+    const mode=efdd.estimate(r,hz,Math.min(branch,Math.max(0,r.rank-1)),opts);
+    mode.selectedHz=hz;
+    mode.selectedPsd=selectedPsd;
+    return mode;
+  }
+  function refreshEfdd(){
+    clearTimeout(efddInputTimer);efddInputTimer=null;
+    const st=state(),opts=efddOptions();
+    const fields=['jointOmaMac','jointOmaLevel','jointOmaBandMin','jointOmaBandMax'];
+    if(fields.some(id=>$(id).validity?.badInput))return;
+    if((opts.bandMin!==null&&(!Number.isFinite(opts.bandMin)||opts.bandMin<0))||
+       (opts.bandMax!==null&&(!Number.isFinite(opts.bandMax)||opts.bandMax<0))||
+       (opts.bandMin!==null&&opts.bandMax!==null&&opts.bandMin>=opts.bandMax)){
+      text('jointOmaEfddStatus','Banda manual incorrecta.');
+      return;
+    }
+    text('jointOmaEfddStatus','');
+    if(JSON.stringify(opts)===JSON.stringify(appliedEfddOptions))return;
+    if(!st.analysis){appliedEfddOptions=opts;return;}
+    const modes=st.modes.map(mode=>estimateSelectedMode(st.analysis,
+      mode.selectedHz??mode.frequencyHz,mode.branch-1,mode.selectedPsd,opts));
+    st.modes=modes;
+    appliedEfddOptions=opts;
+    updateMarkers();
+    if(modes.length)renderModes();
+    text('jointOmaStatus','');
+  }
   function addPeak(hz,branch=0,selectedPsd=null){
     const st=state(),r=st.analysis;
     if(!r)throw Error('Calcula primero el FDD.');
     if(!Number.isFinite(hz))throw Error('Toca un pico del espectro.');
     if(st.modes.length>=16)throw Error('Máximo 16 picos. Elimina uno antes de añadir otro.');
-    const mode=efdd.estimate(r,hz,Math.min(branch,Math.max(0,r.rank-1)),efddOptions());
-    mode.frequencyHz=hz;
-    mode.selectedHz=hz;
-    mode.selectedPsd=selectedPsd;
+    refreshEfdd();
+    const mode=estimateSelectedMode(r,hz,branch,selectedPsd,activeEfddOptions());
     const duplicate=st.modes.findIndex(m=>m.branch===mode.branch&&Math.abs(m.frequencyHz-hz)<.5*r.df);
     if(duplicate>=0){
       st.modes[duplicate]=mode;st.selected=duplicate;
@@ -767,6 +776,15 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     $('jointOmaChoosePeak').onclick=localGuard(choosePeak);
     $('jointOmaReset').onclick=localGuard(resetZoom);
     $('jointOmaScale').onchange=localGuard(()=>{if(state().analysis)plotSpectra();});
+    const refresh=localGuard(refreshEfdd);
+    for(const id of ['jointOmaMac','jointOmaLevel','jointOmaBandMin','jointOmaBandMax']){
+      const field=$(id);
+      field.oninput=()=>{
+        clearTimeout(efddInputTimer);
+        efddInputTimer=setTimeout(refresh,150);
+      };
+      field.onchange=refresh;
+    }
     $('jointOmaExportJSON').onclick=localGuard(exportJSON);
     $('jointOmaExportCSV').onclick=localGuard(exportCSV);
   }

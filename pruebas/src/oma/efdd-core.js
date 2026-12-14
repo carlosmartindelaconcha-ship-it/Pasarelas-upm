@@ -336,7 +336,7 @@ function closestPeak(result,hz,branch=0){
   }
   return best;
 }
-function spectralBell(result,k0,branch,opts={}){
+function spectralSelection(result,k0,branch,opts={}){
   const peak=result.data[k0]?.values[branch],vector=result.data[k0]?.vectors?.[branch]||null;
   if(!(peak>0))throw Error('El pico no tiene energía.');
   const threshold=clamp(Number(opts.macThreshold)||.8,.4,.99),minLevel=clamp(Number(opts.levelThreshold)||.01,.0001,.3);
@@ -344,7 +344,11 @@ function spectralBell(result,k0,branch,opts={}){
   const max=opts.bandMax===''||opts.bandMax==null?null:Number(opts.bandMax);
   if(min!==null&&!finite(min)||max!==null&&!finite(max)||min!==null&&max!==null&&min>=max)
     throw Error('Banda manual incorrecta.');
-  const indices=new Map([[k0,{power:peak,mac:1,branch}]]);
+  const peakHz=result.frequency[k0];
+  const excluded=(min!==null&&peakHz<min)||(max!==null&&peakHz>max);
+  const indices=new Map();
+  if(excluded)return {peak,vector,indices,low:null,high:null,macThreshold:threshold,levelThreshold:minLevel};
+  indices.set(k0,{power:peak,mac:1,branch});
   for(const dir of [-1,1]){
     let previous=peak,rising=0;
     for(let k=k0+dir;k>=1&&k<result.data.length;k+=dir){
@@ -365,11 +369,15 @@ function spectralBell(result,k0,branch,opts={}){
       indices.set(k,candidate);
     }
   }
-  const ks=[...indices.keys()].sort((a,b)=>a-b),a=new Array(result.nfft).fill(0),b=new Array(result.nfft).fill(0);
-  for(const [k,c] of indices){a[k]=c.power;if(k>0&&k<result.nfft/2)a[result.nfft-k]=c.power}
-  makeExactFFT(result.nfft)(a,b); // symmetric real spectrum: forward DFT = real IDFT up to scale
-  return {peak,vector,low:ks[0],high:ks.at(-1),correlation:a.map(v=>v/result.nfft),indices,
-    macThreshold:threshold,levelThreshold:minLevel};
+  const ks=[...indices.keys()].sort((a,b)=>a-b);
+  return {peak,vector,low:ks[0],high:ks.at(-1),indices,macThreshold:threshold,levelThreshold:minLevel};
+}
+function spectralBell(result,k0,branch,opts={}){
+  const selection=spectralSelection(result,k0,branch,opts);
+  const a=new Array(result.nfft).fill(0),b=new Array(result.nfft).fill(0);
+  for(const [k,c] of selection.indices){a[k]=c.power;if(k>0&&k<result.nfft/2)a[result.nfft-k]=c.power}
+  if(selection.indices.size)makeExactFFT(result.nfft)(a,b); // symmetric real spectrum: forward DFT = real IDFT up to scale
+  return {...selection,correlation:a.map(v=>v/result.nfft)};
 }
 function damping(correlation,fs,hz){
   const r0=correlation[0];
@@ -412,22 +420,23 @@ function shape(result,vector){
 function estimate(result,hz,branch=0,opts={}){
   if(!result||!finite(hz)||hz<=0||hz>result.fmax||!Number.isInteger(branch)||branch<0||branch>=result.rank)
     throw Error('Elige un pico y una rama singular válidos.');
-  const k=closestPeak(result,hz,branch),bell=spectralBell(result,k,branch,opts),
+  const k=opts.exactPeak?clamp(Math.round(hz/result.df),1,result.data.length-1):closestPeak(result,hz,branch),bell=spectralBell(result,k,branch,opts),
     f=result.frequency[k],fit=damping(bell.correlation,result.fs,f),mode=shape(result,bell.vector);
-  const r0=bell.correlation[0]||1,count=Math.min(Math.floor(result.nfft/5),800);
+  const r0=bell.correlation[0]||1,count=bell.indices.size?Math.min(Math.floor(result.nfft/5),800):0;
   const correlation=Array.from({length:count},(_,i)=>{
     const t=i/result.fs;return {t,r:bell.correlation[i]/r0,envelope:fit.warning?null:Math.exp(fit.intercept-fit.alpha*t)};
   });
   const warnings=[];
-  if(fit.warning)warnings.push(fit.warning);
-  if(bell.high-bell.low<4)warnings.push('Campana espectral muy estrecha: amortiguamiento sensible a la resolución.');
+  if(!bell.indices.size)warnings.push('El pico queda fuera de la banda manual.');
+  else if(fit.warning)warnings.push(fit.warning);
+  if(bell.indices.size&&bell.high-bell.low<4)warnings.push('Campana espectral muy estrecha: amortiguamiento sensible a la resolución.');
   if(mode&&mode.realness<.8)warnings.push('Forma compleja con componente imaginaria significativa: revisa sincronización y separación modal.');
-  return {frequencyHz:f,branch:branch+1,bandHz:[result.frequency[bell.low],result.frequency[bell.high]],
+  return {frequencyHz:f,branch:branch+1,bandHz:bell.indices.size?[result.frequency[bell.low],result.frequency[bell.high]]:[null,null],
     peakPsd:bell.peak,dampingPct:fit.warning?null:100*fit.zeta,
     dampedFrequencyHz:fit.warning?null:fit.fd,naturalFrequencyHz:fit.warning?null:fit.fn,
     r2:fit.r2??null,peakCount:fit.peaks.length,peaks:fit.peaks,correlation,
     shape:mode,type:result.kind,warnings};
 }
-const api=Object.freeze({compute,estimate,eigen,mac,closestPeak,spectralBell,damping,shape,prepare});
+const api=Object.freeze({compute,estimate,eigen,mac,closestPeak,spectralSelection,spectralBell,damping,shape,prepare});
 if(typeof module==='object'&&module.exports)module.exports=api;else root.VWOMAEFDD=api;
 })(globalThis);

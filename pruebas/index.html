@@ -1224,7 +1224,7 @@
                             <label>Potencia relativa mínima<input id="jointOmaLevel" type="number" min="0.0001" max="0.3" step="0.005" value="0.01"></label>
                             <label>Banda desde (Hz) · opcional<input id="jointOmaBandMin" type="number" min="0" step="0.01" placeholder="Auto"></label>
                             <label>Banda hasta (Hz) · opcional<input id="jointOmaBandMax" type="number" min="0" step="0.01" placeholder="Auto"></label>
-                        </div></details>
+                        </div><div id="jointOmaEfddStatus" class="joint-oma-warnings" role="status"></div></details>
                         <div class="joint-actions" hidden><button type="button" id="jointOmaExportJSON" disabled class="joint-secondary" data-vwoma-icon="download">Exportar EFDD JSON</button><button type="button" id="jointOmaExportCSV" disabled class="joint-secondary" data-vwoma-icon="file">Exportar modos CSV</button></div>
                         <p id="jointOmaEmpty" class="joint-help">Tras calcular el FDD, toca los picos que correspondan a los modos de interés.</p>
                         <div id="jointOmaModeList" class="joint-oma-mode-list"></div>
@@ -1309,16 +1309,16 @@
     <script defer src="src/joint/record-transfer.js?v=20261210-automatic-campaign-v4"></script>
     <script defer src="src/joint/setup-auto-archive.js?v=20261210-setup-data-v1"></script>
     <script defer src="src/joint/results-view.js?v=20261210-ac-dc-plot-mode-v8"></script>
-    <script defer src="src/oma/efdd-core.js?v=20261211-no-padding-welch-v2"></script>
+    <script defer src="src/oma/efdd-core.js?v=20261214-live-efdd-band-v3"></script>
     <script defer src="src/oma/efdd-demo.js?v=20261117-demo14-v1"></script>
-    <script defer src="src/oma/efdd-ui.js?v=20261214-oma-mac-band-v7"></script>
+    <script defer src="src/oma/efdd-ui.js?v=20261214-live-efdd-band-v8"></script>
     <script defer src="src/joint/tab-navigation.js?v=20261210-oma-explicit-state-v2"></script>
     <script defer src="src/joint/scroll-navigation.js?v=20261114-nav-shell-v1"></script>
     <script defer src="src/joint/session-state.js?v=20261210-automatic-campaign-v4"></script>
     <script defer src="src/joint/ui-events.js?v=20261210-setup-data-v1"></script>
     <script defer src="src/joint/measure-guide.js?v=20261210-guest-cards-device-i18n-pcodes-v5"></script>
     <script defer src="src/joint/joint-app.js?v=20261210-stay-on-setups-v1"></script>
-    <script defer src="vwoma-i18n.js?v=20261214-oma-scale-v9"></script>
+    <script defer src="vwoma-i18n.js?v=20261214-live-efdd-band-v10"></script>
 
 
 
