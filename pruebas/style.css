@@ -3520,10 +3520,10 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-file {
 body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
     padding: 0;
 }
-/* FDD advanced settings only: pale blue fill, including in Safari.
+/* FDD and EFDD advanced settings: pale blue fill, including in Safari.
    Explicit ID is independent of tab state, :has() and the parent layout.
    Preserve the same component, fields, spacing and plot. */
-body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
+body.vwoma-brand #jointApp #jointPanelOMA details:is(#jointOmaFddAdvanced, #jointOmaEfddAdvanced) {
     background: #edf3f8 !important;
     background-image: none !important;
     border: 1px solid #d7e5f0 !important;
@@ -3531,21 +3531,21 @@ body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
     padding: 9px 12px !important;
     box-shadow: none !important;
 }
-/* Align the four FDD fields: each grid row shares a height, and controls
+/* Align the four fields in each advanced settings grid: each grid row shares a height, and controls
    sit at the bottom of their labels even when a title wraps onto two lines. */
-#jointApp #jointPanelOMA #jointOmaFddAdvanced > .joint-oma-fields {
+#jointApp #jointPanelOMA :is(#jointOmaFddAdvanced, #jointOmaEfddAdvanced) > .joint-oma-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
     align-items: stretch;
     gap: 12px 14px;
 }
-#jointApp #jointPanelOMA #jointOmaFddAdvanced > .joint-oma-fields > label {
+#jointApp #jointPanelOMA :is(#jointOmaFddAdvanced, #jointOmaEfddAdvanced) > .joint-oma-fields > label {
     display: flex;
     flex-direction: column;
     min-width: 0;
     height: 100%;
 }
-#jointApp #jointPanelOMA #jointOmaFddAdvanced :is(input[type=number], select) {
+#jointApp #jointPanelOMA :is(#jointOmaFddAdvanced, #jointOmaEfddAdvanced) :is(input[type=number], select) {
     box-sizing: border-box;
     height: 44px;
     min-height: 44px;
