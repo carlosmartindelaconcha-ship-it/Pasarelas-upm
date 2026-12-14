@@ -3053,6 +3053,7 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   text-align: center;
   gap: 7px;
   min-width: 0;
+  container-type: inline-size;
   box-sizing: border-box;
   background: #edf3f8;
   border: 1px solid #d7e5f0;
@@ -3065,9 +3066,10 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
 #jointApp #jointPanelOMA .joint-oma-metric dt {
   color: #536b82;
   font-size: .79rem;
+  font-size: clamp(.65rem, 8.8cqi, .79rem);
   font-weight: 600;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 #jointApp #jointPanelOMA .joint-oma-metric dd {
   color: var(--vwoma-navy,#071d54);
@@ -3076,6 +3078,7 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
+  white-space: nowrap;
 }
 #jointApp #jointPanelOMA .joint-oma-metric-unit {
   font-size: .8em;
