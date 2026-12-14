@@ -3483,14 +3483,16 @@ body.vwoma-brand #jointApp.joint-oma-active .joint-oma-file {
 body.vwoma-brand #jointApp.joint-oma-active .joint-oma-advanced {
     padding: 0;
 }
-/* Restore the original light-blue advanced-options box for FDD only.
-   Do not add a new card or alter controls or any other OMA section. */
-body.vwoma-brand #jointApp.joint-oma-active #jointPanelOMA .joint-oma-advanced:has(#jointOmaMaximum) {
-    background: #f2f6fa;
-    border: 1px solid #d7e5f0;
+/* FDD advanced settings only: pale blue fill, including in Safari.
+   Explicit ID is independent of tab state, :has() and the parent layout.
+   Preserve the same component, fields, spacing and plot. */
+body.vwoma-brand #jointApp #jointPanelOMA details#jointOmaFddAdvanced {
+    background: #eaf3fb !important;
+    background-image: none !important;
+    border: 1px solid #bcd4e8 !important;
     border-radius: 9px;
-    padding: 9px 12px;
-    box-shadow: none;
+    padding: 9px 12px !important;
+    box-shadow: none !important;
 }
 @media (max-width: 600px) {
     body.vwoma-brand #jointApp.joint-oma-active > #jointWorkspace > #jointPanelOMA > .joint-oma-section {
