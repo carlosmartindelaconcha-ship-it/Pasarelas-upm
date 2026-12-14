@@ -227,7 +227,7 @@ test('la pestaña OMA mantiene el cálculo y la selección de modos con interfaz
     'jointOmaWindowType','jointOmaMetrics','jointOmaWindowSeconds','jointOmaResolutionValue','jointOmaAnalyze',
     'jointOmaWarnings','jointOmaPeakInstruction','jointOmaScale','jointOmaReset',
     'jointOmaSingular','jointOmaChoosePeak','jointOmaModeDetail',
-    'jointOmaDecay','jointOmaShape','jointOmaExportJSON','jointOmaExportCSV'])
+    'jointOmaDecay','jointOmaShapeMap','jointOmaModalTables','jointOmaExportJSON','jointOmaExportCSV'])
     assert.match(html,new RegExp('id="'+id+'"'));
   for(const id of ['jointOmaCurrent','jointOmaLoadCampaign','jointOmaDemo','jointOmaClear','jointOmaSource'])
     assert.doesNotMatch(html,new RegExp('id="'+id+'"'));
@@ -327,4 +327,40 @@ test('la gráfica EFDD marca máximos ajustados y mínimos reales sin cambiar el
   const mode={correlation:[1,-.8,.7,-.5,.4,-.3].map((r,t)=>({t,r,envelope:Math.exp(-t/8)})),peaks:[{t:2,a:.7},{t:4,a:.4}]};
   assert.deepEqual(decayPeakMarkers(mode),{positive:[{x:2,y:.7},{x:4,y:.4}],negative:[{x:1,y:-.8},{x:3,y:-.5}]});
   assert.deepEqual(decayPeakMarkers({...mode,correlation:mode.correlation.map(p=>({...p,envelope:null}))}),{positive:[],negative:[]});
+});
+
+test('la forma modal permite componentes normalizadas y tres proyecciones ortogonales exactas',()=>{
+  const {modalComponentPoints,modalProjection}=require('../src/oma/efdd-ui.js');
+  const points=[{id:'A',x:1,y:2,re:.5,im:-.1},{id:'B',x:3,y:4,re:-.25,im:.2}];
+  assert.deepEqual(modalComponentPoints(points,'re').map(p=>p.z),[1,-.5]);
+  assert.deepEqual(modalComponentPoints(points,'im').map(p=>p.z),[-.5,1]);
+  assert.deepEqual(modalComponentPoints(points.map(p=>({...p,im:0})),'im').map(p=>p.z),[0,0]);
+  assert.equal(points[0].re,.5);
+  const p={x:2,y:3,z:.5};
+  for(const [preset,az,el,ignored] of [['plan',0,Math.PI/2,'z'],['elevation',0,0,'y'],['profile',-Math.PI/2,0,'x']]){
+    const view={preset,az,el,zoom:1};
+    const a=modalProjection(p,10,5,1,view),b=modalProjection({...p,[ignored]:p[ignored]+.1},10,5,1,view);
+    assert.deepEqual([a.x,a.y],[b.x,b.y]);
+    const c=modalProjection(p,10,5,1,{...view,zoom:2});
+    assert.ok(Math.abs((c.x-480)-2*(a.x-480))<1e-9);
+    assert.ok(Math.abs((c.y-270)-2*(a.y-270))<1e-9);
+  }
+  const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  assert.doesNotMatch(html,/id="jointOmaShape"/);
+  assert.match(html,/id="jointOmaModalTables"/);
+});
+
+test('la cámara gira suavemente por el arco corto hasta una vista exacta',()=>{
+  const {modalCameraStep}=require('../src/oma/efdd-ui.js');
+  const from={az:Math.PI*2-.2,el:.8},to={az:0,el:Math.PI/2,preset:'plan'};
+  const initial=modalCameraStep(from,to,0),middle=modalCameraStep(from,to,.5),end=modalCameraStep(from,to,1);
+  assert.deepEqual(initial,{...from,preset:null});
+  assert.ok(Math.abs(middle.az-(Math.PI*2-.1))<1e-10);
+  assert.ok(Math.abs(middle.el-(from.el+to.el)/2)<1e-10);
+  assert.equal(middle.preset,null);
+  assert.deepEqual(end,to);
+  const ui=fs.readFileSync(path.join(__dirname,'../src/oma/efdd-ui.js'),'utf8');
+  assert.match(ui,/button\.onclick=\(\)=>animateCamera\(\{preset:key,az,el\}\)/);
+  assert.match(ui,/requestAnimationFrame\(frame\)/);
+  assert.doesNotMatch(ui,/makeButton\(['"]Perspectiva['"]/);
 });

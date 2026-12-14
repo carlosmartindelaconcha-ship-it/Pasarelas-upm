@@ -3170,6 +3170,55 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   background: #fbfdff;
   max-width: 100%;
 }
+#jointApp #jointPanelOMA .joint-oma-shape-component {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  color:#29445e;
+  font-size:.84rem;
+  font-weight:600;
+  margin:2px 0 10px;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-component select {
+  flex:0 1 60%;
+  width:auto;
+  min-width:0;
+  margin:0;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-controls {
+  display:flex;
+  gap:8px;
+  flex-wrap:nowrap;
+  margin:10px 0 8px;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-controls button {
+  min-width:0;
+  padding:10px 12px;
+  font-size:.85rem;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-controls button:last-child {
+  flex:1 1 auto;
+  padding-inline:6px;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-views {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  margin:0 0 10px;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-views button {
+  width:100%;
+  min-width:0;
+  padding:9px 5px;
+  font-size:.82rem;
+}
+#jointApp #jointPanelOMA .joint-oma-shape-views button[aria-pressed="true"] {
+  color:white;
+  background:#244c70;
+  border-color:#244c70;
+  box-shadow:none;
+}
 #jointApp #jointPanelOMA .joint-oma-shape-map svg {
   display: block;
   width: 100%;

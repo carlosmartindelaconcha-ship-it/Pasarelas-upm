@@ -64,6 +64,43 @@ function decayPeakMarkers(mode){
   }
   return {positive,negative};
 }
+function modalComponentPoints(points,component){
+  const key=component==='im'?'im':'re';
+  const valid=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p[key]));
+  const max=valid.reduce((m,p)=>Math.max(m,Math.abs(p[key])),0);
+  // A numerically zero component stays flat instead of magnifying roundoff.
+  return valid.map(p=>({x:p.x,y:p.y,z:max>1e-12?p[key]/max:0,id:p.id,name:p.name}));
+}
+function modalProjection(p,L,W,max,view){
+  const {az,el,zoom,preset}=view;
+  // Common in-plane scale preserves the physical deck aspect ratio.
+  const norm=1.7/Math.max(L,W);
+  const x=(p.x-L/2)*norm,y=(p.y-W/2)*norm,z=p.z/max*.65;
+  // Exact orthogonal projections, without numerical leakage from the omitted axis.
+  let a,b,depth;
+  if(preset==='plan'){a=x;b=y;depth=z;}
+  else if(preset==='elevation'){a=x;b=-z;depth=y;}
+  else if(preset==='profile'){a=y;b=-z;depth=-x;}
+  else{
+    a=x*Math.cos(az)-y*Math.sin(az);
+    const transverse=x*Math.sin(az)+y*Math.cos(az);
+    b=transverse*Math.sin(el)-z*Math.cos(el);
+    depth=transverse*Math.cos(el)+z*Math.sin(el);
+  }
+  // Fit the unzoomed projection to the canvas, then apply user zoom.
+  const ca=Math.abs(Math.cos(az)),sa=Math.abs(Math.sin(az));
+  const halfWidth=norm*(ca*L+sa*W)/2;
+  const halfDepth=norm*(sa*L+ca*W)/2;
+  const halfHeight=halfDepth*Math.abs(Math.sin(el))+.65*Math.abs(Math.cos(el));
+  const scale=Math.min(420,420/Math.max(halfWidth,1e-12),210/Math.max(halfHeight,1e-12));
+  return {x:480+zoom*a*scale,y:270+zoom*b*scale,depth};
+}
+function modalCameraStep(from,to,progress){
+  const t=Math.max(0,Math.min(1,progress)),eased=t*t*(3-2*t);
+  const delta=Math.atan2(Math.sin(to.az-from.az),Math.cos(to.az-from.az));
+  return t===1?{az:to.az,el:to.el,preset:to.preset}:
+    {az:from.az+delta*eased,el:from.el+(to.el-from.el)*eased,preset:null};
+}
 function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedRuns,storedChunks,storedCampaignSetups,escape,tell}){
   const state=()=>s.oma||(s.oma={files:[],analysis:null,modes:[],selected:-1,pick:null,charts:{},source:'',lastInput:null});
   const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
@@ -593,11 +630,23 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
       state().charts[key]?.destroy?.();delete state().charts[key];
     }
   }
-  function renderShapeMap(points,result){
+  function renderShapeMap(points,result,view={component:'re',az:-.7,el:.8,zoom:1,showNames:false,preset:null}){
     const target=$('jointOmaShapeMap');target.replaceChildren();
+    let stopCamera=()=>{};
+    const componentLabel=document.createElement('label');
+    componentLabel.className='joint-oma-shape-component';
+    const componentTitle=document.createElement('span');componentTitle.textContent='Componente modal';
+    const componentSelect=document.createElement('select');componentSelect.id='jointOmaShapeComponent';
+    for(const [value,title] of [['re','Parte real'],['im','Parte imaginaria']]){
+      const option=document.createElement('option');option.value=value;option.textContent=title;
+      componentSelect.append(option);
+    }
+    componentSelect.value=view.component;
+    componentSelect.onchange=()=>{stopCamera();view.component=componentSelect.value;renderShapeMap(points,result,view);};
+    componentLabel.append(componentTitle,componentSelect);target.append(componentLabel);
     const help=document.createElement('p');help.className='joint-help';
     const plan=state().files[0]?.data?.plan||s.plan;
-    const known=points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.re)).map(p=>({x:p.x,y:p.y,z:p.re,id:p.id,name:p.name}));
+    const known=modalComponentPoints(points,view.component);
     for(const p of (plan?.points||[]))if(p.kind==='support'&&Number.isFinite(p.x)&&Number.isFinite(p.y))known.push({x:p.x,y:p.y,z:0,id:p.id,support:true});
     const unique=[];
     for(const p of known){const q=unique.find(v=>Math.hypot(v.x-p.x,v.y-p.y)<1e-8);if(q){if(Math.abs(q.z-p.z)>1e-8){help.textContent='Hay puntos coincidentes con valores modales distintos: no se puede interpolar.';target.append(help);return;}}else unique.push(p);}
@@ -621,34 +670,68 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     canvas.style.cssText='display:block;width:100%;height:auto;touch-action:none;cursor:grab;background:#f7fafc;border-radius:10px';
     canvas.setAttribute('aria-label','Superficie modal 3D interactiva. Arrastra para girar.');
     target.append(canvas);
-    const controls=document.createElement('div');controls.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:10px 0';
-    const makeButton=label=>{const b=document.createElement('button');b.type='button';b.className='joint-secondary';b.textContent=label;controls.append(b);return b;};
-    const zoomOut=makeButton('−'),zoomIn=makeButton('+'),labels=makeButton('Mostrar nombres');
-    labels.setAttribute('aria-pressed','false');zoomOut.setAttribute('aria-label','Alejar');zoomIn.setAttribute('aria-label','Acercar');
-    target.append(controls);help.textContent='Arrastra para girar · Pellizca para zoom · Azul: negativo · Blanco: cero · Rojo: positivo.';target.append(help);
-    const ctx=canvas.getContext('2d');let az=-.7,el=.8,zoom=1,showNames=false;
-    const project=p=>{let x=(p.x/L-.5)*1.7,y=(p.y/W-.5)*Math.min(1.2,1.7*W/L),z=p.z/max*.65;
-      let a=x*Math.cos(az)-y*Math.sin(az),b=x*Math.sin(az)+y*Math.cos(az);
-      return {x:480+zoom*a*380,y:270+zoom*(b*Math.sin(el)-z*Math.cos(el))*300,depth:b*Math.cos(el)+z*Math.sin(el)};};
+    const controls=document.createElement('div');controls.className='joint-oma-shape-controls';
+    const views=document.createElement('div');views.className='joint-oma-shape-views';
+    const makeButton=(label,holder=controls)=>{const b=document.createElement('button');b.type='button';b.className='joint-secondary';b.textContent=label;holder.append(b);return b;};
+    const zoomOut=makeButton('−'),zoomIn=makeButton('+'),labels=makeButton(view.showNames?'Ocultar nombres':'Mostrar nombres');
+    labels.setAttribute('aria-pressed',String(view.showNames));zoomOut.setAttribute('aria-label','Alejar');zoomIn.setAttribute('aria-label','Acercar');
+    const presets=[['plan','Planta',0,Math.PI/2],['elevation','Alzado',0,0],['profile','Perfil',-Math.PI/2,0]];
+    const viewButtons=presets.map(([key,label,az,el])=>{
+      const button=makeButton(label,views);
+      button.onclick=()=>animateCamera({preset:key,az,el});
+      return {key,button};
+    });
+    const syncViewButtons=()=>{for(const {key,button} of viewButtons)button.setAttribute('aria-pressed',String(view.preset===key));};
+    syncViewButtons();
+    target.append(controls,views);help.textContent='Arrastra para girar · Pellizca para zoom · Azul: negativo · Blanco: cero · Rojo: positivo.';target.append(help);
+    const ctx=canvas.getContext('2d');
+    const project=p=>modalProjection(p,L,W,max,view);
     const color=z=>{let t=Math.max(-1,Math.min(1,z/max)),a=Math.abs(t);return t<0?'rgb('+Math.round(255-205*a)+','+Math.round(255-120*a)+',255)':'rgb(255,'+Math.round(255-190*a)+','+Math.round(255-190*a)+')';};
     const draw=()=>{ctx.clearRect(0,0,960,540);const faces=[];
       for(let j=0;j<ny;j++)for(let k=0;k<nx;k++){const p=[grid[j][k],grid[j][k+1],grid[j+1][k+1],grid[j+1][k]],v=p.map(project);faces.push({v,z:p.reduce((a,q)=>a+q.z,0)/4,d:v.reduce((a,q)=>a+q.depth,0)/4});}
       faces.sort((a,b)=>a.d-b.d);for(const f of faces){ctx.beginPath();f.v.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=color(f.z);ctx.fill();ctx.strokeStyle='rgba(110,125,140,.18)';ctx.lineWidth=.5;ctx.stroke();}
+      const cssWidth=canvas.getBoundingClientRect().width||canvas.width;
+      const labelSize=Math.max(10,12*view.zoom)*canvas.width/cssWidth;
+      const labelOffset=Math.max(9,labelSize*.32);
       for(const p of unique){const v=project(p);ctx.beginPath();ctx.arc(v.x,v.y,p.support?5:6,0,2*Math.PI);ctx.fillStyle=color(p.z);ctx.fill();ctx.strokeStyle='#263b50';ctx.lineWidth=2;ctx.stroke();
-        if(showNames&&p.id!=null){const label=String(p.name||p.id);ctx.font='bold 17px sans-serif';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(label,v.x+9,v.y-9);ctx.fillStyle='#183b58';ctx.fillText(label,v.x+9,v.y-9);}}
+        if(view.showNames&&p.id!=null){const label=String(p.name||p.id);ctx.font='bold '+labelSize+'px sans-serif';ctx.lineWidth=Math.max(3,labelSize*.15);ctx.strokeStyle='#fff';ctx.strokeText(label,v.x+labelOffset,v.y-labelOffset);ctx.fillStyle='#183b58';ctx.fillText(label,v.x+labelOffset,v.y-labelOffset);}}
     };
-    const setZoom=value=>{zoom=Math.max(.35,Math.min(5,value));draw();};
-    zoomIn.onclick=()=>setZoom(zoom*1.25);zoomOut.onclick=()=>setZoom(zoom/1.25);
-    labels.onclick=()=>{showNames=!showNames;labels.textContent=showNames?'Ocultar nombres':'Mostrar nombres';labels.setAttribute('aria-pressed',String(showNames));draw();};
-    canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(zoom*Math.exp(-e.deltaY*.001));},{passive:false});
+    let cameraFrame=null;
+    stopCamera=()=>{
+      if(cameraFrame!==null)cancelAnimationFrame(cameraFrame);
+      cameraFrame=null;
+    };
+    function animateCamera(destination){
+      stopCamera();
+      const from={az:view.az,el:view.el};
+      let started=null;
+      const frame=now=>{
+        cameraFrame=null;
+        if(!canvas.isConnected)return;
+        if(started===null)started=now;
+        const progress=Math.min(1,(now-started)/420);
+        Object.assign(view,modalCameraStep(from,destination,progress));
+        syncViewButtons();draw();
+        if(progress<1)cameraFrame=requestAnimationFrame(frame);
+      };
+      cameraFrame=requestAnimationFrame(frame);
+    }
+    const setZoom=value=>{view.zoom=Math.max(.35,Math.min(5,value));draw();};
+    zoomIn.onclick=()=>setZoom(view.zoom*1.25);zoomOut.onclick=()=>setZoom(view.zoom/1.25);
+    labels.onclick=()=>{view.showNames=!view.showNames;labels.textContent=view.showNames?'Ocultar nombres':'Mostrar nombres';labels.setAttribute('aria-pressed',String(view.showNames));draw();};
+    canvas.addEventListener('wheel',e=>{e.preventDefault();setZoom(view.zoom*Math.exp(-e.deltaY*.001));},{passive:false});
     const pointers=new Map();let lastDistance=null;
-    canvas.addEventListener('pointerdown',e=>{pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});lastDistance=null;canvas.setPointerCapture(e.pointerId);});
+    canvas.addEventListener('pointerdown',e=>{stopCamera();pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});lastDistance=null;canvas.setPointerCapture(e.pointerId);});
     canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const previous=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-      if(pointers.size===1){az+=(e.clientX-previous.x)*.01;el=Math.max(.12,Math.min(1.4,el+(e.clientY-previous.y)*.01));draw();}
-      else if(pointers.size===2){const [a,b]=[...pointers.values()];const distance=Math.hypot(a.x-b.x,a.y-b.y);if(lastDistance>0)setZoom(zoom*distance/lastDistance);lastDistance=distance;}
+      if(pointers.size===1){
+        const dx=e.clientX-previous.x,dy=e.clientY-previous.y;
+        if(!dx&&!dy)return;
+        view.preset=null;view.az+=dx*.01;view.el=Math.max(0,Math.min(Math.PI/2,view.el+dy*.01));syncViewButtons();draw();
+      }
+      else if(pointers.size===2){const [a,b]=[...pointers.values()];const distance=Math.hypot(a.x-b.x,a.y-b.y);if(lastDistance>0)setZoom(view.zoom*distance/lastDistance);lastDistance=distance;}
     });
     const release=e=>{pointers.delete(e.pointerId);lastDistance=null;};
-    canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);draw();
+    canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);draw();
   }
   function renderModeDetail(mode){
     destroyDetailCharts();
@@ -696,10 +779,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     };
     if(Chart)state().charts.decay=new Chart($('jointOmaDecay').getContext('2d'),{
       type:'line',data:{datasets:[
-        {label:'Correlación EFDD',data:lines,borderColor:'#176bb0',pointRadius:0,borderWidth:1.7,parsing:false},
+        {label:'Correlación',data:lines,borderColor:'#176bb0',pointRadius:0,borderWidth:1.7,parsing:false},
         {label:'Env +',data:upper,borderColor:positiveColor,pointRadius:0,borderDash:[6,4],parsing:false},
         {label:'Env -',data:lower,borderColor:negativeColor,pointRadius:0,borderDash:[6,4],parsing:false}
       ]},plugins:[decayPresentation],options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
+        plugins:{legend:{position:'top',labels:{boxWidth:16,boxHeight:10,padding:6,font:{size:11}}}},
         scales:{x:{type:'linear',title:{display:true,text:'Retardo (s)'}},
           y:{title:{display:true,text:'Autocorrelación normalizada'}}}}});
     const table=$('jointOmaModalTables');table.replaceChildren();
@@ -726,40 +810,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     renderShapeMap(modeShape.points,state().analysis);
     text('jointOmaShapeQuality','Componentes en fase: '+fmt(modeShape.realness*100,1)+
       ' %. Referencia de fase: amplitud dominante o punto maestro.');
-    const points=modeShape.points,ys=points.map(p=>p.y);
-    const mid=(Math.min(...ys)+Math.max(...ys))/2;
-    const separate=Math.max(...ys)-Math.min(...ys)>1e-4;
-    const groups=separate?
-      [{title:'Lado izquierdo',items:points.filter(p=>p.y<=mid),color:'#176bb0'},
-       {title:'Lado derecho',items:points.filter(p=>p.y>mid),color:'#c56c39'}]:
-      [{title:'Sensores',items:points,color:'#176bb0'}];
-    const datasets=[];
-    for(const group of groups){
-      const sorted=group.items.slice().sort((a,b)=>a.x-b.x);
-      datasets.push({label:group.title+' · Re φ',
-        data:sorted.map(p=>({x:p.x,y:p.re})),
-        borderColor:group.color,backgroundColor:group.color,pointRadius:4,
-        borderWidth:2.2,showLine:true,parsing:false});
-      datasets.push({label:group.title+' · Im φ',
-        data:sorted.map(p=>({x:p.x,y:p.im})),
-        borderColor:group.color,borderDash:[3,5],borderWidth:1.15,
-        pointRadius:2,showLine:true,parsing:false});
-      if(expected){
-        datasets.push({label:group.title+' · Teórica',
-          data:sorted.map(p=>({x:p.x,y:sign*(truth.get(p.id)||0)})),
-          borderColor:'#556576',backgroundColor:'#556576',
-          borderDash:[7,4],borderWidth:1.8,pointRadius:2,
-          showLine:true,parsing:false});
-      }
-    }
-    if(Chart)state().charts.shape=new Chart($('jointOmaShape').getContext('2d'),{
-      type:'line',data:{datasets},options:{
-        responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
-        plugins:{legend:{position:'top'}},
-        scales:{x:{type:'linear',title:{display:true,text:'Coordenada longitudinal X (m)'}},
-          y:{min:-1.1,max:1.1,title:{display:true,text:'Forma modal normalizada'}}}
-      }
-    });
+    const points=modeShape.points;
     const tableEl=document.createElement('table');
     const head=document.createElement('thead');const tr=document.createElement('tr');
     const headers=['Punto','X (m)','Y (m)','Re φ','Im φ','|φ|'];
@@ -855,7 +906,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   return Object.freeze({renderOMA,bindEvents,importFiles,chooseCurrent,loadCampaign,loadDemo,
     analyze,addPeak,exportJSON,exportCSV,normalize,renderModes});
 }
-const api=Object.freeze({createController,spectrumLimits,macBand,decayPeakMarkers});
+const api=Object.freeze({createController,spectrumLimits,macBand,decayPeakMarkers,modalComponentPoints,modalProjection,modalCameraStep});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.VWOMAEFDDUI=api;
 })(globalThis);
