@@ -3159,6 +3159,9 @@ body.joint-measure-fixed .joint-instrument-head {touch-action:manipulation;}
   #jointApp #jointPanelOMA .joint-oma-mode-list {grid-template-columns:1fr;}
 }
 
+#jointApp #jointPanelOMA #jointOmaShapePanel {
+  margin-top: 16px;
+}
 #jointApp #jointPanelOMA .joint-oma-shape-map {
   padding: 8px 8px 2px;
   border: 1px solid #d7e5f0;

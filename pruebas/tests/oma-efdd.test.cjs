@@ -320,3 +320,10 @@ test('los resultados EFDD se muestran en cinco recuadros traducibles',()=>{
   }
   assert.match(ui,/visibleWarnings=mode\.warnings\.filter/);
 });
+
+test('la gráfica EFDD marca máximos ajustados y mínimos reales sin cambiar el ajuste',()=>{
+  const {decayPeakMarkers}=require('../src/oma/efdd-ui.js');
+  const mode={correlation:[1,-.8,.7,-.5,.4,-.3].map((r,t)=>({t,r,envelope:Math.exp(-t/8)})),peaks:[{t:2,a:.7},{t:4,a:.4}]};
+  assert.deepEqual(decayPeakMarkers(mode),{positive:[{x:2,y:.7},{x:4,y:.4}],negative:[{x:1,y:-.8},{x:3,y:-.5}]});
+  assert.deepEqual(decayPeakMarkers({...mode,correlation:mode.correlation.map(p=>({...p,envelope:null}))}),{positive:[],negative:[]});
+});

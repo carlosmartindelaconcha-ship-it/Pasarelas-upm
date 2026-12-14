@@ -41,6 +41,29 @@ function macBand(result,hz,branch,select,opts={}){
   runs.push({branch:current,low:left,high});
   return {low,high,runs:runs.filter(run=>run.high>run.low)};
 }
+function decayPeakMarkers(mode){
+  const samples=mode.correlation||[];
+  if(!samples.some(p=>Number.isFinite(p.envelope)))return {positive:[],negative:[]};
+  const peaks=(mode.peaks||[]).filter(p=>Number.isFinite(p.t)&&Number.isFinite(p.a)&&p.a>0).slice().sort((a,b)=>a.t-b.t);
+  const end=samples.at(-1)?.t??0;
+  const positive=peaks.filter(p=>p.t<=end).map(p=>({x:p.t,y:p.a}));
+  const negative=[];
+  let previous=0;
+  for(const peak of peaks){
+    // Only positive maxima enter the regression. Orange dots mark real
+    // intervening negative minima, not additional fitted observations.
+    let minimum=null;
+    for(let i=1;i<samples.length-1;i++){
+      const p=samples[i];
+      if(p.t<=previous||p.t>=peak.t||!Number.isFinite(p.r)||p.r>=0)continue;
+      if(p.r<=samples[i-1].r&&p.r<=samples[i+1].r&&(!minimum||p.r<minimum.r))minimum=p;
+    }
+    if(minimum)negative.push({x:minimum.t,y:minimum.r});
+    previous=peak.t;
+    if(peak.t>end)break;
+  }
+  return {positive,negative};
+}
 function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedRuns,storedChunks,storedCampaignSetups,escape,tell}){
   const state=()=>s.oma||(s.oma={files:[],analysis:null,modes:[],selected:-1,pick:null,charts:{},source:'',lastInput:null});
   const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==value)el.textContent=value;};
@@ -643,12 +666,40 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const lines=mode.correlation.map(x=>({x:x.t,y:x.r}));
     const upper=mode.correlation.filter(x=>x.envelope!=null).map(x=>({x:x.t,y:x.envelope}));
     const lower=mode.correlation.filter(x=>x.envelope!=null).map(x=>({x:x.t,y:-x.envelope}));
+    const positiveColor='#d14c45',negativeColor='#e58a2b';
+    const markers=decayPeakMarkers(mode);
+    const decayPresentation={
+      id:'omaDecayPresentation',
+      beforeLayout(chart){
+        const legend=chart.legend;
+        if(!legend||legend.$omaExtraSpace)return;
+        const fit=legend.fit;
+        legend.fit=function(){fit.call(this);if(this.options.display)this.height+=14;};
+        legend.$omaExtraSpace=true;
+      },
+      afterDatasetsDraw(chart){
+        const {ctx,chartArea:area,scales}=chart;
+        if(!area)return;
+        ctx.save();ctx.beginPath();
+        ctx.rect(area.left,area.top,area.right-area.left,area.bottom-area.top);ctx.clip();
+        for(const [index,points,color] of [[1,markers.positive,positiveColor],[2,markers.negative,negativeColor]]){
+          if(!chart.isDatasetVisible(index))continue;
+          ctx.fillStyle=color;ctx.strokeStyle=color;ctx.lineWidth=1;
+          for(const p of points){
+            const x=scales.x.getPixelForValue(p.x),y=scales.y.getPixelForValue(p.y);
+            if(!Number.isFinite(x)||!Number.isFinite(y))continue;
+            ctx.beginPath();ctx.arc(x,y,3.8,0,Math.PI*2);ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+    };
     if(Chart)state().charts.decay=new Chart($('jointOmaDecay').getContext('2d'),{
       type:'line',data:{datasets:[
         {label:'Correlación EFDD',data:lines,borderColor:'#176bb0',pointRadius:0,borderWidth:1.7,parsing:false},
-        {label:'Envolvente ajustada',data:upper,borderColor:'#cf6544',pointRadius:0,borderDash:[6,4],parsing:false},
-        {label:'− Envolvente',data:lower,borderColor:'#cf6544',pointRadius:0,borderDash:[6,4],parsing:false}
-      ]},options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
+        {label:'Env +',data:upper,borderColor:positiveColor,pointRadius:0,borderDash:[6,4],parsing:false},
+        {label:'Env -',data:lower,borderColor:negativeColor,pointRadius:0,borderDash:[6,4],parsing:false}
+      ]},plugins:[decayPresentation],options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,
         scales:{x:{type:'linear',title:{display:true,text:'Retardo (s)'}},
           y:{title:{display:true,text:'Autocorrelación normalizada'}}}}});
     const table=$('jointOmaModalTables');table.replaceChildren();
@@ -804,7 +855,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
   return Object.freeze({renderOMA,bindEvents,importFiles,chooseCurrent,loadCampaign,loadDemo,
     analyze,addPeak,exportJSON,exportCSV,normalize,renderModes});
 }
-const api=Object.freeze({createController,spectrumLimits,macBand});
+const api=Object.freeze({createController,spectrumLimits,macBand,decayPeakMarkers});
 if(typeof module==='object'&&module.exports)module.exports=api;
 else root.VWOMAEFDDUI=api;
 })(globalThis);
