@@ -285,3 +285,26 @@ test('la banda visual usa exactamente los bins de EFDD y responde a sus parámet
   assert.deepEqual(excluded.bandHz,[null,null]);
   assert.match(excluded.warnings.join(' '),/fuera de la banda manual/);
 });
+
+test('los cuatro parámetros EFDD controlan la campana sin límites automáticos ocultos',()=>{
+  const {macBand}=require('../src/oma/efdd-ui.js');
+  const frequency=Array.from({length:15},(_,i)=>i),v=[{re:1,im:0},{re:0,im:0}];
+  const a=[{re:Math.sqrt(.6),im:0},{re:Math.sqrt(.4),im:0}];
+  const result={df:1,rank:1,frequency,fmax:14,nfft:32,fs:32,kind:'reference',reference:'P1',
+    channels:[{id:'P1'},{id:'P2'}],data:frequency.map(k=>({values:[k===7?10:k===4||k===10?.005:1],vectors:[k===3||k===11?a:v]}))};
+  const get=opts=>EFDD.spectralSelection(result,7,0,opts);
+  const options={macThreshold:.4,levelThreshold:.0001,bandMin:2,bandMax:12};
+  assert.deepEqual([get(options).low,get(options).high],[2,12]);
+  assert.deepEqual([get({...options,macThreshold:.9}).low,get({...options,macThreshold:.9}).high],[4,10]);
+  assert.deepEqual([get({...options,levelThreshold:.001}).low,get({...options,levelThreshold:.001}).high],[5,9]);
+  assert.deepEqual([get({...options,bandMin:5}).low,get({...options,bandMin:5}).high],[5,12]);
+  assert.deepEqual([get({...options,bandMax:9}).low,get({...options,bandMax:9}).high],[2,9]);
+  assert.equal(get({macThreshold:.4,levelThreshold:0}).macThreshold,.4);
+  assert.equal(get({macThreshold:.4,levelThreshold:0}).levelThreshold,0);
+  assert.throws(()=>get({macThreshold:.000001}),/entre 0,4 y 0,99/);
+  assert.throws(()=>get({macThreshold:1.1}),/entre 0,4 y 0,99/);
+  const band=macBand(result,7,0,EFDD.spectralSelection,options);
+  assert.deepEqual([band.low,band.high],[2,12]);
+  const mode=EFDD.estimate(result,7,0,{...options,exactPeak:true});
+  assert.deepEqual(mode.bandHz,[2,12]);
+});

@@ -209,7 +209,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     if(typeof Worker!=='function')return Promise.resolve().then(()=>efdd.compute(inputs,settings));
     return new Promise((resolve,reject)=>{
       let worker;
-      try{worker=new Worker('src/oma/efdd-worker.js?v=20261211-no-padding-welch-v2');}
+      try{worker=new Worker('src/oma/efdd-worker.js?v=20261214-efdd-parameters-v3');}
       catch(_){resolve(efdd.compute(inputs,settings));return;}
       const id=Date.now();
       worker.onmessage=event=>{
@@ -478,6 +478,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     const st=state(),opts=efddOptions();
     const fields=['jointOmaMac','jointOmaLevel','jointOmaBandMin','jointOmaBandMax'];
     if(fields.some(id=>$(id).validity?.badInput))return;
+    if(!Number.isFinite(opts.macThreshold)||opts.macThreshold<.4||opts.macThreshold>.99||
+       !Number.isFinite(opts.levelThreshold)||opts.levelThreshold<0||opts.levelThreshold>1){
+      text('jointOmaEfddStatus','El MAC mínimo debe estar entre 0,4 y 0,99 y la potencia relativa mínima entre 0 y 1.');
+      return;
+    }
     if((opts.bandMin!==null&&(!Number.isFinite(opts.bandMin)||opts.bandMin<0))||
        (opts.bandMax!==null&&(!Number.isFinite(opts.bandMax)||opts.bandMax<0))||
        (opts.bandMin!==null&&opts.bandMax!==null&&opts.bandMin>=opts.bandMax)){
@@ -509,7 +514,7 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
     st.modes.sort((a,b)=>a.frequencyHz-b.frequencyHz);
     st.selected=st.modes.indexOf(mode);
     text('jointOmaStatus','Modo '+(st.selected+1)+' añadido: '+fmt(mode.frequencyHz)+
-      ' Hz · SV'+(mode.branch+1)+' · banda '+fmt(mode.bandHz[0])+'–'+fmt(mode.bandHz[1])+' Hz.');
+      ' Hz · SV'+mode.branch+' · banda '+fmt(mode.bandHz[0])+'–'+fmt(mode.bandHz[1])+' Hz.');
     updateMarkers();renderModes();
   }
   function updateMarkers(){
@@ -783,7 +788,11 @@ function createController({s,$,Chart,efdd,demo,comparisonExport,download,storedR
         clearTimeout(efddInputTimer);
         efddInputTimer=setTimeout(refresh,150);
       };
-      field.onchange=refresh;
+      field.onchange=()=>{
+        if(id==='jointOmaMac'&&field.value!==''&&!field.validity?.badInput&&Number.isFinite(Number(field.value)))
+          field.value=String(clamp(Number(field.value),.4,.99));
+        return refresh();
+      };
     }
     $('jointOmaExportJSON').onclick=localGuard(exportJSON);
     $('jointOmaExportCSV').onclick=localGuard(exportCSV);

@@ -339,7 +339,11 @@ function closestPeak(result,hz,branch=0){
 function spectralSelection(result,k0,branch,opts={}){
   const peak=result.data[k0]?.values[branch],vector=result.data[k0]?.vectors?.[branch]||null;
   if(!(peak>0))throw Error('El pico no tiene energía.');
-  const threshold=clamp(Number(opts.macThreshold)||.8,.4,.99),minLevel=clamp(Number(opts.levelThreshold)||.01,.0001,.3);
+  // Preserve the established MAC range; relative power may be zero.
+  const fraction=(value,fallback)=>value==null||value===''?fallback:Number(value);
+  const threshold=fraction(opts.macThreshold,.8),minLevel=fraction(opts.levelThreshold,.01);
+  if(!finite(threshold)||threshold<.4||threshold>.99||!finite(minLevel)||minLevel<0||minLevel>1)
+    throw Error('El MAC mínimo debe estar entre 0,4 y 0,99 y la potencia relativa mínima entre 0 y 1.');
   const min=opts.bandMin===''||opts.bandMin==null?null:Number(opts.bandMin);
   const max=opts.bandMax===''||opts.bandMax==null?null:Number(opts.bandMax);
   if(min!==null&&!finite(min)||max!==null&&!finite(max)||min!==null&&max!==null&&min>=max)
@@ -349,23 +353,23 @@ function spectralSelection(result,k0,branch,opts={}){
   const indices=new Map();
   if(excluded)return {peak,vector,indices,low:null,high:null,macThreshold:threshold,levelThreshold:minLevel};
   indices.set(k0,{power:peak,mac:1,branch});
+  // The contiguous bell is controlled by the four exposed settings only.
+  // Do not impose a hidden frequency radius or an extra rising-power cutoff.
   for(const dir of [-1,1]){
-    let previous=peak,rising=0;
     for(let k=k0+dir;k>=1&&k<result.data.length;k+=dir){
-      if(Math.abs(result.frequency[k]-result.frequency[k0])>Math.max(.8,result.frequency[k0]*.45))break;
       if(min!==null&&result.frequency[k]<min||max!==null&&result.frequency[k]>max)break;
       let candidate={power:result.data[k].values[0]||0,mac:1,branch:0};
       if(vector){
-        candidate={power:0,mac:0,branch:0};
+        candidate=null;
         for(let j=0;j<(result.data[k].vectors?.length||0);j++){
-          const m=mac(vector,result.data[k].vectors[j]);
-          if(m>candidate.mac)candidate={power:result.data[k].values[j]||0,mac:m,branch:j};
+          const power=result.data[k].values[j],v=result.data[k].vectors[j];
+          if(!finite(power)||power<0||!v||v.length!==vector.length)continue;
+          const m=mac(vector,v);
+          if(!candidate||m>candidate.mac)candidate={power,mac:m,branch:j};
         }
-        if(candidate.mac<threshold)break;
+        if(!candidate||candidate.mac<threshold)break;
       }
-      if(candidate.power<peak*minLevel)break;
-      if(rising>1&&candidate.power>previous*1.35&&candidate.power>peak*.05)break;
-      rising=candidate.power>=previous?rising+1:0;previous=candidate.power;
+      if(!finite(candidate.power)||candidate.power<peak*minLevel)break;
       indices.set(k,candidate);
     }
   }

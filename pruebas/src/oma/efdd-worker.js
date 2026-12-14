@@ -4,7 +4,7 @@
  */
 'use strict';
 importScripts('../signal/spectra.js?v=20261109-modular-spectra-v1',
-  'efdd-core.js?v=20261211-no-padding-welch-v2');
+  'efdd-core.js?v=20261214-efdd-parameters-v4');
 self.onmessage=function(event){
   const payload=event.data||{};
   try{
