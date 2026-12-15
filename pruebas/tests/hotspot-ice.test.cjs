@@ -158,17 +158,19 @@ const numericOffer={type:'offer',sdp:[
   'v=0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel',
   'a=ice-ufrag:abc123','a=ice-pwd:exampleIcePassword',numericCandidate,'a=end-of-candidates',''
 ].join('\r\n')};
-const gatewayCandidate='a=candidate:vwhotspot 1 udp 2122259967 172.20.10.1 62405 typ host';
+const gatewayCandidate='a=candidate:host1 1 udp 2122260223 172.20.10.1 62405 typ host generation 0';
 
 test('ICE D: reproduce el caso de iPhone con 172.20.10.2 y oferta numérica fuera de la subred',async()=>{
   const x=fixture(),probe=withProbe([guestHost.replace('172.20.10.3','172.20.10.2')]);
   await withAutoHelper(probe.helper,()=>x.transport.setRemoteDescriptionWithHotspot(x.p,numericOffer));
   assert.equal(probe.probes(),1);
-  assert.equal(x.p.hotspotAlternativeStatus,'auto-added');
-  assert.equal(x.p.hotspotAutoDecision.action,'add');
-  assert.equal(x.p.hotspotAlternatives,1);
-  assert.equal(x.p.hotspotReplacements,0);
-  assert.equal(x.applied.sdp,numericOffer.sdp.replace(numericCandidate,numericCandidate+'\r\n'+gatewayCandidate));
+  assert.equal(x.p.hotspotAlternativeStatus,'auto-replaced-numeric');
+  assert.equal(x.p.hotspotAutoDecision.action,'replace-numeric');
+  assert.equal(x.p.hotspotAlternatives,0);
+  assert.equal(x.p.hotspotReplacements,1);
+  assert.equal(x.applied.sdp,numericOffer.sdp.replace(numericCandidate,gatewayCandidate));
+  assert.ok(x.p.diagnostics.some(row=>row.event==='ICE D · sustitución de IP numérica' &&
+    row.detail==='10.208.137.254:62405 → 172.20.10.1:62405'));
   assert.equal(x.attempts,1);
 });
 test('ICE D: una oferta numérica conserva el SDP en Wi-Fi normal o con interfaces ambiguas',async()=>{
@@ -180,20 +182,18 @@ test('ICE D: una oferta numérica conserva el SDP en Wi-Fi normal o con interfac
     assert.strictEqual(x.applied,numericOffer);
   }
 });
-test('ICE D: el mismo puerto UDP y una ruta existente hacia el router no se duplican',async()=>{
-  const duplicatedOffer={type:'offer',sdp:numericOffer.sdp.replace(numericCandidate,[
-    numericCandidate,numericCandidate.replace('10.208.137.254','192.168.1.20')
-  ].join('\r\n'))};
-  const expanded=lab.addRemoteHotspotCandidates(duplicatedOffer);
-  assert.equal(expanded.added.length,1);
-  assert.match(expanded.description.sdp,/192\.168\.1\.20 62405 typ host/);
-  const x=fixture(),probe=withProbe([guestHost]);
-  await withAutoHelper(probe.helper,()=>x.transport.setRemoteDescriptionWithHotspot(x.p,expanded.description));
-  assert.equal(probe.probes(),0);
-  assert.equal(x.p.hotspotAlternativeStatus,'no-mdns-host');
-  assert.strictEqual(x.applied,expanded.description);
+test('ICE D: respeta los puertos compartidos y las rutas existentes hacia el router',async()=>{
+  const secondInterface=numericCandidate.replace('10.208.137.254','192.168.1.20');
+  for(const candidates of [[gatewayCandidate],[numericCandidate,gatewayCandidate],[numericCandidate,secondInterface]]){
+    const offer={type:'offer',sdp:numericOffer.sdp.replace(numericCandidate,candidates.join('\r\n'))};
+    const x=fixture(),probe=withProbe([guestHost]);
+    await withAutoHelper(probe.helper,()=>x.transport.setRemoteDescriptionWithHotspot(x.p,offer));
+    assert.equal(probe.probes(),0);
+    assert.equal(x.p.hotspotAlternativeStatus,'no-mdns-host');
+    assert.strictEqual(x.applied,offer);
+  }
 });
-test('ICE D: ofrece el SDP original si el navegador rechaza la ruta adicional',async()=>{
+test('ICE D: ofrece el SDP original si el navegador rechaza la sustitución numérica',async()=>{
   const x=fixture(),probe=withProbe([guestHost]),attempts=[];
   x.p.pc.setRemoteDescription=async description=>{
     attempts.push(description);
@@ -203,8 +203,8 @@ test('ICE D: ofrece el SDP original si el navegador rechaza la ruta adicional',a
   assert.equal(attempts.length,2);
   assert.ok(attempts[0].sdp.includes(gatewayCandidate));
   assert.strictEqual(attempts[1],numericOffer);
-  assert.equal(x.p.hotspotAlternativeStatus,'auto-add-rejected');
-  assert.equal(x.p.hotspotAlternatives,0);
+  assert.equal(x.p.hotspotAlternativeStatus,'auto-numeric-rejected');
+  assert.equal(x.p.hotspotReplacements,0);
 });
 test('ICE D: no modifica maestro, respuestas ni modo STUN',async()=>{
   const probe=withProbe([guestHost]);
@@ -265,13 +265,13 @@ test('ICE D: el detector usa los mismos criterios y preflight que el laboratorio
 });
 
 test('ICE D no modifica códigos QR, temporizadores o formato de señalización',()=>{
-  assert.match(html,/src\/joint\/hotspot-ice\.js\?v=20261215-hotspot-numeric-v1/);
+  assert.match(html,/src\/joint\/hotspot-ice\.js\?v=20261215-hotspot-numeric-v2/);
   assert.match(html,/src\/joint\/webrtc-transport\.js\?v=[\w-]+/);
   assert.match(html,/<option value="local" selected>Red Wi-Fi local \(detección automática\)<\/option>/);
   assert.doesNotMatch(html,/id="jointMdnsIP"|id="jointMdnsMode"/);
   assert.match(transportSource,/const enabled=s\.role==='guest' && p\.network==='local'/);
   assert.match(transportSource,/await helper\.probeLocalICECandidates\(\)/);
-  assert.match(transportSource,/helper\.autoDecide\(description,detected,hasNumericAlternative\)/);
+  assert.match(transportSource,/helper\.autoDecide\(description,detected,hasNumericReplacement\)/);
   assert.equal((transportSource.match(/await setRemoteDescriptionWithHotspot\(p,t\.sdp\);/g)||[]).length,2);
   assert.match(transportSource,/s\.qrPageTimer=setInterval\(\(\)=>\{s\.qrPageIndex=[\s\S]*?2300\)/);
   assert.match(transportSource,/generatedAt:Date\.now\(\)/);
