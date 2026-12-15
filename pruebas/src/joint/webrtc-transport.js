@@ -166,6 +166,7 @@
             'ICE D · detección automática: '+(p?.hotspotAlternativeStatus==='auto-replaced'
                 ?p.hotspotReplacements+' candidato(s) .local → '+p.hotspotAutoDecision.address+'; puerto original, sin duplicados'
                 :p?.hotspotAlternativeStatus||'no evaluado'),
+            ...(p?.hotspotAlternatives?['Candidatos adicionales hacia el hotspot: '+p.hotspotAlternatives]:[]),
             ...(p?.hotspotAutoDecision?[
                 'Decisión D: '+p.hotspotAutoDecision.action+' · '+p.hotspotAutoDecision.reason,
                 'IP locales D: '+(p.hotspotAutoDecision.guestIPv4.join(', ')||'ninguna')]:[]),
@@ -342,9 +343,7 @@
     }
     async function setRemoteDescriptionWithHotspot(p,description) {
         // ICE D: exclusivamente ofertas locales recibidas por el participante.
-        // Conservar C (reemplazo literal de IP), pero aplicarlo solo si una
-        // prueba ICE provisional detecta la red 172.20.10.0/28 conocida.
-        // Sin coincidencia, conservamos el SDP original para la Wi-Fi normal.
+        // La sonda local identifica la subred del hotspot antes de cambiar la oferta.
         const enabled=s.role==='guest' && p.network==='local' &&
             description?.type==='offer';
         const helper=root.VWOMAIceHotspot;
@@ -355,12 +354,14 @@
         p.hotspotAutoProbe=null;
         if(enabled){
             if(!helper?.autoDecide || !helper?.probeLocalICECandidates ||
-                !helper?.replaceRemoteMdnsWithIP)
+                !helper?.replaceRemoteMdnsWithIP || !helper?.addRemoteHotspotCandidates)
                 throw Error('No se ha cargado la detección ICE automática. Recarga VWOMA en ambos teléfonos.');
             const connection=p.pc;
             const hasMdns=helper.autoDecide(description,[]).remoteMdns;
+            const numericOffer=hasMdns?null:helper.addRemoteHotspotCandidates(description);
+            const hasNumericAlternative=!!numericOffer?.added.length;
             let detected=[];
-            if(hasMdns){
+            if(hasMdns||hasNumericAlternative){
                 diagnosticEvent(p,'ICE D · sonda local','Iniciando búsqueda provisional de candidatos sin STUN/TURN');
                 try {
                     const probe=await helper.probeLocalICECandidates();
@@ -386,7 +387,7 @@
                         'Se conserva SDP original si no se reconoce la red: '+String(error?.message||error));
                 }
             }
-            const decision=helper.autoDecide(description,detected);
+            const decision=helper.autoDecide(description,detected,hasNumericAlternative);
             p.hotspotAutoDecision=decision;
             diagnosticEvent(p,'ICE D · decisión',decision.reason);
             if(decision.action==='replace'){
@@ -396,18 +397,32 @@
                     changed.changed.length+' candidato(s): '+changed.changed.map(x=>
                         x.originalHost+':'+x.originalPort+' → '+x.replacementIP+':'+x.originalPort
                     ).join(', ')+'; puerto y prioridad originales, sin candidatos adicionales');
+            }else if(decision.action==='add'){
+                result={...numericOffer,status:'auto-added'};
+                p.hotspotAlternatives=numericOffer.added.length;
+                diagnosticEvent(p,'ICE D · ruta adicional hacia el hotspot',numericOffer.added.map(({address,port})=>
+                    address+':'+port+' + '+decision.address+':'+port
+                ).join(', '));
             }else{
-                result={description,replaced:0,status:hasMdns?'auto-original':'no-mdns-host'};
+                result={description,replaced:0,status:hasMdns||hasNumericAlternative?'auto-original':'no-mdns-host'};
                 diagnosticEvent(p,'ICE D · SDP conservado','Oferta original sin cambios');
             }
         }
         p.hotspotAlternativeStatus=result.status;
         p.hotspotReplacements=result.replaced||0;
+        const signalingState=p.pc.signalingState;
         try{
             return await p.pc.setRemoteDescription(result.description);
         }catch(error){
             diagnosticEvent(p,'error al aplicar SDP ICE D',
                 String(error?.message||error));
+            if(result.status==='auto-added' && s.peers.get(p.id)===p && !p.pairFailed &&
+                signalingState!=='closed' && p.pc.signalingState===signalingState){
+                p.hotspotAlternativeStatus='auto-add-rejected';
+                p.hotspotAlternatives=0;
+                diagnosticEvent(p,'ICE D · SDP original','El navegador rechazó la alternativa; se aplica la oferta original.');
+                return p.pc.setRemoteDescription(description);
+            }
             throw error;
         }
     }

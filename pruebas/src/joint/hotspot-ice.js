@@ -1,10 +1,8 @@
 /* VWOMA | ICE D (detección automática): conserva el experimento C validado.
  * En modo local, el participante inspecciona sus propios candidatos ICE con
  * una RTCPeerConnection provisional, cerrada antes de negociar la definitiva.
- * Si se reconoce la red 172.20.10.0/28 y una oferta mDNS, sustituye .local
- * por 172.20.10.1, preservando el puerto, foundation, prioridad y credenciales.
- * Si la red no puede identificarse con seguridad, no altera la oferta.
- * El modo STUN, el maestro y las respuestas quedan completamente intactos.
+ * En la red 172.20.10.0/28, una oferta mDNS usa la sustitución C. Una
+ * oferta con IP fuera de esa subred admite 172.20.10.1 como ruta adicional.
  */
 (function registerHotspotIce(root) {
   'use strict';
@@ -13,6 +11,37 @@
     const octets=address.split('.');
     return octets.length===4 && octets.every(x=>
       /^\d{1,3}$/.test(x) && Number(x)>=0 && Number(x)<=255 && String(Number(x))===x);
+  }
+  function addRemoteHotspotCandidates(description) {
+    const added=[];
+    const candidatePattern=/^a=candidate:\S+[ \t]+1[ \t]+udp[ \t]+(\d+)[ \t]+(\S+)[ \t]+(\d+)[ \t]+typ[ \t]+host(?=[ \t]|$)/i;
+    const sdp=description.sdp.split(/(?=^m=)/m).map(section=>{
+      const candidates=new Map();
+      const gatewayPorts=new Set();
+      for(const line of section.split(/\r?\n/)){
+        const match=line.match(candidatePattern);
+        if(!match)continue;
+        const [,priority,address,portText]=match;
+        const port=Number(portText);
+        if(!validIPv4(address) || port<1 || port>65535)continue;
+        if(address===IP)gatewayPorts.add(port);
+        const inHotspot=/^172\.20\.10\.(?:[0-9]|1[0-5])$/.test(address);
+        if(!inHotspot)candidates.set(line,{priority:Number(priority),address,port});
+      }
+      const newline=section.includes('\r\n')?'\r\n':'\n';
+      return section.replace(/^a=candidate:[^\r\n]+/gm,line=>{
+        const candidate=candidates.get(line);
+        if(!candidate || gatewayPorts.has(candidate.port))return line;
+        const {address,port,priority}=candidate;
+        if(priority<1 || priority>2147483647)return line;
+        gatewayPorts.add(port);
+        added.push({address,port});
+        // Use the advertised UDP port and keep the original candidate preferred.
+        return line+newline+'a=candidate:vwhotspot 1 udp '+Math.max(1,priority-256)+
+          ' '+IP+' '+port+' typ host';
+      });
+    }).join('');
+    return {description:added.length?{...description,sdp}:description,added};
   }
   // Copiado del procedimiento probado en webrtc-lab/test.js.
   function replaceRemoteMdnsWithIP(description,address) {
@@ -35,7 +64,7 @@
     return {description:{type:description.type,sdp:modified},changed};
   }
   // Probado en el laboratorio ICE D: el detector no modifica el SDP.
-  function autoDecide(description,localCandidateLines) {
+  function autoDecide(description,localCandidateLines,hasNumericAlternative=false) {
     if(!description || description.type!=='offer' || typeof description.sdp!=='string')
       throw Error('D necesita una oferta SDP válida.');
     const remoteCandidates=description.sdp.split(/\r?\n/).filter(line=>line.startsWith('a=candidate:'));
@@ -62,11 +91,17 @@
     });
     const otherIPs=guestIPv4.filter(ip=>!hotspotIPs.includes(ip));
     let reason,action='normal',address=null;
-    if(!remoteMdns){
-      reason='La oferta no contiene candidatos UDP host .local; no hace falta sustituir nada.';
+    if(!remoteMdns && !hasNumericAlternative){
+      reason='La oferta no necesita una ruta alternativa hacia el hotspot.';
     }else if(hotspotIPs.length===1 && otherIPs.length===0){
-      action='replace';address='172.20.10.1';
-      reason='Participante con IP '+hotspotIPs[0]+' en la red 172.20.10.0/28 y oferta mDNS: aplicar sustitución C hacia '+address+'.';
+      address=IP;
+      if(remoteMdns){
+        action='replace';
+        reason='Participante con IP '+hotspotIPs[0]+' en la red 172.20.10.0/28 y oferta mDNS: aplicar sustitución C hacia '+address+'.';
+      }else{
+        action='add';
+        reason='Participante con IP '+hotspotIPs[0]+' en la red 172.20.10.0/28: probar también '+address+' con el puerto UDP anunciado.';
+      }
     }else if(hotspotIPs.length>0 && (hotspotIPs.length!==1 || otherIPs.length>0)){
       reason='Varias direcciones locales o interfaces potencialmente ambiguas: conservar el SDP original.';
     }else{
@@ -134,7 +169,7 @@
     const result=replaceRemoteMdnsWithIP(description,IP);
     return {...result,replaced:result.changed.length,status:'replaced'};
   }
-  const api=Object.freeze({IP,validIPv4,replaceRemoteMdnsWithIP,useLabReplacement,autoDecide,probeLocalICECandidates});
+  const api=Object.freeze({IP,validIPv4,replaceRemoteMdnsWithIP,addRemoteHotspotCandidates,useLabReplacement,autoDecide,probeLocalICECandidates});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.VWOMAIceHotspot=api;
 })(globalThis);
