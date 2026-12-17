@@ -89,7 +89,7 @@
     let reason,action='normal',address=null;
     if(!remoteMdns && !hasNumericReplacement){
       reason='La oferta no contiene direcciones elegibles para la sustitución del hotspot.';
-    }else if(hotspotIPs.length===1 && otherIPs.length===0){
+    }else if(hotspotIPs.length===1 && (otherIPs.length===0 || hasNumericReplacement)){
       address=IP;
       if(remoteMdns){
         action='replace';

@@ -173,8 +173,21 @@ test('ICE D: reproduce el caso de iPhone con 172.20.10.2 y oferta numérica fuer
     row.detail==='10.208.137.254:62405 → 172.20.10.1:62405'));
   assert.equal(x.attempts,1);
 });
+test('ICE D: Firefox en el hotspot sustituye la IPv4 del maestro aunque anuncie también datos móviles',async()=>{
+  const x=fixture();
+  const hotspot=guestHost.replace('172.20.10.3','172.20.10.2');
+  const mobileData=guestWifi.replace('192.168.1.45','10.93.127.230');
+  const probe=withProbe([hotspot,mobileData]);
+  const offer={type:'offer',sdp:numericOffer.sdp.replace('10.208.137.254 62405','10.34.188.172 61201')};
+  await withAutoHelper(probe.helper,()=>x.transport.setRemoteDescriptionWithHotspot(x.p,offer));
+  assert.equal(x.p.hotspotAlternativeStatus,'auto-replaced-numeric');
+  assert.equal(x.p.hotspotReplacements,1);
+  assert.equal(x.applied.sdp,offer.sdp.replace('10.34.188.172 61201','172.20.10.1 61201'));
+  assert.ok(x.p.diagnostics.some(row=>row.event==='ICE D · sustitución de IP numérica' &&
+    row.detail==='10.34.188.172:61201 → 172.20.10.1:61201'));
+});
 test('ICE D: una oferta numérica conserva el SDP en Wi-Fi normal o con interfaces ambiguas',async()=>{
-  for(const candidateLines of [[guestWifi],[guestHost,guestWifi],[]]){
+  for(const candidateLines of [[guestWifi],[guestHost,guestHost.replace('172.20.10.3','172.20.10.4')],[]]){
     const x=fixture(),probe=withProbe(candidateLines);
     await withAutoHelper(probe.helper,()=>x.transport.setRemoteDescriptionWithHotspot(x.p,numericOffer));
     assert.equal(probe.probes(),1);
@@ -265,7 +278,7 @@ test('ICE D: el detector usa los mismos criterios y preflight que el laboratorio
 });
 
 test('ICE D no modifica códigos QR, temporizadores o formato de señalización',()=>{
-  assert.match(html,/src\/joint\/hotspot-ice\.js\?v=20261215-hotspot-numeric-v2/);
+  assert.match(html,/src\/joint\/hotspot-ice\.js\?v=20261217-hotspot-numeric-v3/);
   assert.match(html,/src\/joint\/webrtc-transport\.js\?v=[\w-]+/);
   assert.match(html,/<option value="local" selected>Red Wi-Fi local \(detección automática\)<\/option>/);
   assert.doesNotMatch(html,/id="jointMdnsIP"|id="jointMdnsMode"/);
